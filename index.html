@@ -623,16 +623,25 @@ function csvExpectedPos(fund) {
   for (const r of state.reqs) if (fundOK(r.fund, fund) && r.pay.includes("کارت")) sum += r.amount;
   return sum;
 }
-function csvExpectedBank() { let s = 0; for (const r of state.reqs) if (r.pay.includes("بانکی")) s += r.amount; return s; }
-function csvExpectedVirtual() { let s = 0; for (const r of state.reqs) if (r.pay.includes("اینترنتی") || r.pay.includes("مجازی")) s += r.amount; return s; }
+/* مبنای فیش بانکی هر صندوق: در فایل برنچ، فیش بانکی و فیش مجازی (اینترنتی) با هم جمع بسته می‌شوند */
+function csvExpectedBankVirtual(fund) {
+  let sum = 0;
+  for (const r of state.reqs) {
+    if (!fundOK(r.fund, fund)) continue;
+    if (r.pay.includes("بانکی") || r.pay.includes("اینترنتی") || r.pay.includes("مجازی")) sum += r.amount;
+  }
+  return sum;
+}
 function buildManualReport() {
   const rows = [];
   for (const p of state.posInputs) {
     const expected = csvExpectedPos(p.fund);
     rows.push({ label: "پوز صندوق " + p.fund, entered: p.entered, expected, ok: p.entered === null ? null : p.entered === expected });
   }
-  rows.push({ label: "فیش بانکی", entered: state.bankInput, expected: csvExpectedBank(), ok: state.bankInput === null ? null : state.bankInput === csvExpectedBank() });
-  rows.push({ label: "پرداخت مجازی (اینترنتی)", entered: state.virtInput, expected: csvExpectedVirtual(), ok: state.virtInput === null ? null : state.virtInput === csvExpectedVirtual() });
+  for (const b of state.bankInputs) {
+    const expected = csvExpectedBankVirtual(b.fund);
+    rows.push({ label: "فیش بانکی صندوق " + b.fund + " (مبنای برنچ: فیش بانکی + مجازی)", entered: b.entered, expected, ok: b.entered === null ? null : b.entered === expected });
+  }
   state.manual = rows;
   let h = '<div class="msg ok">' + reportSentence() + "</div>" + table(
     ["عنوان", "عدد وارد‌شده", "مبنای فایل برنچ", "اختلاف", "نتیجه"],
@@ -674,18 +683,30 @@ function render() {
   rl.innerHTML = reportSentence();
   rl.style.display = "block";
 
+  const hasR = reqs.length > 0, hasT = tkts.length > 0, both = hasR && hasT;
   document.getElementById("kpis").innerHTML =
-    kpi("جمع صدور", fa(T.buyN) + " عدد / " + money(T.buyA)) +
-    kpi("جمع ابطال", fa(T.sellN) + " عدد / " + money(T.sellA)) +
-    kpi("خالص (صدور − ابطال)", money(T.net), T.net >= 0 ? "ok" : "bad") +
-    kpi("مشتریان امروز (کد ملی یونیک CRM)", fa(uniCrm), "dark") +
-    kpi("مشتریان فایل برنچ", fa(uniBranch), "dark") +
-    kpi("درخواست صدور/ابطال", fa(reqs.filter(r => r.dir).length), "dark") +
-    kpi("تیکت ثبت صدور/ابطال", fa(tkts.filter(t => t.isReg && t.dir).length), "dark") +
-    kpi("درخواست بدون تیکت", fa(d.reqAlone.length), d.reqAlone.length ? "bad" : "dark") +
-    kpi("تیکت بدون درخواست", fa(d.tktAlone.length), d.tktAlone.length ? "bad" : "dark") +
-    kpi("تیکت تکراری", fa(d.tktDup.length), d.tktDup.length ? "bad" : "dark") +
-    kpi("تنوع مبلغ", fa(d.amtDiff.length), d.amtDiff.length ? "bad" : "dark");
+    (hasR ? kpi("جمع صدور", fa(T.buyN) + " عدد / " + money(T.buyA)) +
+      kpi("جمع ابطال", fa(T.sellN) + " عدد / " + money(T.sellA)) +
+      kpi("خالص (صدور − ابطال)", money(T.net), T.net >= 0 ? "ok" : "bad") : "") +
+    (hasT ? kpi("مشتریان امروز (کد ملی یونیک CRM)", fa(uniCrm), "dark") : "") +
+    (hasR ? kpi("مشتریان فایل برنچ", fa(uniBranch), "dark") +
+      kpi("درخواست صدور/ابطال", fa(reqs.filter(r => r.dir).length), "dark") : "") +
+    (hasT ? kpi("تیکت ثبت صدور/ابطال", fa(tkts.filter(t => t.isReg && t.dir).length), "dark") : "") +
+    (both ? kpi("جفت تطبیق‌شده", fa(d.pairs.length), "ok") +
+      kpi("درخواست بدون تیکت", fa(d.reqAlone.length), d.reqAlone.length ? "bad" : "dark") +
+      kpi("تیکت بدون درخواست", fa(d.tktAlone.length), d.tktAlone.length ? "bad" : "dark") +
+      kpi("تیکت تکراری", fa(d.tktDup.length), d.tktDup.length ? "bad" : "dark") +
+      kpi("تنوع مبلغ", fa(d.amtDiff.length), d.amtDiff.length ? "bad" : "dark") : "");
+  if (state.partial) {
+    document.getElementById("report").innerHTML = '<div class="msg err">گزارش جزئی: فقط ' +
+      (hasR ? "فایل برنچ" : "فایل CRM") + ' بارگزاری شده است. بخش‌های مربوط به فایل دیگر نمایش داده نمی‌شود؛ برای گزارش کامل هر دو فایل را بارگزاری کنید.</div>' +
+      (state.expertCompare.length ? "" : "");
+    document.getElementById("final").classList.add("hidden");
+    if (!hasR) document.getElementById("final").classList.add("hidden");
+    return;
+  }
+  document.getElementById("final").classList.remove("hidden");
+  document.getElementById("auto").classList.remove("hidden");
 
   const crmChips = state.expertCrm.map(o => '<span class="chip hi">' + escHtml(o.name) + " — " + fa(o.total) + " تیکت</span>").join("");
   const regChips = state.expertBranch.filter(o => o.key !== "نامشخص").map(o => '<span class="chip">ثبت‌کننده برنچ: ' + o.name + " (" + fa(o.n) + " درخواست)</span>").join("");
@@ -979,12 +1000,13 @@ function buildStep2() {
   }
   funds.sort((a, b) => a.localeCompare(b, "fa"));
   state.fundList = funds;
-  let h = '<h2>اعداد پوز صندوق‌ها<span class="step">مرحله ۲</span></h2>';
-  h += '<div class="muted">مبلغ پوز ثبت‌شده هر صندوق را وارد کنید (ریال). صندوقی را خالی بگذارید، در گزارش «وارد نشده» می‌ماند.</div>';
+  let h = '<h2>اعداد پوز و فیش بانکی صندوق‌ها<span class="step">مرحله ۲</span></h2>';
+  h += '<div class="muted">برای هر صندوق، مبلغ پوز و مبلغ فیش بانکی را جداگانه وارد کنید (ریال). مبنای مقایسه فیش بانکی در فایل برنچ، جمع «فیش بانکی + فیش مجازی (اینترنتی)» همان صندوق است. خانهٔ خالی در گزارش «وارد نشده» می‌ماند.</div>';
   funds.forEach((f, i) => {
     h += '<div class="frow"><label>پوز صندوق ' + escHtml(f) + "</label><input type=\"number\" id=\"pos_" + i + '"></div>';
+    h += '<div class="frow"><label>فیش بانکی صندوق ' + escHtml(f) + "</label><input type=\"number\" id=\"bank_" + i + '"></div>';
   });
-  h += '<div class="frow"><button onclick="confirmStep2()">ثبت و مرحله بعد</button><button class="link" onclick="confirmStep2(true)">رد کردن</button></div>';
+  h += '<div class="frow"><button onclick="confirmStep2()">ثبت و گزارش نهایی</button><button class="link" onclick="confirmStep2(true)">رد کردن</button></div>';
   const el = document.getElementById("step2");
   el.innerHTML = h;
   el.classList.remove("hidden");
@@ -994,20 +1016,10 @@ window.confirmStep2 = function (skip) {
     const raw = document.getElementById("pos_" + i).value;
     return { fund: f, entered: raw === "" ? null : Number(raw) };
   });
-  const el = document.getElementById("step3");
-  el.innerHTML = '<h2>فیش‌های بانکی و مجازی<span class="step">مرحله ۳</span></h2>' +
-    '<div class="muted">جمع مبلغ را وارد کنید (ریال). «مجازی» با پرداخت اینترنتی فایل برنچ مقایسه می‌شود.</div>' +
-    '<div class="frow"><label>جمع فیش‌های بانکی</label><input type="number" id="bankIn"></div>' +
-    '<div class="frow"><label>جمع پرداخت‌های مجازی (اینترنتی)</label><input type="number" id="virtIn"></div>' +
-    '<div class="frow"><button onclick="confirmStep3()">ثبت و گزارش نهایی</button><button class="link" onclick="confirmStep3(true)">رد کردن</button></div>';
-  el.classList.remove("hidden");
-  el.scrollIntoView({ behavior: "smooth" });
-  void skip;
-};
-window.confirmStep3 = function (skip) {
-  const b = document.getElementById("bankIn").value, v = document.getElementById("virtIn").value;
-  state.bankInput = b === "" ? null : Number(b);
-  state.virtInput = v === "" ? null : Number(v);
+  state.bankInputs = (state.fundList || []).map((f, i) => {
+    const raw = document.getElementById("bank_" + i).value;
+    return { fund: f, entered: raw === "" ? null : Number(raw) };
+  });
   buildManualReport();
   document.getElementById("final").classList.remove("hidden");
   document.getElementById("auto").classList.remove("hidden");
@@ -1022,8 +1034,10 @@ function showErr(e) {
 function run() {
   const msg = document.getElementById("loadMsg");
   try {
-    if (!state.reqs.length || !state.tkts.length) throw new Error("هر دو فایل را بارگزاری کنید");
+    if (!state.reqs.length && !state.tkts.length) throw new Error("حداقل یکی از دو فایل را بارگزاری کنید");
     const d = reconcile(state.reqs, state.tkts);
+    state.partial = !(state.reqs.length && state.tkts.length);
+    if (state.partial) { d.pairs = []; d.reqAlone = []; d.tktAlone = []; d.tktDup = []; d.amtDiff = []; }
     state.disc = d;
     state.fundPerf = d.fundPerf;
     state.totals = d.totals;
@@ -1036,7 +1050,8 @@ function run() {
     state.branches = [...new Set(state.reqs.map(r => r.branch).filter(Boolean))].sort();
     msg.innerHTML = "";
     render();
-    buildStep2();
+    if (state.reqs.length) buildStep2();
+    else document.getElementById("step2").classList.add("hidden");
   } catch (e) {
     showErr(e);
   }
