@@ -118,7 +118,7 @@ App.state.days = ["1405/09/19"]; App.state.sites = ["مشهد"]; App.state.branc
 App.state.manual = []; App.state.fundPerf = a.fundPerf; App.state.totals = a.totals;
 App.state.expertBranch = a.expertBranch; App.state.expertCrm = a.expertCrm;
 const ex = App.buildExportSheets();
-eq(ex.length, 8, "export sheet count");
+eq(ex.length, 9, "export sheet count");
 eq(ex[0].rows[0][0], "تاریخ گزارش", "export summary first cell");
 
 /* keep a copy for the python/openpyxl validation step */
