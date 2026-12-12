@@ -113,11 +113,10 @@ eq(r2.pairs.length, 2, "dup scenario pairs");
 eq(r2.tktDup.length, 1, "dup scenario duplicate flagged");
 
 /* export sheets build */
-const sheets = App.buildExportSheets === undefined ? null : null;
-window.state.reqs = reqs; window.state.tkts = tkts; window.state.disc = a;
-window.state.days = ["1405/09/19"]; window.state.sites = ["مشهد"]; window.state.branches = ["مشهد"];
-window.state.manual = []; window.state.fundPerf = a.fundPerf; window.state.totals = a.totals;
-window.state.expertBranch = a.expertBranch; window.state.expertCrm = a.expertCrm;
+App.state.reqs = reqs; App.state.tkts = tkts; App.state.disc = a;
+App.state.days = ["1405/09/19"]; App.state.sites = ["مشهد"]; App.state.branches = ["مشهد"];
+App.state.manual = []; App.state.fundPerf = a.fundPerf; App.state.totals = a.totals;
+App.state.expertBranch = a.expertBranch; App.state.expertCrm = a.expertCrm;
 const ex = App.buildExportSheets();
 eq(ex.length, 8, "export sheet count");
 eq(ex[0].rows[0][0], "تاریخ گزارش", "export summary first cell");

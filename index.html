@@ -926,7 +926,7 @@ document.getElementById("dlBtn").onclick = function () {
 };
 window.onerror = function (m) { showErr({ message: String(m) }); };
 
-window.App = { parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets: () => buildExportSheets() };
+window.App = { state, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets: () => buildExportSheets() };
 </script>
 </body>
 </html>
