@@ -989,6 +989,7 @@ function run() {
     state.totals = d.totals;
     state.expertBranch = d.expertBranch;
     state.expertCrm = d.expertCrm;
+    state.expertCompare = d.expertCompare;
     state.days = [...new Set(state.reqs.map(r => r.day).concat(state.tkts.map(t => t.day)).filter(Boolean))].sort();
     state.day = state.days[0] || "";
     state.sites = [...new Set(state.tkts.map(t => t.site).filter(Boolean))].sort();

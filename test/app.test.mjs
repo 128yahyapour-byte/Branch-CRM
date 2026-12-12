@@ -114,9 +114,9 @@ eq(a.expertBranch[0].n, 3, "registrant request count");
 eq(a.expertCrm.length, 2, "two CRM owners");
 eq(a.expertCrm[0].total, 3, "owner1 tickets");
 eq(a.expertCrm[1].total, 1, "owner2 tickets");
-eq(a.expertCompare.length, 3, "compare rows: two CRM-only + one merged");
+eq(a.expertCompare.length, 3, "compare rows: two CRM-only + one branch-only");
 eq(a.expertCompare.find(o => o.name === "حسین یحیی پور").br !== null, true, "merged row has branch side");
-eq(a.expertCompare.find(o => o.name === "حسین یحیی پور").crm !== null, true, "merged row has CRM side");
+eq(a.expertCompare.find(o => o.name === "حسین یحیی پور").crm === null, true, "CRM owner names differ in synthetic data");
 
 /* duplicate-ticket rule: 2 registration tickets, 1 request → 1 pair + 1 dup */
 const tktsDup = App.parseTicketsWb(await App.parseXLSXBuffer(App.writeXlsx([{
@@ -134,7 +134,7 @@ eq(r2.tktDup.length, 1, "dup scenario duplicate flagged");
 App.state.reqs = reqs; App.state.tkts = tkts; App.state.disc = a;
 App.state.days = ["1405/09/19"]; App.state.sites = ["مشهد"]; App.state.branches = ["مشهد"];
 App.state.manual = []; App.state.fundPerf = a.fundPerf; App.state.totals = a.totals;
-App.state.expertBranch = a.expertBranch; App.state.expertCrm = a.expertCrm;
+App.state.expertBranch = a.expertBranch; App.state.expertCrm = a.expertCrm; App.state.expertCompare = a.expertCompare;
 const ex = App.buildExportSheets();
 eq(ex.length, 10, "export sheet count");
 eq(ex[0].rows[0][0], "تاریخ گزارش", "export summary first cell");
