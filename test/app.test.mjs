@@ -8,6 +8,8 @@ window.DecompressionStream = DecompressionStream;
 window.CompressionStream = CompressionStream;
 window.Response = Response;
 window.Blob = Blob;
+window.TextEncoder = TextEncoder;
+window.TextDecoder = TextDecoder;
 const scripts = [...window.document.querySelectorAll("script:not([src])")];
 if (!scripts.length) { console.error("FAIL: no inline script found"); process.exit(1); }
 for (const s of scripts) window.eval(s.textContent);
@@ -32,7 +34,7 @@ const csv = "\uFEFF" + [
 const rows = App.parseCSVText(csv);
 eq(rows.length, 7, "csv row count");
 eq(rows[1][3], "فولاد, گنجینه", "quoted comma field");
-eq(rows[1][6], "0871234567", "quoted nid");
+eq(rows[1][6], "'0871234567'", "quoted nid raw");
 eq(rows[6][0], "quoted, comma", "escaped quote in first cell");
 
 const reqs = App.parseRequestsRows(rows);
