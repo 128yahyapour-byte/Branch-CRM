@@ -43,13 +43,39 @@
   .up.done { border-style: solid; border-color: var(--ok); background: #f2f9f5; }
   .up.done strong::after { content: " ✓"; color: var(--ok); }
 
-  .band { background: linear-gradient(135deg, #155059, #16656d); border-radius: 14px; color: #fff; padding: 6px; display: grid; gap: 1px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 14px 0; border: 1px solid #1d7a83; }
-  .cell { background: linear-gradient(180deg, #1a707a, #16656d); border-radius: 11px; padding: 12px 14px 10px; text-align: center; }
-  .cell.alt { background: linear-gradient(180deg, #123740, #0e2a31); }
-  .cell small { display: block; color: #a9c4c9; font-size: 11.5px; }
-  .cell b { display: block; font-size: 15.5px; margin-top: 3px; color: var(--gold-soft); }
-  .cell b.ok { color: #9fe0b8; }
-  .cell b.bad { color: #ffb3ad; }
+  .secnav { position: sticky; top: 0; z-index: 20; background: rgba(246,247,245,.94); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); overflow-x: auto; white-space: nowrap; }
+  .secnav .in { max-width: 1060px; margin: 0 auto; padding: 8px 14px; display: flex; gap: 6px; }
+  .secnav a { color: var(--teal-deep); text-decoration: none; font-size: 13px; font-weight: bold; padding: 5px 12px; border-radius: 999px; border: 1px solid transparent; }
+  .secnav a:hover, .secnav a:focus-visible { background: #fff; border-color: var(--line); }
+  section.card, #sumSec { scroll-margin-top: 56px; }
+  .verdict { display: flex; gap: 14px; align-items: center; background: #fff; border: 1px solid var(--line); border-right: 6px solid var(--teal); border-radius: 14px; padding: 14px 18px; margin: 14px 0; }
+  .verdict.ok { border-right-color: var(--ok); }
+  .verdict.bad { border-right-color: var(--bad); }
+  .vi { flex: 0 0 auto; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: bold; color: #fff; background: var(--teal); }
+  .verdict.ok .vi { background: var(--ok); }
+  .verdict.bad .vi { background: var(--bad); }
+  .verdict b { display: block; font-size: 16px; }
+  .kgroup { margin: 18px 0 8px; font-size: 12.5px; font-weight: bold; color: var(--ink-2); }
+  .kgrid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+  .kpi { position: relative; overflow: hidden; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  .kpi::before { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 4px; background: var(--teal); }
+  .kpi.gold::before { background: var(--gold); }
+  .kpi.ok::before { background: var(--ok); }
+  .kpi.bad::before { background: var(--bad); }
+  .kpi small { display: block; color: var(--ink-2); font-size: 12px; }
+  .kpi b { display: block; font-size: 18px; margin-top: 2px; }
+  .kpi b.ok { color: var(--ok); }
+  .kpi b.bad { color: var(--bad); }
+  .kpi em { display: block; font-style: normal; color: var(--ink-2); font-size: 11.5px; margin-top: 2px; }
+  .badge { display: inline-block; min-width: 26px; text-align: center; border-radius: 999px; padding: 0 9px; margin-right: 8px; font-size: 12px; font-weight: bold; background: #e7f3ec; color: var(--ok); }
+  .badge.bad { background: #fbeceb; color: var(--bad); }
+  .note { margin: -4px 0 10px; }
+  details.disc { border: 1px solid var(--line); border-radius: 12px; margin: 10px 0; background: #fff; }
+  details.disc > summary { cursor: pointer; list-style: none; padding: 11px 14px; font-weight: bold; color: var(--teal-deep); display: flex; align-items: center; }
+  details.disc > summary::-webkit-details-marker { display: none; }
+  details.disc > summary::after { content: "▾"; margin-right: auto; color: var(--ink-2); transition: transform .2s; }
+  details.disc[open] > summary::after { transform: rotate(180deg); }
+  details.disc > .wrap, details.disc > .msg { margin: 0 12px 12px; }
 
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { border: 1px solid var(--line); background: #f8f9f8; border-radius: 999px; padding: 3px 14px; font-size: 12.5px; }
@@ -84,10 +110,12 @@
     .masthead { padding: 18px 14px 22px; }
     .masthead h1 { font-size: 18px; }
     .card { padding: 14px 12px; }
-    .band { grid-template-columns: repeat(2, 1fr); }
-    .cell { padding: 10px 8px 8px; }
-    .cell b { font-size: 13.5px; }
-    .cell small { font-size: 11px; }
+    .kgrid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .kpi { padding: 10px; }
+    .kpi b { font-size: 15px; }
+    .kpi small { font-size: 11px; }
+    .verdict { padding: 12px 14px; }
+    .secnav a { font-size: 12.5px; padding: 5px 10px; }
     .card h2 { font-size: 15px; }
     table { font-size: 12.5px; }
     th, td { padding: 6px 8px; white-space: normal; word-break: break-word; }
@@ -96,6 +124,8 @@
     input[type=number] { width: 100%; max-width: none; }
     .charts { grid-template-columns: 1fr !important; }
   }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  @media print { .secnav, .upload, #step2, #dlBtn, .frow { display: none !important; } body { background: #fff; } .card, .kpi, .verdict { box-shadow: none; break-inside: avoid; } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 </style>
 </head>
@@ -103,12 +133,13 @@
 <div class="masthead">
   <div class="inner">
     <h1>تطبیق برنچ و CRM</h1>
-    <p>گزارش روزانه نظارت صندوق‌ها — نسخه ۱٫۴. اگر خطا «[منبع: chrome-extension…]» داشت، خطا از افزونه مرورگر است نه برنامه؛ با پنجره ناشناس (Incognito) امتحان کنید.</p>
+    <p>گزارش روزانه نظارت صندوق‌ها — نسخه ۱٫۵. اگر خطا «[منبع: chrome-extension…]» داشت، خطا از افزونه مرورگر است نه برنامه؛ با پنجره ناشناس (Incognito) امتحان کنید.</p>
     <div class="scope" id="scope"></div>
     <div class="reportline" id="reportLine" style="display:none"></div>
   </div>
 </div>
 
+<nav class="secnav hidden" id="secnav" aria-label="بخش‌های گزارش"><div class="in"><a href="#sumSec">خلاصه</a><a href="#sCharts">نمودارها</a><a href="#sFunds">صندوق‌ها</a><a href="#sExpCmp">کارشناسان</a><a href="#sDisc">مغایرت‌ها</a><a href="#final">تطبیق اعداد</a></div></nav>
 <main>
   <div class="card">
     <h2>بارگزاری فایل‌ها<span class="step">مرحله ۱</span></h2>
@@ -137,13 +168,13 @@
   </div>
 
   <div id="auto" class="hidden">
-    <div id="kpis" class="band"></div>
+    <div id="sumSec"><div id="verdict"></div><div id="kpis"></div></div>
     <div class="card">
       <h2>کارشناسان فعال امروز</h2>
       <div id="expertsChips" class="chips"></div>
       <div class="muted" id="expertsNote"></div>
     </div>
-    <div class="charts">
+    <div class="charts" id="sCharts">
       <div class="chartbox wide"><h3>مبلغ صدور و ابطال هر صندوق (میلیارد ریال)</h3><div id="chartFunds"></div></div>
       <div class="chartbox"><h3>وضعیت تیکت‌های CRM</h3><div id="chartStatus"></div></div>
       <div class="chartbox"><h3>تیکت هر کارشناس CRM</h3><div id="chartExperts"></div></div>
@@ -162,7 +193,9 @@ const state = { reqs: [], tkts: [], fundPerf: [], totals: null, expertBranch: []
 
 /* ---------- helpers ---------- */
 const digits = s => String(s ?? "").replace(/[^0-9]/g, "");
-const normName = s => String(s ?? "").replace(/\u200c/g, " ").replace(/صندوق/g, " ").replace(/\s+/g, " ").trim();
+const softKey = s => String(s ?? "").replace(/[\u200c\u200d\u200e\u200f\u0640\s]/g, "").replace(/[يى]/g, "ی").replace(/[كة]/g, c => c === "ك" ? "ک" : "ه").replace(/[.,،؛:;\-_"'«»()]/g, "").toLowerCase();
+const normName = s => softKey(String(s ?? "").replace(/صندوق/g, ""));
+const nidKey = s => digits(s).replace(/^0+/, "");
 const fundOK = (a, b) => { const A = normName(a), B = normName(b); return !!A && !!B && (A.includes(B) || B.includes(A)); };
 const fa = n => Number(n || 0).toLocaleString("fa-IR");
 const fa1 = n => (Math.round(Number(n || 0) * 10) / 10).toLocaleString("fa-IR");
@@ -249,8 +282,10 @@ const EXPERT_NAMES = {
   "1362165069": "امین ظهیرپور",
   "2291912410": "فریبا دهقانیان"
 };
-const normPerson = s => String(s ?? "").replace(/\u200c/g, " ").replace(/\s+/g, " ").trim();
-const expertName = id => EXPERT_NAMES[digits(id)] || "";
+const normPerson = softKey;
+const lev = (a, b) => { let p = Array.from({ length: b.length + 1 }, (_, j) => j); for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[b.length]; };
+const sameName = (a, b) => a === b || (!/[0-9۰-۹]/.test(a + b) && Math.min(a.length, b.length) >= 8 && lev(a, b) <= 1);
+const expertName = id => { const k = nidKey(id); const f = Object.keys(EXPERT_NAMES).find(x => nidKey(x) === k); return f ? EXPERT_NAMES[f] : ""; };
 
 /* ---------- تاریخ شمسی → روز هفته ---------- */
 function jalaliToGregorian(jy, jm, jd) {
@@ -514,12 +549,13 @@ function parseTicketsWb(wb) {
 /* ---------- reconcile (نتیجه مستقل از ترتیب ردیف‌ها) ---------- */
 function reconcile(reqs, tkts) {
   const reg = tkts.filter(t => t.isReg && t.dir);
-  const keys = [...new Set(reqs.concat(reg).map(x => x.nid + "|" + x.dir))].filter(k => !k.startsWith("|")).sort();
+  const gkey = x => nidKey(x.nid) + "|" + x.dir;
+  const keys = [...new Set(reqs.concat(reg).map(gkey))].filter(k => !k.startsWith("|")).sort();
   const groups = {};
   for (const key of keys) {
     groups[key] = {
-      reqs: reqs.filter(r => r.nid + "|" + r.dir === key).sort((a, b) => a.no.localeCompare(b.no) || a.created.localeCompare(b.created)),
-      tkts: reg.filter(t => t.nid + "|" + t.dir === key).sort((a, b) => a.id.localeCompare(b.id))
+      reqs: reqs.filter(r => gkey(r) === key).sort((a, b) => a.no.localeCompare(b.no) || a.created.localeCompare(b.created)),
+      tkts: reg.filter(t => gkey(t) === key).sort((a, b) => a.id.localeCompare(b.id))
     };
   }
   const pairs = [], reqAlone = [], tktAlone = [], tktDup = [], amtDiff = [];
@@ -588,29 +624,33 @@ function reconcile(reqs, tkts) {
   }
   const expertBranch = Object.values(regs).map(o => Object.assign(o, {
     name: expertName(o.key) || o.key, nk: normPerson(expertName(o.key) || o.key), net: o.buyA - o.sellA
-  })).sort((a, b) => a.nk.localeCompare(b.nk, "fa"));
+  })).sort((a, b) => a.name.localeCompare(b.name, "fa"));
 
   const owners = {};
   for (const t of tkts) {
-    const o = owners[t.owner || "نامشخص"] = owners[t.owner || "نامشخص"] || { name: t.owner || "نامشخص", total: 0, active: 0, done: 0, regBuy: 0, regBuyA: 0, regSell: 0, regSellA: 0 };
+    const k = normPerson(t.owner) || "نامشخص";
+    const o = owners[k] = owners[k] || { name: t.owner || "نامشخص", total: 0, active: 0, done: 0, regBuy: 0, regBuyA: 0, regSell: 0, regSellA: 0 };
     o.total++;
     if (t.status === "فعال") o.active++; else if (t.status === "حل شده") o.done++;
     if (t.isReg && t.dir === "صدور") { o.regBuy++; o.regBuyA += t.amount; }
     if (t.isReg && t.dir === "ابطال") { o.regSell++; o.regSellA += t.amount; }
   }
   const badByOwner = {};
-  for (const t of tktAlone.concat(tktDup)) badByOwner[t.owner] = (badByOwner[t.owner] || 0) + 1;
+  for (const t of tktAlone.concat(tktDup)) { const k = normPerson(t.owner) || "نامشخص"; badByOwner[k] = (badByOwner[k] || 0) + 1; }
   const expertCrm = Object.keys(owners).map(k => Object.assign(owners[k], { bad: badByOwner[k] || 0, nk: normPerson(k) })).sort((a, b) => b.total - a.total);
 
   /* مقایسه عملکرد کارشناس: برنچ در برابر CRM (با نام) */
   const cmp = {};
+  const slot = k => Object.keys(cmp).find(x => sameName(x, k)) || k;
   for (const o of expertBranch) {
-    cmp[o.nk] = cmp[o.nk] || { name: o.name, br: null, crm: null };
-    cmp[o.nk].br = o;
+    const k = slot(o.nk);
+    cmp[k] = cmp[k] || { name: o.name, br: null, crm: null };
+    cmp[k].br = o;
   }
   for (const o of expertCrm) {
-    cmp[o.nk] = cmp[o.nk] || { name: o.name, br: null, crm: null };
-    cmp[o.nk].crm = o;
+    const k = slot(o.nk);
+    cmp[k] = cmp[k] || { name: o.name, br: null, crm: null };
+    cmp[k].crm = o;
   }
   const expertCompare = Object.values(cmp).sort((a, b) => a.name.localeCompare(b.name, "fa"));
 
@@ -659,8 +699,9 @@ function buildManualReport() {
 }
 
 /* ---------- render ---------- */
-function kpi(label, v, cls) {
-  return '<div class="cell' + (cls === "dark" ? " alt" : "") + '"><small>' + label + "</small><b class=\"" + (cls === "ok" ? "ok" : cls === "bad" ? "bad" : "") + '">' + v + "</b></div>";
+function kpi(label, v, sub, tone) {
+  const cls = tone === "ok" || tone === "bad" ? tone : "";
+  return '<div class="kpi ' + (tone === "gold" ? "gold " : "") + cls + '"><small>' + label + '</small><b class="' + cls + '">' + v + "</b>" + (sub ? "<em>" + sub + "</em>" : "") + "</div>";
 }
 function table(head, rows, numFrom) {
   let h = '<div class="wrap"><table><thead><tr>' + head.map(x => "<th>" + x + "</th>").join("") + "</tr></thead><tbody>";
@@ -672,8 +713,9 @@ function table(head, rows, numFrom) {
 
 function render() {
   const d = state.disc, reqs = state.reqs, tkts = state.tkts, T = state.totals;
-  const uniCrm = new Set(tkts.map(t => t.nid).filter(Boolean)).size;
-  const uniBranch = new Set(reqs.map(r => r.nid).filter(Boolean)).size;
+  const uniCrm = new Set(tkts.map(t => nidKey(t.nid)).filter(Boolean)).size;
+  const uniBranch = new Set(reqs.map(r => nidKey(r.nid)).filter(Boolean)).size;
+  document.getElementById("secnav").classList.toggle("hidden", !both);
 
   document.getElementById("scope").innerHTML =
     "<span>تاریخ‌های گزارش: <b>" + escHtml(state.days.join("، ") || "نامشخص") + "</b></span>" +
@@ -684,19 +726,26 @@ function render() {
   rl.style.display = "block";
 
   const hasR = reqs.length > 0, hasT = tkts.length > 0, both = hasR && hasT;
+  const issues = both ? d.reqAlone.length + d.tktAlone.length + d.tktDup.length + d.amtDiff.length : 0;
+  document.getElementById("verdict").innerHTML = !both ? "" :
+    '<div class="verdict ' + (issues ? "bad" : "ok") + '"><span class="vi">' + (issues ? "!" : "✓") + "</span><div><b>" +
+    (issues ? fa(issues) + " مورد نیاز به بررسی است" : "تطبیق کامل است؛ مغایرتی یافت نشد") + '</b><div class="muted">' +
+    fa(d.pairs.length) + " جفت تطبیق‌شده از " + fa(reqs.filter(r => r.dir).length) + " درخواست صدور/ابطال و " +
+    fa(tkts.filter(t => t.isReg && t.dir).length) + " تیکت ثبت‌شده</div></div></div>";
+  const grp = (title, cards) => cards ? '<div class="kgroup">' + title + '</div><div class="kgrid">' + cards + "</div>" : "";
   document.getElementById("kpis").innerHTML =
-    (hasR ? kpi("جمع صدور", fa(T.buyN) + " عدد / " + money(T.buyA)) +
-      kpi("جمع ابطال", fa(T.sellN) + " عدد / " + money(T.sellA)) +
-      kpi("خالص (صدور − ابطال)", money(T.net), T.net >= 0 ? "ok" : "bad") : "") +
-    (hasT ? kpi("مشتریان امروز (کد ملی یونیک CRM)", fa(uniCrm), "dark") : "") +
-    (hasR ? kpi("مشتریان فایل برنچ", fa(uniBranch), "dark") +
-      kpi("درخواست صدور/ابطال", fa(reqs.filter(r => r.dir).length), "dark") : "") +
-    (hasT ? kpi("تیکت ثبت صدور/ابطال", fa(tkts.filter(t => t.isReg && t.dir).length), "dark") : "") +
-    (both ? kpi("جفت تطبیق‌شده", fa(d.pairs.length), "ok") +
-      kpi("درخواست بدون تیکت", fa(d.reqAlone.length), d.reqAlone.length ? "bad" : "dark") +
-      kpi("تیکت بدون درخواست", fa(d.tktAlone.length), d.tktAlone.length ? "bad" : "dark") +
-      kpi("تیکت تکراری", fa(d.tktDup.length), d.tktDup.length ? "bad" : "dark") +
-      kpi("تنوع مبلغ", fa(d.amtDiff.length), d.amtDiff.length ? "bad" : "dark") : "");
+    grp("گردش امروز", hasR ? kpi("جمع صدور", money(T.buyA), fa(T.buyN) + " درخواست") +
+      kpi("جمع ابطال", money(T.sellA), fa(T.sellN) + " درخواست", "gold") +
+      kpi("صدور خالص", money(T.net), "صدور − ابطال", T.net >= 0 ? "ok" : "bad") : "") +
+    grp("کنترل تطبیق", both ? kpi("جفت تطبیق‌شده", fa(d.pairs.length), "درخواست و تیکت یکسان", "ok") +
+      kpi("درخواست بدون تیکت", fa(d.reqAlone.length), "در برنچ ثبت، در CRM نیست", d.reqAlone.length ? "bad" : "ok") +
+      kpi("تیکت بدون درخواست", fa(d.tktAlone.length), "در CRM ثبت، در برنچ نیست", d.tktAlone.length ? "bad" : "ok") +
+      kpi("تیکت تکراری", fa(d.tktDup.length), "بیش از یک تیکت برای یک درخواست", d.tktDup.length ? "bad" : "ok") +
+      kpi("تنوع مبلغ", fa(d.amtDiff.length), "مبلغ تیکت با درخواست یکی نیست", d.amtDiff.length ? "bad" : "ok") : "") +
+    grp("مشتریان و ثبت‌ها", (hasT ? kpi("مشتری یونیک CRM", fa(uniCrm), "کد ملی یکتا در CRM") : "") +
+      (hasR ? kpi("مشتری یونیک برنچ", fa(uniBranch), "کد ملی یکتا در برنچ") +
+        kpi("درخواست صدور/ابطال", fa(reqs.filter(r => r.dir).length), "ردیف فایل برنچ") : "") +
+      (hasT ? kpi("تیکت ثبت صدور/ابطال", fa(tkts.filter(t => t.isReg && t.dir).length), "ثبت‌شده در CRM") : ""));
   if (state.partial) {
     document.getElementById("report").innerHTML = '<div class="msg err">گزارش جزئی: فقط ' +
       (hasR ? "فایل برنچ" : "فایل CRM") + ' بارگزاری شده است. بخش‌های مربوط به فایل دیگر نمایش داده نمی‌شود؛ برای گزارش کامل هر دو فایل را بارگزاری کنید.</div>' +
@@ -717,17 +766,16 @@ function render() {
   document.getElementById("chartStatus").innerHTML = svgStatus();
   document.getElementById("chartExperts").innerHTML = svgExperts();
 
+  const sec = (id, title, body, note) => '<section class="card" id="' + id + '"><h2>' + title + "</h2>" + (note ? '<div class="muted note">' + note + "</div>" : "") + body + "</section>";
   let h = "";
   const fundRows = state.fundPerf.map(f => [f.fund, fa(f.buyN), money(f.buyA), fa(f.sellN), money(f.sellA),
     '<span class="' + (f.net >= 0 ? "tag-ok" : "tag-bad") + '">' + money(f.net) + "</span>", money(f.pos), fa(f.tBuy), fa(f.tSell)]);
   fundRows.push(["جمع کل", fa(T.buyN), money(T.buyA), fa(T.sellN), money(T.sellA), money(T.net), "—", fa(T.tBuy), fa(T.tSell)]);
   fundRows[fundRows.length - 1].__total = true;
-  h += "<h2>عملکرد صندوق‌ها — مجموع صدور و ابطال هر صندوق + جمع کل</h2>" + table(
-    ["صندوق", "صدور (تعداد)", "مبلغ صدور", "ابطال (تعداد)", "مبلغ ابطال", "خالص", "پوز (کارت‌خوان)", "تیکت صدور", "تیکت ابطال"], fundRows, 1);
-  h += "<h2>عملکرد کارشناسان در برنچ (ثبت کننده درخواست)</h2>" + table(
-    ["کارشناس", "کد ملی", "کل درخواست", "صدور (تعداد)", "مبلغ صدور", "ابطال (تعداد)", "مبلغ ابطال", "خالص"],
-    state.expertBranch.map(o => [o.name, o.key === o.name ? "—" : o.key, fa(o.n), fa(o.buyN), money(o.buyA), fa(o.sellN), money(o.sellA), money(o.net)]), 3);
-  h += "<h2>مقایسه عملکرد کارشناس — برنچ در برابر CRM</h2>" + table(
+  h += sec("sFunds", "عملکرد صندوق‌ها", table(
+    ["صندوق", "صدور (تعداد)", "مبلغ صدور", "ابطال (تعداد)", "مبلغ ابطال", "خالص", "پوز (کارت‌خوان)", "تیکت صدور", "تیکت ابطال"], fundRows, 1),
+    "صدور و ابطال هر صندوق جدا محاسبه شده؛ خالص = صدور − ابطال. تعداد تیکت‌ها از فایل CRM و پوز از فایل برنچ است.");
+  h += sec("sExpCmp", "مقایسه عملکرد کارشناس — برنچ در برابر CRM", table(
     ["کارشناس", "برنچ: درخواست‌ها", "برنچ: خالص", "CRM: کل تیکت", "CRM: فعال", "CRM: حل شده", "CRM: تیکت مغایر"],
     state.expertCompare.map(o => [o.name,
       o.br ? fa(o.br.n) : "—",
@@ -735,28 +783,36 @@ function render() {
       o.crm ? fa(o.crm.total) : "—",
       o.crm ? fa(o.crm.active) : "—",
       o.crm ? fa(o.crm.done) : "—",
-      o.crm && o.crm.bad ? '<span class="tag-bad">' + fa(o.crm.bad) + "</span>" : (o.crm ? "—" : "—")]), 1);
-  h += "<h2>عملکرد کارشناسان در CRM (مالک تیکت)</h2>" + table(
+      o.crm && o.crm.bad ? '<span class="tag-bad">' + fa(o.crm.bad) + "</span>" : "—"]), 1),
+    "تطبیق با نام کارشناس؛ املای جزئی متفاوت (فاصله یا نیم‌فاصله) هم یکی حساب می‌شود.");
+  h += sec("sExpBr", "کارشناسان در فایل برنچ (ثبت‌کننده درخواست)", table(
+    ["کارشناس", "کد ملی", "کل درخواست", "صدور (تعداد)", "مبلغ صدور", "ابطال (تعداد)", "مبلغ ابطال", "خالص"],
+    state.expertBranch.map(o => [o.name, o.key === o.name ? "—" : o.key, fa(o.n), fa(o.buyN), money(o.buyA), fa(o.sellN), money(o.sellA), money(o.net)]), 3));
+  h += sec("sExpCrm", "کارشناسان در فایل CRM (مالک تیکت)", table(
     ["کارشناس", "کل تیکت", "فعال", "حل شده", "ثبت صدور", "مبلغ ثبت صدور", "ثبت ابطال", "مبلغ ثبت ابطال", "تیکت مغایر"],
     state.expertCrm.map(o => [o.name, fa(o.total), fa(o.active), fa(o.done), fa(o.regBuy), money(o.regBuyA), fa(o.regSell), money(o.regSellA),
-      o.bad ? '<span class="tag-bad">' + fa(o.bad) + "</span>" : "—"]), 1);
-  const discSection = (title, rows, head) => rows.length
-    ? "<h2>" + title + '</h2><div class="msg err">' + fa(rows.length) + " مورد</div>" + table(head, rows, 3)
-    : "<h2>" + title + '</h2><div class="msg ok">موردی یافت نشد</div>';
-  h += discSection("درخواست‌های بدون تیکت (در فایل برنچ ثبت شده، تیکتی زده نشده)",
-    d.reqAlone.map(r => [r.no, r.dir, r.name, r.nid, r.fund, money(r.amount), expertName(r.reg) || r.reg || "—", r.created]),
-    ["شماره درخواست", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس برنچ", "تاریخ ایجاد"]);
-  h += discSection("تیکت‌های بدون درخواست (تیکت ثبت زده شده، درخواستی در فایل برنچ نیست)",
-    d.tktAlone.map(t => [t.id, t.dir, t.cust, t.nid, t.fund, money(t.amount), t.owner, t.created]),
-    ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس CRM", "تاریخ ایجاد"]);
-  h += discSection("تیکت‌های تکراری (بیش از یک تیکت ثبت برای درخواست‌های یک مشتری)",
-    d.tktDup.map(t => [t.id, t.dir, t.cust, t.nid, t.fund, money(t.amount), t.owner, t.created]),
-    ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس CRM", "تاریخ ایجاد"]);
-  h += discSection("تنوع مبلغ بین تیکت و درخواست",
-    d.amtDiff.map(p => [p.req.no, p.req.name, p.req.nid, p.req.fund, money(p.req.amount), money(p.tkt.amount), expertName(p.req.reg) || p.tkt.owner || "—", p.tkt.id]),
-    ["شماره درخواست", "مشتری", "کد ملی", "صندوق", "مبلغ درخواست", "مبلغ تیکت", "کارشناس", "شناسه مورد"]);
+      o.bad ? '<span class="tag-bad">' + fa(o.bad) + "</span>" : "—"]), 1));
+
+  const discSection = (title, rows, head) => '<details class="disc"' + (rows.length ? " open" : "") + "><summary>" + title + " — " +
+    (rows.length ? '<span class="badge bad">' + fa(rows.length) + "</span>" : '<span class="badge">۰</span>') + "</summary>" +
+    (rows.length ? table(head, rows, 3) : '<div class="msg ok">موردی یافت نشد</div>') + "</details>";
+  h += '<section class="card" id="sDisc"><h2>مغایرت‌ها</h2>' +
+    discSection("درخواست بدون تیکت (در برنچ ثبت، در CRM نیست)",
+      d.reqAlone.map(r => [r.no, r.dir, r.name, r.nid, r.fund, money(r.amount), expertName(r.reg) || r.reg || "—", r.created]),
+      ["شماره درخواست", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس برنچ", "تاریخ ایجاد"]) +
+    discSection("تیکت بدون درخواست (در CRM ثبت، در برنچ نیست)",
+      d.tktAlone.map(t => [t.id, t.dir, t.cust, t.nid, t.fund, money(t.amount), t.owner, t.created]),
+      ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس CRM", "تاریخ ایجاد"]) +
+    discSection("تیکت تکراری (بیش از یک تیکت ثبت برای یک درخواست)",
+      d.tktDup.map(t => [t.id, t.dir, t.cust, t.nid, t.fund, money(t.amount), t.owner, t.created]),
+      ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس CRM", "تاریخ ایجاد"]) +
+    discSection("تنوع مبلغ بین تیکت و درخواست",
+      d.amtDiff.map(p => [p.req.no, p.req.name, p.req.nid, p.req.fund, money(p.req.amount), money(p.tkt.amount), expertName(p.req.reg) || p.tkt.owner || "—", p.tkt.id]),
+      ["شماره درخواست", "مشتری", "کد ملی", "صندوق", "مبلغ درخواست", "مبلغ تیکت", "کارشناس", "شناسه مورد"]) +
+    "</section>";
   document.getElementById("report").innerHTML = h;
 }
+
 
 /* ---------- نمودارهای SVG (بدون کتابخانه) ---------- */
 function svgFunds() {
@@ -941,8 +997,8 @@ function writeXlsx(sheets) {
 }
 function buildExportSheets() {
   const d = state.disc, T = state.totals;
-  const uniCrm = new Set(state.tkts.map(t => t.nid).filter(Boolean)).size;
-  const uniBranch = new Set(state.reqs.map(r => r.nid).filter(Boolean)).size;
+  const uniCrm = new Set(state.tkts.map(t => nidKey(t.nid)).filter(Boolean)).size;
+  const uniBranch = new Set(state.reqs.map(r => nidKey(r.nid)).filter(Boolean)).size;
   const sheets = [];
   sheets.push({ name: "خلاصه", rows: [
     ["تاریخ گزارش", state.days.map(d => jWeekday(d) + " " + d).join("، ") || "نامشخص"], ["سایت CRM", state.sites.join("، ")], ["شعبه برنچ", state.branches.join("، ")],

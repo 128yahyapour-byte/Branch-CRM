@@ -106,7 +106,7 @@ eq(a.pairs.length, 3, "pairs");
 eq(a.reqAlone.length, 0, "no orphan requests");
 eq(a.tktAlone.length, 0, "no orphan tickets");
 eq(a.tktDup.length, 0, "no duplicate tickets");
-eq(a.fundPerf.length, 3, "fund count (9001 fund name contains a comma → distinct)");
+eq(a.fundPerf.length, 2, "fund count (فولاد, گنجینه و فولاد گنجینه یک صندوق؛ اندوخته جدا)");
 eq(a.expertBranch.length, 1, "one branch registrant");
 eq(a.expertBranch[0].key, "5729981562", "registrant id key");
 eq(a.expertBranch[0].name, "حسین یحیی پور", "registrant resolved to name from directory");
@@ -139,7 +139,14 @@ const ex = App.buildExportSheets();
 eq(ex.length, 10, "export sheet count");
 eq(ex[0].rows[0][0], "تاریخ گزارش", "export summary first cell");
 
+/* نرم‌گیری: کد ملی با/بدون صفر ابتدا، نام با نیم‌فاصله/فاصله، صندوق با کلمه «صندوق» */
+eq(App.reconcile([{ no: "1", dir: "صدور", fund: "صندوق گنجینه", amount: 5, nid: "871234567", day: "1405/09/19", time: "10:00:00", created: "", pay: "", reg: "", branch: "", name: "x" }],
+  [{ id: "T1", isReg: true, dir: "صدور", nid: "0871234567", fund: "گنجینه", amount: 5, day: "1405/09/19", time: "10:00:00", owner: "", status: "", cust: "", created: "" }]).pairs.length, 1, "nid leading zero + fund short name match");
+eq(App.reconcile([], [{ id: "T1", isReg: true, dir: "صدور", nid: "1", fund: "گنجینه", amount: 0, day: "", time: "", owner: "علی  احمدی", status: "", cust: "", created: "" },
+  { id: "T2", isReg: true, dir: "صدور", nid: "2", fund: "گنجینه", amount: 0, day: "", time: "", owner: "علی\u200cاحمدی", status: "", cust: "", created: "" }]).expertCrm.length, 1, "owner names with ZWNJ/space merge");
+
 /* keep a copy for the python/openpyxl validation step */
 writeFileSync("test-out.xlsx", Buffer.from(xlsxAb));
 console.log(failed === 0 ? "ALL TESTS PASSED" : failed + " FAILURES");
 process.exit(failed === 0 ? 0 : 1);
+
