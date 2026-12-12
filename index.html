@@ -308,9 +308,10 @@ async function parseXLSXBuffer(ab) {
 }
 
 /* ---------- پارس داده‌ها (مستقل از ترتیب ستون‌ها و ردیف‌ها) ---------- */
-function findRows(table, marker) {
-  for (const rows of table) {
-    if (rows[0] && rows[0].some(h => String(h).includes(marker))) return rows;
+function findRows(sheets, marker) {
+  for (const sh of sheets) {
+    const rows = Array.isArray(sh) ? sh : (sh && sh.rows) || null;
+    if (rows && rows[0] && rows[0].some(h => String(h).includes(marker))) return rows;
   }
   throw new Error("برگه مورد نظر در فایل پیدا نشد (به‌دنبال «" + marker + "»)");
 }
