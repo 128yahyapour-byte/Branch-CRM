@@ -715,7 +715,6 @@ function render() {
   const d = state.disc, reqs = state.reqs, tkts = state.tkts, T = state.totals;
   const uniCrm = new Set(tkts.map(t => nidKey(t.nid)).filter(Boolean)).size;
   const uniBranch = new Set(reqs.map(r => nidKey(r.nid)).filter(Boolean)).size;
-  document.getElementById("secnav").classList.toggle("hidden", !both);
 
   document.getElementById("scope").innerHTML =
     "<span>تاریخ‌های گزارش: <b>" + escHtml(state.days.join("، ") || "نامشخص") + "</b></span>" +
@@ -726,6 +725,7 @@ function render() {
   rl.style.display = "block";
 
   const hasR = reqs.length > 0, hasT = tkts.length > 0, both = hasR && hasT;
+  document.getElementById("secnav").classList.toggle("hidden", !both);
   const issues = both ? d.reqAlone.length + d.tktAlone.length + d.tktDup.length + d.amtDiff.length : 0;
   document.getElementById("verdict").innerHTML = !both ? "" :
     '<div class="verdict ' + (issues ? "bad" : "ok") + '"><span class="vi">' + (issues ? "!" : "✓") + "</span><div><b>" +

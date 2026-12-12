@@ -145,6 +145,14 @@ eq(App.reconcile([{ no: "1", dir: "صدور", fund: "صندوق گنجینه", a
 eq(App.reconcile([], [{ id: "T1", isReg: true, dir: "صدور", nid: "1", fund: "گنجینه", amount: 0, day: "", time: "", owner: "علی  احمدی", status: "", cust: "", created: "" },
   { id: "T2", isReg: true, dir: "صدور", nid: "2", fund: "گنجینه", amount: 0, day: "", time: "", owner: "علی\u200cاحمدی", status: "", cust: "", created: "" }]).expertCrm.length, 1, "owner names with ZWNJ/space merge");
 
+/* مسیر کامل نمایش: run() نباید خطا بدهد (نام‌های تعریف‌نشده در render) */
+App.state.reqs = reqs; App.state.tkts = tkts;
+App.run();
+const loadMsg = window.document.getElementById("loadMsg").textContent;
+eq(loadMsg.includes("خطا"), false, "full render path raises no error: " + loadMsg.slice(0, 120));
+eq(window.document.getElementById("report").innerHTML.length > 0, true, "report rendered");
+eq(window.document.getElementById("secnav").classList.contains("hidden"), false, "section nav shown when both files loaded");
+
 /* keep a copy for the python/openpyxl validation step */
 writeFileSync("test-out.xlsx", Buffer.from(xlsxAb));
 console.log(failed === 0 ? "ALL TESTS PASSED" : failed + " FAILURES");
