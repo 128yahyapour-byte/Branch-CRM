@@ -164,6 +164,9 @@ function need(headers, name, exact, ctx) {
   if (i < 0) throw new Error("ستون «" + name + "» در " + ctx + " پیدا نشد");
   return i;
 }
+function opt(headers, name, exact) {
+  return colOf(headers, name, exact);
+}
 const val = (row, i) => row[i] ?? "";
 
 /* ---------- CSV parser (بدون کتابخانه) ---------- */
@@ -329,9 +332,9 @@ function parseRequestsRows(rows) {
     amount: need(H, "مبلغ", true, "CSV"),
     name: need(H, "نام", true, "CSV"),
     nid: need(H, "کد ملی", true, "CSV"),
-    pay: need(H, "نوع پرداخت", true, "CSV"),
-    reg: need(H, "کد ملی ثبت کننده", true, "CSV"),
-    branch: need(H, "نام شعبه", true, "CSV"),
+    pay: opt(H, "نوع پرداخت", true),
+    reg: opt(H, "کد ملی ثبت کننده", true),
+    branch: opt(H, "نام شعبه", true),
     created: need(H, "تاریخ ایجاد", true, "CSV")
   };
   const start = rows.findIndex(r => r === H) + 1;
@@ -345,9 +348,9 @@ function parseRequestsRows(rows) {
     out.push({
       no: String(val(r, c.no)), dir, fund: String(val(r, c.fund)).trim(),
       amount: Number(String(val(r, c.amount)).replace(/,/g, "")) || 0,
-      pay: String(val(r, c.pay)).trim(),
-      name: String(val(r, c.name)).trim(), nid: digits(val(r, c.nid)), reg: digits(val(r, c.reg)),
-      branch: String(val(r, c.branch)).trim(),
+      pay: c.pay >= 0 ? String(val(r, c.pay)).trim() : "",
+      name: String(val(r, c.name)).trim(), nid: digits(val(r, c.nid)), reg: c.reg >= 0 ? digits(val(r, c.reg)) : "",
+      branch: c.branch >= 0 ? String(val(r, c.branch)).trim() : "",
       created: String(val(r, c.created)), day: jDay(val(r, c.created)), time: jTime(val(r, c.created))
     });
   }
@@ -366,7 +369,7 @@ function parseTicketsWb(wb) {
     lvl2: need(H, "سطح دو", true, "XLSX"),
     lvl3: need(H, "سطح سه", true, "XLSX"),
     status: need(H, "وضعیت", true, "XLSX"),
-    site: need(H, "سایت", true, "XLSX"),
+    site: opt(H, "سایت", true),
     created: need(H, "تاریخ ایجاد", true, "XLSX"),
     amount: colOf(H, "مبلغ", true)
   };
@@ -381,7 +384,7 @@ function parseTicketsWb(wb) {
     out.push({
       id: String(val(r, c.id)), cust: String(val(r, c.cust)).trim(), nid: digits(val(r, c.nid)),
       owner: String(val(r, c.owner)).trim(), fund: String(val(r, c.fund)).trim(), dir, isReg,
-      status: String(val(r, c.status)).trim(), site: String(val(r, c.site)).trim(),
+      status: String(val(r, c.status)).trim(), site: c.site >= 0 ? String(val(r, c.site)).trim() : "",
       created: String(val(r, c.created)), day: jDay(val(r, c.created)), time: jTime(val(r, c.created)),
       amount: c.amount >= 0 ? Number(val(r, c.amount)) || 0 : 0
     });

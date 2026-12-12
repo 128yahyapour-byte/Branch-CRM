@@ -46,6 +46,19 @@ eq(reqs.find(r => r.no === "9001").pay.includes("اینترنتی"), true, "pay 
 eq(reqs.find(r => r.no === "9001").reg, "5729981562", "registrant");
 eq(reqs.find(r => r.no === "9001").branch, "مشهد", "branch");
 
+/* CSV بدون ستون‌های فرعی (نام شعبه، نوع پرداخت، کد ملی ثبت کننده) → بدون خطا */
+const csvMinimal = "\uFEFF" + [
+  "شماره درخواست,نوع درخواست,کد صندوق,نام صندوق,مبلغ,نام,کد ملی,تاریخ ایجاد",
+  "8001,صدور,1,فولاد گنجینه,1000000000,\"تست الف\",'0871234567',1405/09/19 11:00:00",
+  "8002,ابطال,2,اندوخته فولاد,300000000,\"تست ب\",'0912222333',1405/09/19 11:10:00"
+].join("\r\n");
+const reqsMin = App.parseRequestsRows(App.parseCSVText(csvMinimal));
+eq(reqsMin.length, 2, "minimal CSV parses without optional columns");
+eq(reqsMin[0].branch, "", "missing branch → empty");
+eq(reqsMin[0].pay, "", "missing pay → empty");
+eq(reqsMin[0].reg, "", "missing registrant → empty");
+eq(reqsMin[1].dir, "ابطال", "direction still works");
+
 /* shuffled same data → same reconcile result (فقط ردیف‌های داده جابه‌جا می‌شوند، سرستون اول می‌ماند) */
 const csvLines = csv.split("\r\n");
 const dataLines = csvLines.slice(1).filter(l => l.trim() !== "");
