@@ -756,6 +756,7 @@ function writeXlsx(sheets) {
     rels += '<Relationship Id="rId' + id + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + id + '.xml"/>';
     files.push({ name: "xl/worksheets/sheet" + id + ".xml", data: enc.encode(sheetXml(sh.rows)) });
   });
+  wbs += "</sheets>";
   ct += "</Types>";
   wbs = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' + wbs + "</workbook>";
   const wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + rels + "</Relationships>";
