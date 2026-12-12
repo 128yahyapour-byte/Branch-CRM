@@ -1,0 +1,123 @@
+import { readFileSync, writeFileSync } from "fs";
+import { JSDOM } from "jsdom";
+
+const html = readFileSync("index.html", "utf8");
+const dom = new JSDOM(html, { url: "https://example.com/", runScripts: "outside-only" });
+const { window } = dom;
+window.DecompressionStream = DecompressionStream;
+window.CompressionStream = CompressionStream;
+window.Response = Response;
+window.Blob = Blob;
+const scripts = [...window.document.querySelectorAll("script:not([src])")];
+if (!scripts.length) { console.error("FAIL: no inline script found"); process.exit(1); }
+for (const s of scripts) window.eval(s.textContent);
+const App = window.App;
+if (!App) { console.error("FAIL: window.App not exposed"); process.exit(1); }
+
+let failed = 0;
+function eq(a, b, msg) {
+  if (JSON.stringify(a) !== JSON.stringify(b)) { console.error("FAIL:", msg, "| got:", JSON.stringify(a), "| want:", JSON.stringify(b)); failed++; }
+}
+
+/* ---------- 1) CSV parser: quotes, commas, blank rows, junk rows, BOM, shuffled ---------- */
+const csv = "\uFEFF" + [
+  "شماره درخواست,نوع درخواست,کد صندوق,نام صندوق,مبلغ,نام,\"کد ملی\",تاریخ ایجاد,\"کد ملی ثبت کننده\",نام شعبه,نوع پرداخت",
+  "9001,صدور,1,\"فولاد, گنجینه\",1500000000,\"تست الف\",'0871234567',1405/09/19 10:00:00,'5729981562',مشهد,اینترنتی",
+  "9003,صدور,2,اندوخته فولاد,2000000000,\"تست ب\",'0912222333',1405/09/19 10:10:00,'5729981562',مشهد,فیش بانکی",
+  "9002,ابطال,1,فولاد گنجینه,50000000,\"تست الف\",'0871234567',1405/09/19 10:20:00,'5729981562',مشهد,فیش کارت‌خوان",
+  ",,,,,,,,",
+  "جمع,,,,,,,,",
+  "\"quoted, comma\",x,1,فولاد گنجینه,1,\"تست الف\",'0871234567',1405/09/19 10:30:00,'5729981562',مشهد,اینترنتی"
+].join("\r\n");
+const rows = App.parseCSVText(csv);
+eq(rows.length, 7, "csv row count");
+eq(rows[1][3], "فولاد, گنجینه", "quoted comma field");
+eq(rows[1][6], "0871234567", "quoted nid");
+eq(rows[6][0], "quoted, comma", "escaped quote in first cell");
+
+const reqs = App.parseRequestsRows(rows);
+eq(reqs.length, 3, "requests parsed (junk/blank rows skipped)");
+eq(reqs[0].no, "9001", "order preserved for data rows");
+eq(reqs.find(r => r.no === "9002").dir, "ابطال", "direction detection");
+eq(reqs.find(r => r.no === "9001").nid, "0871234567", "nid digits");
+eq(reqs.find(r => r.no === "9001").pay.includes("اینترنتی"), true, "pay type");
+eq(reqs.find(r => r.no === "9001").reg, "5729981562", "registrant");
+eq(reqs.find(r => r.no === "9001").branch, "مشهد", "branch");
+
+/* shuffled same data → same reconcile result */
+const shuffled = App.parseCSVText(csv.split("\r\n").slice(0, 4).reverse().join("\r\n") + "\r\n" + csv.split("\r\n").slice(4).join("\r\n"));
+const reqsShuffled = App.parseRequestsRows(shuffled);
+
+/* ---------- 2) XLSX round-trip: write with own writer, read back with own reader ---------- */
+const tktHeader = ["شناسه مورد", "مشتری", "کد ملی (مشتری) (شخص)", "مالک", "صندوق", "سطح دو", "سطح سه", "وضعیت", "سایت", "تاریخ ایجاد", "مبلغ"];
+const tktRows = [
+  tktHeader,
+  ["CAS-1", "تست الف", "0871234567", "کارشناس ۱", "فولاد", "صدور / خرید", "ثبت صدور", "فعال", "مشهد", "1405/09/19 10:05:00 ق.ظ", 1500000000],
+  ["CAS-2", "تست الف", "0871234567", "کارشناس ۱", "فولاد", "ابطال / فروش", "ثبت ابطال", "حل شده", "مشهد", "1405/09/19 10:25:00 ق.ظ", 50000000],
+  ["CAS-3", "تست ب", "0912222333", "کارشناس ۲", "اندوخته", "صدور / خرید", "ثبت صدور", "حل شده", "مشهد", "1405/09/19 10:12:00 ق.ظ", 2000000000],
+  ["CAS-4", "تست الف", "0871234567", "کارشناس ۱", "فولاد", " درصد سود", "", "حل شده", "مشهد", "1405/09/19 10:26:00 ق.ظ", ""]
+];
+const xlsxAb = App.writeXlsx([
+  { name: "گزارش نظارت تیکت", rows: tktRows },
+  { name: "hiddenSheet", rows: [["x", 2]] }
+]);
+const wb = await App.parseXLSXBuffer(xlsxAb);
+eq(wb.sheets.length, 2, "xlsx sheet count");
+eq(wb.sheets[0].name, "گزارش نظارت تیکت", "sheet name persian");
+eq(wb.sheets[0].rows[1][0], "CAS-1", "xlsx cell text");
+eq(wb.sheets[0].rows[1][10], 1500000000, "xlsx numeric cell");
+eq(wb.sheets[1].name, "hiddenSheet", "second sheet");
+
+const tkts = App.parseTicketsWb(wb);
+eq(tkts.length, 4, "tickets parsed");
+eq(tkts[0].dir, "صدور", "ticket direction from level 2");
+eq(tkts[0].isReg, true, "registration flag");
+eq(tkts[3].isReg, false, "guidance ticket not registration");
+eq(tkts[0].amount, 1500000000, "ticket amount");
+
+/* ---------- 3) reconcile: order independence ---------- */
+const a = App.reconcile(reqs, tkts);
+const b = App.reconcile(reqsShuffled, tkts);
+eq(a.totals, b.totals, "reconcile identical after row shuffle");
+eq(a.totals.buyN, 2, "total buy count");
+eq(a.totals.buyA, 3500000000, "total buy amount");
+eq(a.totals.sellN, 1, "total sell count");
+eq(a.totals.sellA, 50000000, "total sell amount");
+eq(a.totals.net, 3450000000, "net");
+eq(a.pairs.length, 3, "pairs");
+eq(a.reqAlone.length, 0, "no orphan requests");
+eq(a.tktAlone.length, 0, "no orphan tickets");
+eq(a.tktDup.length, 0, "no duplicate tickets");
+eq(a.fundPerf.length, 2, "fund count");
+eq(a.expertBranch.length, 1, "one branch registrant");
+eq(a.expertBranch[0].n, 3, "registrant request count");
+eq(a.expertCrm.length, 2, "two CRM owners");
+eq(a.expertCrm[0].total, 3, "owner1 tickets");
+eq(a.expertCrm[1].total, 1, "owner2 tickets");
+
+/* duplicate-ticket rule: 2 registration tickets, 1 request → 1 pair + 1 dup */
+const tktsDup = App.parseTicketsWb(App.writeXlsx([{
+  name: "s", rows: [tktHeader,
+    ["CAS-9", "تست الف", "0871234567", "کارشناس ۱", "فولاد", "صدور / خرید", "ثبت صدور", "فعال", "مشهد", "1405/09/19 10:05:00 ق.ظ", 1500000000],
+    ["CAS-8", "تست الف", "0871234567", "کارشناس ۱", "فولاد", "صدور / خرید", "ثبت صدور", "فعال", "مشهد", "1405/09/19 10:06:00 ق.ظ", 1500000000],
+    ["CAS-7", "تست ب", "0912222333", "کارشناس ۲", "اندوخته", "صدور / خرید", "ثبت صدور", "حل شده", "مشهد", "1405/09/19 10:12:00 ق.ظ", 2000000000]
+  ]
+}]));
+const r2 = App.reconcile(reqs.filter(r => r.no !== "9002"), tktsDup);
+eq(r2.pairs.length, 2, "dup scenario pairs");
+eq(r2.tktDup.length, 1, "dup scenario duplicate flagged");
+
+/* export sheets build */
+const sheets = App.buildExportSheets === undefined ? null : null;
+window.state.reqs = reqs; window.state.tkts = tkts; window.state.disc = a;
+window.state.days = ["1405/09/19"]; window.state.sites = ["مشهد"]; window.state.branches = ["مشهد"];
+window.state.manual = []; window.state.fundPerf = a.fundPerf; window.state.totals = a.totals;
+window.state.expertBranch = a.expertBranch; window.state.expertCrm = a.expertCrm;
+const ex = App.buildExportSheets();
+eq(ex.length, 8, "export sheet count");
+eq(ex[0].rows[0][0], "تاریخ گزارش", "export summary first cell");
+
+/* keep a copy for the python/openpyxl validation step */
+writeFileSync("test-out.xlsx", Buffer.from(xlsxAb));
+console.log(failed === 0 ? "ALL TESTS PASSED" : failed + " FAILURES");
+process.exit(failed === 0 ? 0 : 1);

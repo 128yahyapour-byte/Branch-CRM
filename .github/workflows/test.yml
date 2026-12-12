@@ -1,0 +1,36 @@
+name: test-app
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'test/**', '.github/workflows/test.yml']
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install jsdom
+        run: npm install jsdom@24 --no-save --no-fund --no-audit
+      - name: Run app logic tests
+        run: node test/app.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate generated xlsx with openpyxl
+        run: |
+          pip install openpyxl==3.1.5 -q
+          python - <<'PY'
+          import sys
+          sys.stdout.reconfigure(encoding='utf-8')
+          from openpyxl import load_workbook
+          wb = load_workbook('test-out.xlsx')
+          names = wb.sheetnames
+          assert len(names) == 2, f"expected 2 sheets, got {names}"
+          ws = wb[names[0]]
+          assert ws.cell(row=2, column=1).value == 'CAS-1', ws.cell(row=2, column=1).value
+          assert ws.cell(row=2, column=11).value == 1500000000
+          print('OPENPYXL VALIDATION PASSED:', names)
+          PY
