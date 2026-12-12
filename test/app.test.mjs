@@ -46,9 +46,12 @@ eq(reqs.find(r => r.no === "9001").pay.includes("اینترنتی"), true, "pay 
 eq(reqs.find(r => r.no === "9001").reg, "5729981562", "registrant");
 eq(reqs.find(r => r.no === "9001").branch, "مشهد", "branch");
 
-/* shuffled same data → same reconcile result */
-const shuffled = App.parseCSVText(csv.split("\r\n").slice(0, 4).reverse().join("\r\n") + "\r\n" + csv.split("\r\n").slice(4).join("\r\n"));
+/* shuffled same data → same reconcile result (فقط ردیف‌های داده جابه‌جا می‌شوند، سرستون اول می‌ماند) */
+const csvLines = csv.split("\r\n");
+const dataLines = csvLines.slice(1).filter(l => l.trim() !== "");
+const shuffled = App.parseCSVText([csvLines[0], ...dataLines.slice().reverse()].join("\r\n"));
 const reqsShuffled = App.parseRequestsRows(shuffled);
+eq(reqsShuffled.length, 3, "shuffled parse count");
 
 /* ---------- 2) XLSX round-trip: write with own writer, read back with own reader ---------- */
 const tktHeader = ["شناسه مورد", "مشتری", "کد ملی (مشتری) (شخص)", "مالک", "صندوق", "سطح دو", "سطح سه", "وضعیت", "سایت", "تاریخ ایجاد", "مبلغ"];
@@ -90,7 +93,7 @@ eq(a.pairs.length, 3, "pairs");
 eq(a.reqAlone.length, 0, "no orphan requests");
 eq(a.tktAlone.length, 0, "no orphan tickets");
 eq(a.tktDup.length, 0, "no duplicate tickets");
-eq(a.fundPerf.length, 2, "fund count");
+eq(a.fundPerf.length, 3, "fund count (9001 fund name contains a comma → distinct)");
 eq(a.expertBranch.length, 1, "one branch registrant");
 eq(a.expertBranch[0].n, 3, "registrant request count");
 eq(a.expertCrm.length, 2, "two CRM owners");
@@ -98,13 +101,13 @@ eq(a.expertCrm[0].total, 3, "owner1 tickets");
 eq(a.expertCrm[1].total, 1, "owner2 tickets");
 
 /* duplicate-ticket rule: 2 registration tickets, 1 request → 1 pair + 1 dup */
-const tktsDup = App.parseTicketsWb(App.writeXlsx([{
+const tktsDup = App.parseTicketsWb(await App.parseXLSXBuffer(App.writeXlsx([{
   name: "s", rows: [tktHeader,
     ["CAS-9", "تست الف", "0871234567", "کارشناس ۱", "فولاد", "صدور / خرید", "ثبت صدور", "فعال", "مشهد", "1405/09/19 10:05:00 ق.ظ", 1500000000],
     ["CAS-8", "تست الف", "0871234567", "کارشناس ۱", "فولاد", "صدور / خرید", "ثبت صدور", "فعال", "مشهد", "1405/09/19 10:06:00 ق.ظ", 1500000000],
     ["CAS-7", "تست ب", "0912222333", "کارشناس ۲", "اندوخته", "صدور / خرید", "ثبت صدور", "حل شده", "مشهد", "1405/09/19 10:12:00 ق.ظ", 2000000000]
   ]
-}]));
+}])));
 const r2 = App.reconcile(reqs.filter(r => r.no !== "9002"), tktsDup);
 eq(r2.pairs.length, 2, "dup scenario pairs");
 eq(r2.tktDup.length, 1, "dup scenario duplicate flagged");
