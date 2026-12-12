@@ -84,7 +84,7 @@
 <div class="masthead">
   <div class="inner">
     <h1>تطبیق برنچ و CRM</h1>
-    <p>گزارش روزانه نظارت صندوق‌ها — نسخه ۱٫۳. اگر پیام خطا دیدید و شماره نسخه این نیست، صفحه را با «رفرش کامل» (کش‌خالی) باز کنید.</p>
+    <p>گزارش روزانه نظارت صندوق‌ها — نسخه ۱٫۴. اگر خطا «[منبع: chrome-extension…]» داشت، خطا از افزونه مرورگر است نه برنامه؛ با پنجره ناشناس (Incognito) امتحان کنید.</p>
     <div class="scope" id="scope"></div>
   </div>
 </div>
@@ -929,7 +929,17 @@ document.getElementById("dlBtn").onclick = function () {
     a.remove();
   } catch (e) { showErr(e); }
 };
-window.onerror = function (m) { showErr({ message: String(m) }); };
+window.onerror = function (m, src, line, col, err) {
+  let extra = "";
+  try {
+    if (src) extra = " [منبع: " + String(src).slice(0, 90) + " سطر " + line + ":" + col + "]";
+    else if (err && err.stack) extra = " [" + String(err.stack).split("\n")[1].trim().slice(0, 100) + "]";
+  } catch (e) { /* بی‌اهمیت */ }
+  showErr({ message: String(m) + extra });
+};
+window.addEventListener("unhandledrejection", function (e) {
+  showErr(e.reason && e.reason.message ? e.reason : { message: String(e.reason) });
+});
 
 window.App = { state, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets: () => buildExportSheets(), zipEntries, zipRead, xmlDoc, sheetToRows };
 </script>
