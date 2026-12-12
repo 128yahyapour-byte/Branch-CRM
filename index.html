@@ -15,18 +15,20 @@
   body { font-family: Tahoma, "Segoe UI", Arial, sans-serif; background: var(--paper); color: var(--ink); margin: 0; font-size: 14.5px; line-height: 1.7; }
   .num { font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: plaintext; }
 
-  .masthead { background: var(--teal-deep); color: #fff; padding: 22px 20px 26px; }
+  .masthead { background: linear-gradient(135deg, #0b2029 0%, #0e2a31 55%, #155059 100%); color: #fff; padding: 24px 20px 26px; border-bottom: 3px solid var(--gold); }
   .masthead .inner { max-width: 1060px; margin: 0 auto; }
-  .masthead h1 { font-size: 21px; font-weight: bold; margin: 0 0 2px; }
+  .masthead h1 { font-size: 22px; font-weight: bold; margin: 0 0 2px; color: #fff; }
   .masthead p { margin: 0; color: #b9cdd1; font-size: 12.5px; }
   .scope { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
   .scope span { background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.16); border-radius: 999px; padding: 4px 14px; font-size: 12.5px; color: #e8eef0; }
   .scope b { color: var(--gold-soft); }
+  .reportline { background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.28); border-radius: 10px; padding: 9px 14px; margin-top: 10px; font-size: 13.5px; color: #fff; }
+  .reportline b { color: var(--gold-soft); }
 
   main { max-width: 1060px; margin: -14px auto 40px; padding: 0 14px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin: 14px 0; box-shadow: 0 1px 2px rgba(14,42,49,.05); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin: 14px 0; box-shadow: 0 2px 12px rgba(14,42,49,.06); }
   .card h2 { font-size: 16.5px; margin: 0 0 12px; color: var(--teal-deep); display: flex; align-items: center; gap: 10px; }
-  .step { background: var(--gold); color: #fff; border-radius: 999px; padding: 1px 12px; font-size: 11.5px; }
+  .step { background: linear-gradient(135deg, #c98a2d, #a9721c); color: #fff; border-radius: 999px; padding: 1px 12px; font-size: 11.5px; }
   .muted { color: var(--ink-2); font-size: 12.5px; }
   .msg { padding: 10px 14px; border-radius: 10px; margin: 10px 0; font-size: 13.5px; }
   .msg.ok { background: #e7f3ec; color: var(--ok); }
@@ -41,9 +43,9 @@
   .up.done { border-style: solid; border-color: var(--ok); background: #f2f9f5; }
   .up.done strong::after { content: " ✓"; color: var(--ok); }
 
-  .band { background: var(--teal); border-radius: 14px; color: #fff; padding: 6px; display: grid; gap: 1px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 14px 0; }
-  .cell { background: var(--teal); border-radius: 11px; padding: 12px 14px 10px; text-align: center; }
-  .cell.alt { background: var(--teal-deep); }
+  .band { background: linear-gradient(135deg, #155059, #16656d); border-radius: 14px; color: #fff; padding: 6px; display: grid; gap: 1px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 14px 0; border: 1px solid #1d7a83; }
+  .cell { background: linear-gradient(180deg, #1a707a, #16656d); border-radius: 11px; padding: 12px 14px 10px; text-align: center; }
+  .cell.alt { background: linear-gradient(180deg, #123740, #0e2a31); }
   .cell small { display: block; color: #a9c4c9; font-size: 11.5px; }
   .cell b { display: block; font-size: 15.5px; margin-top: 3px; color: var(--gold-soft); }
   .cell b.ok { color: #9fe0b8; }
@@ -56,7 +58,7 @@
   .wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
   table { border-collapse: collapse; width: 100%; background: #fff; font-size: 13px; }
   th, td { border-bottom: 1px solid #edf0ef; padding: 8px 12px; text-align: right; white-space: nowrap; }
-  th { background: #eef3f2; font-size: 12px; color: var(--teal-deep); position: sticky; top: 0; }
+  th { background: #eef3f2; font-size: 12px; color: var(--teal-deep); position: sticky; top: 0; border-bottom: 2px solid var(--teal); }
   tbody tr:last-child td { border-bottom: none; }
   tbody tr:hover td { background: #f7faf9; }
   tr.total td { background: #f0f4f2; font-weight: bold; border-top: 2px solid var(--teal); }
@@ -103,6 +105,7 @@
     <h1>تطبیق برنچ و CRM</h1>
     <p>گزارش روزانه نظارت صندوق‌ها — نسخه ۱٫۴. اگر خطا «[منبع: chrome-extension…]» داشت، خطا از افزونه مرورگر است نه برنامه؛ با پنجره ناشناس (Incognito) امتحان کنید.</p>
     <div class="scope" id="scope"></div>
+    <div class="reportline" id="reportLine" style="display:none"></div>
   </div>
 </div>
 
@@ -248,6 +251,40 @@ const EXPERT_NAMES = {
 };
 const normPerson = s => String(s ?? "").replace(/\u200c/g, " ").replace(/\s+/g, " ").trim();
 const expertName = id => EXPERT_NAMES[digits(id)] || "";
+
+/* ---------- تاریخ شمسی → روز هفته ---------- */
+function jalaliToGregorian(jy, jm, jd) {
+  jy += 1595;
+  let days = -355668 + (365 * jy) + (Math.floor(jy / 33) * 8) + Math.floor(((jy % 33) + 3) / 4) + jd + ((jm < 7) ? (jm - 1) * 31 : ((jm - 7) * 30) + 186);
+  let gy = 400 * Math.floor(days / 146097);
+  days %= 146097;
+  if (days > 36524) { gy += 100 * Math.floor(--days / 36524); days %= 36524; if (days >= 365) days++; }
+  gy += 4 * Math.floor(days / 1461); days %= 1461;
+  if (days > 365) { gy += Math.floor((days - 1) / 365); days = (days - 1) % 365; }
+  let gd = days + 1;
+  const leap = ((gy % 4 === 0 && gy % 100 !== 0) || (gy % 400 === 0)) ? 29 : 28;
+  const md = [31, leap, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  let gm = 0;
+  for (; gm < 12 && gd > md[gm]; gm++) gd -= md[gm];
+  gm++;
+  return [gy, gm, gd];
+}
+const WEEKDAYS = ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"];
+function jWeekday(jd) {
+  const m = String(jd || "").match(/(\d{4})\/(\d{2})\/(\d{2})/);
+  if (!m) return "";
+  const [gy, gm, gd] = jalaliToGregorian(Number(m[1]), Number(m[2]), Number(m[3]));
+  return WEEKDAYS[new Date(gy, gm - 1, gd).getDay()];
+}
+function reportSentence() {
+  const days = state.days.map(d => jWeekday(d) + " " + d).filter(Boolean);
+  const site = state.sites.length ? "سایت " + state.sites.join("، ") : "";
+  const br = state.branches.length ? "شعبه " + state.branches.join("، ") : "";
+  let s = "این گزارش مربوط به " + (br || site || "داده‌های امروز") + " است";
+  if (br && site && site !== br) s += " (سایت: " + site + ")";
+  s += "؛ تاریخ روز: <b>" + (days.join("، ") || "نامشخص") + "</b>";
+  return s;
+}
 
 /* ---------- CSV parser (بدون کتابخانه) ---------- */
 function parseCSVText(text) {
@@ -597,7 +634,7 @@ function buildManualReport() {
   rows.push({ label: "فیش بانکی", entered: state.bankInput, expected: csvExpectedBank(), ok: state.bankInput === null ? null : state.bankInput === csvExpectedBank() });
   rows.push({ label: "پرداخت مجازی (اینترنتی)", entered: state.virtInput, expected: csvExpectedVirtual(), ok: state.virtInput === null ? null : state.virtInput === csvExpectedVirtual() });
   state.manual = rows;
-  let h = table(
+  let h = '<div class="msg ok">' + reportSentence() + "</div>" + table(
     ["عنوان", "عدد وارد‌شده", "مبنای فایل برنچ", "اختلاف", "نتیجه"],
     rows.map(r => [
       r.label,
@@ -633,6 +670,9 @@ function render() {
     "<span>تاریخ‌های گزارش: <b>" + escHtml(state.days.join("، ") || "نامشخص") + "</b></span>" +
     (state.sites.length ? "<span>سایت CRM: <b>" + escHtml(state.sites.join("، ")) + "</b></span>" : "") +
     (state.branches.length ? "<span>شعبه برنچ: <b>" + escHtml(state.branches.join("، ")) + "</b></span>" : "");
+  const rl = document.getElementById("reportLine");
+  rl.innerHTML = reportSentence();
+  rl.style.display = "block";
 
   document.getElementById("kpis").innerHTML =
     kpi("جمع صدور", fa(T.buyN) + " عدد / " + money(T.buyA)) +
@@ -884,7 +924,7 @@ function buildExportSheets() {
   const uniBranch = new Set(state.reqs.map(r => r.nid).filter(Boolean)).size;
   const sheets = [];
   sheets.push({ name: "خلاصه", rows: [
-    ["تاریخ گزارش", state.days.join("، ") || "نامشخص"], ["سایت CRM", state.sites.join("، ")], ["شعبه برنچ", state.branches.join("، ")],
+    ["تاریخ گزارش", state.days.map(d => jWeekday(d) + " " + d).join("، ") || "نامشخص"], ["سایت CRM", state.sites.join("، ")], ["شعبه برنچ", state.branches.join("، ")],
     ["جمع صدور", T.buyN, T.buyA], ["جمع ابطال", T.sellN, T.sellA], ["خالص", "", T.net],
     ["مشتریان یونیک CRM", uniCrm], ["مشتریان یونیک برنچ", uniBranch],
     ["کارشناسان CRM", state.expertCrm.map(o => o.name).join("، ")]
