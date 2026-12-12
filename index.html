@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تطبیق برنچ و CRM — گزارش روزانه</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root { --bg:#f4f6fa; --card:#fff; --line:#dfe4ec; --ink:#1b2430; --mut:#66708a; --acc:#1a5fb4; --ok:#1b7f4d; --bad:#b3261e; --warn:#9a6b00; }
+  * { box-sizing: border-box; }
+  body { font-family: Tahoma, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); margin: 0; padding: 16px; font-size: 14px; }
+  h1 { font-size: 19px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 26px 0 10px; border-right: 4px solid var(--acc); padding-right: 8px; }
+  .step { display: inline-block; background: var(--acc); color: #fff; border-radius: 999px; padding: 2px 12px; font-size: 12px; margin-left: 6px; }
+  .sub { color: var(--mut); font-size: 12.5px; margin-bottom: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+  .upload { display: flex; gap: 12px; flex-wrap: wrap; }
+  .up { flex: 1 1 260px; border: 2px dashed var(--line); border-radius: 12px; padding: 14px; text-align: center; background: #fbfcfe; }
+  .up strong { display: block; margin-bottom: 6px; }
+  .up input[type=file] { margin-top: 6px; width: 100%; }
+  .up small { color: var(--mut); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; text-align: center; }
+  .kpi b { display: block; font-size: 20px; margin-top: 4px; }
+  .kpi.bad b { color: var(--bad); }
+  .kpi.ok b { color: var(--ok); }
+  table { border-collapse: collapse; width: 100%; background: #fff; font-size: 12.5px; }
+  th, td { border: 1px solid var(--line); padding: 5px 8px; text-align: right; white-space: nowrap; }
+  th { background: #edf1f7; position: sticky; top: 0; }
+  .wrap { overflow-x: auto; }
+  .num { direction: ltr; text-align: left; }
+  input[type=number] { direction: ltr; text-align: left; font-family: inherit; font-size: 14px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; width: 220px; max-width: 60vw; }
+  .tag-ok { color: var(--ok); font-weight: bold; }
+  .tag-bad { color: var(--bad); font-weight: bold; }
+  button { font-family: inherit; font-size: 13px; padding: 8px 14px; border: 1px solid var(--acc); background: var(--acc); color: #fff; border-radius: 8px; cursor: pointer; }
+  button.ghost { background: #fff; color: var(--acc); }
+  button.link { background: none; border: none; color: var(--mut); text-decoration: underline; padding: 8px 6px; }
+  .msg { padding: 10px 12px; border-radius: 8px; margin: 10px 0; font-size: 13px; }
+  .msg.ok { background: #e8f5ee; color: var(--ok); }
+  .msg.err { background: #fdecea; color: var(--bad); }
+  .muted { color: var(--mut); font-size: 12px; }
+  .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 8px 0; }
+  .row label { min-width: 240px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<h1>تطبیق برنچ و CRM — گزارش روزانه</h1>
+<div class="sub">همه محاسبات فقط در مرورگر انجام می‌شود و فایل‌ها جایی آپلود نمی‌شوند.</div>
+
+<div class="card">
+  <h2 style="margin:0 0 10px">بارگزاری فایل‌ها<span class="step">مرحله ۱</span></h2>
+  <div class="upload">
+    <div class="up">
+      <strong>بارگزاری فایل برنچ</strong>
+      <input type="file" id="reqFile" accept=".csv,text/csv">
+      <small>گزارش درخواست‌ها (CSV) — ستون‌های لازم: کد ملی، نوع درخواست، نام صندوق، مبلغ، نوع پرداخت، تاریخ ایجاد</small>
+    </div>
+    <div class="up">
+      <strong>بارگزاری فایل CRM</strong>
+      <input type="file" id="tktFile" accept=".xlsx">
+      <small>گزارش نظارت تیکت (XLSX) — ستون‌های لازم: شناسه مورد، کد ملی (مشتری)، مالک، صندوق، سطح دو/سه، وضعیت، مبلغ</small>
+    </div>
+  </div>
+</div>
+<div id="loadMsg"></div>
+<div id="step2" class="card hidden"></div>
+<div id="step3" class="card hidden"></div>
+
+<div id="final" class="hidden">
+  <h2>تطبیق اعداد وارد‌شده با فایل برنچ<span class="step">گزارش نهایی</span></h2>
+  <div id="manualReport"></div>
+</div>
+
+<div id="auto" class="hidden">
+  <div id="kpis" class="kpis"></div>
+  <div id="report"></div>
+  <div class="card">
+    <button id="dlBtn">دانلود گزارش مغایرت (اکسل)</button>
+    <span class="muted" id="runInfo"></span>
+  </div>
+</div>
+
+<script>
+"use strict";
+const state = { reqs: [], tkts: [], fundPerf: [], expertPerf: [], disc: null, day: "", manual: [] };
+
+/* ---------- helpers ---------- */
+const digits = s => String(s ?? "").replace(/[^0-9]/g, "");
+const normName = s => String(s ?? "").replace(/\u200c/g, " ").replace(/صندوق/g, " ").replace(/\s+/g, " ").trim();
+const fundOK = (a, b) => { const A = normName(a), B = normName(b); return !!A && !!B && (A.includes(B) || B.includes(A)); };
+const fa = n => Number(n || 0).toLocaleString("fa-IR");
+const money = n => fa(n) + " ریال";
+const jDay = s => { const m = String(s ?? "").match(/\d{4}\/\d{2}\/\d{2}/); return m ? m[0] : ""; };
+const jTime = s => { const m = String(s ?? "").match(/(\d{2}:\d{2}:\d{2})/); return m ? m[1] : ""; };
+
+function colOf(headers, name, exact) {
+  return headers.findIndex(h => {
+    const t = String(h ?? "").replace(/\u200c/g, " ").replace(/\s+/g, " ").trim();
+    return exact ? t === name : t.includes(name);
+  });
+}
+function need(headers, name, exact, ctx) {
+  const i = colOf(headers, name, exact);
+  if (i < 0) throw new Error("ستون «" + name + "» در " + ctx + " پیدا نشد");
+  return i;
+}
+const val = (row, i) => row[i] ?? "";
+
+/* ---------- parsing ---------- */
+function firstSheetTable(wb, marker) {
+  for (const name of wb.SheetNames) {
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: "", raw: true });
+    const head = rows[0] || [];
+    if (head.some(h => String(h).includes(marker))) return rows;
+  }
+  throw new Error("برگه مورد نظر در فایل پیدا نشد (به‌دنبال «" + marker + "»)");
+}
+
+function parseRequests(wb) {
+  const rows = firstSheetTable(wb, "شماره درخواست");
+  const H = rows[0];
+  const c = {
+    no: need(H, "شماره درخواست", true, "CSV"),
+    type: need(H, "نوع درخواست", true, "CSV"),
+    fund: need(H, "نام صندوق", true, "CSV"),
+    amount: need(H, "مبلغ", true, "CSV"),
+    name: need(H, "نام", true, "CSV"),
+    nid: need(H, "کد ملی", true, "CSV"),
+    pay: need(H, "نوع پرداخت", true, "CSV"),
+    created: need(H, "تاریخ ایجاد", true, "CSV")
+  };
+  const out = [];
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i]; if (!r || !val(r, c.no)) continue;
+    const t = String(val(r, c.type));
+    const dir = t.includes("ابطال") ? "ابطال" : t.includes("صدور") ? "صدور" : "";
+    out.push({
+      no: String(val(r, c.no)), dir, fund: String(val(r, c.fund)).trim(),
+      amount: Number(String(val(r, c.amount)).replace(/,/g, "")) || 0,
+      pay: String(val(r, c.pay)).trim(),
+      name: String(val(r, c.name)).trim(), nid: digits(val(r, c.nid)),
+      created: String(val(r, c.created)), day: jDay(val(r, c.created)), time: jTime(val(r, c.created))
+    });
+  }
+  return out;
+}
+
+function parseTickets(wb) {
+  const rows = firstSheetTable(wb, "شناسه مورد");
+  const H = rows[0];
+  const c = {
+    id: need(H, "شناسه مورد", true, "XLSX"),
+    cust: need(H, "مشتری", true, "XLSX"),
+    nid: need(H, "کد ملی", false, "XLSX"),
+    owner: need(H, "مالک", true, "XLSX"),
+    fund: need(H, "صندوق", true, "XLSX"),
+    lvl2: need(H, "سطح دو", true, "XLSX"),
+    lvl3: need(H, "سطح سه", true, "XLSX"),
+    status: need(H, "وضعیت", true, "XLSX"),
+    created: need(H, "تاریخ ایجاد", true, "XLSX"),
+    amount: colOf(H, "مبلغ", true)
+  };
+  const out = [];
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i]; if (!r || !val(r, c.id)) continue;
+    const s2 = String(val(r, c.lvl2));
+    const dir = s2.includes("صدور") ? "صدور" : s2.includes("ابطال") ? "ابطال" : "";
+    const isReg = String(val(r, c.lvl3)).includes("ثبت");
+    out.push({
+      id: String(val(r, c.id)), cust: String(val(r, c.cust)).trim(), nid: digits(val(r, c.nid)),
+      owner: String(val(r, c.owner)).trim(), fund: String(val(r, c.fund)).trim(), dir, isReg,
+      status: String(val(r, c.status)).trim(), created: String(val(r, c.created)),
+      day: jDay(val(r, c.created)), time: jTime(val(r, c.created)),
+      amount: c.amount >= 0 ? Number(val(r, c.amount)) || 0 : 0
+    });
+  }
+  return out;
+}
+
+/* ---------- reconcile ---------- */
+function reconcile(reqs, tkts) {
+  const reg = tkts.filter(t => t.isReg && t.dir);
+  const keys = [...new Set(reqs.concat(reg).map(x => x.nid + "|" + x.dir))].filter(k => !k.startsWith("|"));
+  const groups = {};
+  for (const key of keys) {
+    groups[key] = {
+      reqs: reqs.filter(r => r.nid + "|" + r.dir === key),
+      tkts: reg.filter(t => t.nid + "|" + t.dir === key)
+    };
+  }
+  const pairs = [], reqAlone = [], tktAlone = [], tktDup = [], amtDiff = [];
+  for (const key in groups) {
+    const R = groups[key].reqs, T = groups[key].tkts;
+    const used = new Set();
+    for (const r of R) {
+      let best = null, bestScore = Infinity;
+      for (const t of T) {
+        if (used.has(t.id)) continue;
+        let score = 0;
+        if (!fundOK(t.fund, r.fund)) score += 1000;
+        if (t.day !== r.day) score += 500;
+        score += Math.abs((t.amount || 0) - r.amount) / 1e9;
+        const tt = t.time.split(":").reduce((a, b) => a * 60 + Number(b), 0) || 0;
+        const rt = r.time.split(":").reduce((a, b) => a * 60 + Number(b), 0) || 0;
+        score += Math.abs(tt - rt) / 1e6;
+        if (score < bestScore) { bestScore = score; best = t; }
+      }
+      if (best) { used.add(best.id); pairs.push({ req: r, tkt: best }); }
+      else reqAlone.push(r);
+    }
+    for (const t of T) if (!used.has(t.id)) {
+      if (R.length > 0) tktDup.push(t); else tktAlone.push(t);
+    }
+  }
+  for (const p of pairs) {
+    if (p.tkt.amount && p.req.amount && p.tkt.amount !== p.req.amount) amtDiff.push(p);
+  }
+  const fundTkt = {};
+  for (const t of reg) {
+    const f = normName(t.fund) || "—";
+    fundTkt[f] = fundTkt[f] || { buy: 0, sell: 0 };
+    fundTkt[f][t.dir === "صدور" ? "buy" : "sell"]++;
+  }
+
+  const funds = {};
+  for (const r of reqs) {
+    if (!r.dir) continue;
+    const f = normName(r.fund) || "—";
+    funds[f] = funds[f] || { display: r.fund, buyN: 0, buyA: 0, sellN: 0, sellA: 0, pos: 0 };
+    if (r.dir === "صدور") { funds[f].buyN++; funds[f].buyA += r.amount; }
+    else { funds[f].sellN++; funds[f].sellA += r.amount; }
+    if (r.pay.includes("کارت")) funds[f].pos += r.amount;
+  }
+  const fundPerf = Object.keys(funds).map(f => {
+    const v = funds[f];
+    const t = Object.keys(fundTkt).find(k => fundOK(k, f));
+    return { fund: v.display, buyN: v.buyN, buyA: v.buyA, sellN: v.sellN, sellA: v.sellA, net: v.buyA - v.sellA, pos: v.pos, tBuy: t ? fundTkt[t].buy : 0, tSell: t ? fundTkt[t].sell : 0 };
+  });
+
+  const owners = {};
+  for (const t of tkts) {
+    const o = owners[t.owner] = owners[t.owner] || { name: t.owner, total: 0, active: 0, done: 0, regBuy: 0, regBuyA: 0, regSell: 0, regSellA: 0 };
+    o.total++;
+    if (t.status === "فعال") o.active++; else if (t.status === "حل شده") o.done++;
+    if (t.isReg && t.dir === "صدور") { o.regBuy++; o.regBuyA += t.amount; }
+    if (t.isReg && t.dir === "ابطال") { o.regSell++; o.regSellA += t.amount; }
+  }
+  const badByOwner = {};
+  for (const t of tktAlone.concat(tktDup)) badByOwner[t.owner] = (badByOwner[t.owner] || 0) + 1;
+  const expertPerf = Object.keys(owners).map(k => Object.assign(owners[k], { bad: badByOwner[k] || 0 })).sort((a, b) => b.total - a.total);
+
+  return { pairs, reqAlone, tktAlone, tktDup, amtDiff, fundPerf, expertPerf };
+}
+
+/* ---------- manual checks (مراحل ۲ و ۳) ---------- */
+function csvExpectedPos(fund) {
+  let sum = 0;
+  for (const r of state.reqs) if (fundOK(r.fund, fund) && r.pay.includes("کارت")) sum += r.amount;
+  return sum;
+}
+function csvExpectedBank() {
+  let sum = 0;
+  for (const r of state.reqs) if (r.pay.includes("بانکی")) sum += r.amount;
+  return sum;
+}
+function csvExpectedVirtual() {
+  let sum = 0;
+  for (const r of state.reqs) if (r.pay.includes("اینترنتی") || r.pay.includes("مجازی")) sum += r.amount;
+  return sum;
+}
+function buildManualReport() {
+  const rows = [];
+  for (const p of state.posInputs) {
+    const expected = csvExpectedPos(p.fund);
+    const ok = p.entered === null ? null : p.entered === expected;
+    rows.push({ label: "پوز صندوق " + p.fund, entered: p.entered, expected, ok });
+  }
+  const bank = state.bankInput, virt = state.virtInput;
+  rows.push({ label: "فیش بانکی", entered: bank, expected: csvExpectedBank(), ok: bank === null ? null : bank === csvExpectedBank() });
+  rows.push({ label: "پرداخت مجازی (اینترنتی)", entered: virt, expected: csvExpectedVirtual(), ok: virt === null ? null : virt === csvExpectedVirtual() });
+  state.manual = rows;
+  let h = table(
+    ["عنوان", "عدد وارد‌شده", "مبنای فایل برنچ", "اختلاف", "نتیجه"],
+    rows.map(r => [
+      r.label,
+      r.entered === null ? '<span class="muted">وارد نشده</span>' : money(r.entered),
+      money(r.expected),
+      r.entered === null ? "—" : '<span class="num">' + fa(r.entered - r.expected) + "</span>",
+      r.entered === null ? '<span class="tag-warn">قابل بررسی نبود</span>'
+        : r.ok ? '<span class="tag-ok">مطابق است ✓</span>' : '<span class="tag-bad">مغایرت دارد</span>'
+    ]), 3);
+  const badN = rows.filter(r => r.entered !== null && !r.ok).length;
+  h += badN ? '<div class="msg err">' + fa(badN) + " مورد مغایرت بین اعداد وارد‌شده و فایل برنچ یافت شد.</div>"
+    : '<div class="msg ok">همه اعداد وارد‌شده با فایل برنچ مطابقت دارد.</div>';
+  document.getElementById("manualReport").innerHTML = h;
+}
+
+/* ---------- render ---------- */
+function kpi(label, v, cls) {
+  return '<div class="kpi ' + (cls || "") + '">' + label + "<b>" + v + "</b></div>";
+}
+function table(head, rows, numFrom) {
+  let h = '<div class="wrap"><table><thead><tr>' + head.map(x => "<th>" + x + "</th>").join("") + "</tr></thead><tbody>";
+  for (const r of rows) h += "<tr>" + r.map((c, i) => "<td" + (i >= numFrom ? ' class="num"' : "") + ">" + c + "</td>").join("") + "</tr>";
+  return h + "</tbody></table></div>";
+}
+
+function render() {
+  const d = state.disc, reqs = state.reqs, tkts = state.tkts;
+  const totalReq = reqs.filter(r => r.dir).length, totalReg = tkts.filter(t => t.isReg && t.dir).length;
+  document.getElementById("kpis").innerHTML =
+    kpi("درخواست صدور/ابطال", fa(totalReq)) +
+    kpi("تیکت ثبت صدور/ابطال", fa(totalReg)) +
+    kpi("جفت تطبیق‌شده", fa(d.pairs.length), "ok") +
+    kpi("درخواست بدون تیکت", fa(d.reqAlone.length), d.reqAlone.length ? "bad" : "ok") +
+    kpi("تیکت بدون درخواست", fa(d.tktAlone.length), d.tktAlone.length ? "bad" : "ok") +
+    kpi("تیکت تکراری", fa(d.tktDup.length), d.tktDup.length ? "bad" : "ok") +
+    kpi("تنوع مبلغ", fa(d.amtDiff.length), d.amtDiff.length ? "bad" : "ok");
+
+  let h = "";
+  h += "<h2>عملکرد صندوق‌ها</h2>" + table(
+    ["صندوق", "صدور (تعداد)", "مبلغ صدور", "ابطال (تعداد)", "مبلغ ابطال", "جریان خالص", "پوز (فیش کارت‌خوان)", "تیکت صدور", "تیکت ابطال"],
+    state.fundPerf.map(f => [f.fund, fa(f.buyN), money(f.buyA), fa(f.sellN), money(f.sellA),
+      '<span class="' + (f.net >= 0 ? "tag-ok" : "tag-bad") + '">' + money(f.net) + "</span>", money(f.pos), fa(f.tBuy), fa(f.tSell)]), 1);
+  h += "<h2>عملکرد کارشناسان (مالک تیکت)</h2>" + table(
+    ["کارشناس", "کل تیکت", "فعال", "حل شده", "ثبت صدور", "مبلغ ثبت صدور", "ثبت ابطال", "مبلغ ثبت ابطال", "تیکت مغایر"],
+    state.expertPerf.map(o => [o.name, fa(o.total), fa(o.active), fa(o.done), fa(o.regBuy), money(o.regBuyA), fa(o.regSell), money(o.regSellA),
+      o.bad ? '<span class="tag-bad">' + fa(o.bad) + "</span>" : "—"]), 1);
+  const discSection = (title, rows, head) => rows.length
+    ? "<h2>" + title + '</h2><div class="msg err">' + fa(rows.length) + " مورد</div>" + table(head, rows, 3)
+    : "<h2>" + title + '</h2><div class="msg ok">موردی یافت نشد</div>';
+  h += discSection("درخواست‌های بدون تیکت (در فایل برنچ ثبت شده، تیکتی زده نشده)",
+    d.reqAlone.map(r => [r.no, r.dir, r.name, r.nid, r.fund, money(r.amount), r.created]),
+    ["شماره درخواست", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "تاریخ ایجاد"]);
+  h += discSection("تیکت‌های بدون درخواست (تیکت ثبت زده شده، درخواستی در فایل برنچ نیست)",
+    d.tktAlone.map(t => [t.id, t.dir, t.cust, t.nid, t.fund, money(t.amount), t.owner, t.created]),
+    ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "مالک", "تاریخ ایجاد"]);
+  h += discSection("تیکت‌های تکراری (بیش از یک تیکت ثبت برای درخواست‌های یک مشتری)",
+    d.tktDup.map(t => [t.id, t.dir, t.cust, t.nid, t.fund, money(t.amount), t.owner, t.created]),
+    ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "مالک", "تاریخ ایجاد"]);
+  h += discSection("تنوع مبلغ بین تیکت و درخواست",
+    d.amtDiff.map(p => [p.req.no, p.req.name, p.req.nid, p.req.fund, money(p.req.amount), money(p.tkt.amount), p.tkt.id]),
+    ["شماره درخواست", "مشتری", "کد ملی", "صندوق", "مبلغ درخواست", "مبلغ تیکت", "شناسه مورد"]);
+  document.getElementById("report").innerHTML = h;
+}
+
+/* ---------- export ---------- */
+function exportXlsx() {
+  const d = state.disc, wb = XLSX.utils.book_new();
+  const mk = (name, rows) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), name);
+  mk("تطبیق اعداد", [["عنوان", "عدد وارد‌شده", "مبنای فایل برنچ", "اختلاف", "نتیجه"],
+    ...state.manual.map(r => [r.label, r.entered === null ? "" : r.entered, r.expected,
+      r.entered === null ? "" : r.entered - r.expected, r.ok === null ? "وارد نشده" : r.ok ? "مطابق" : "مغایرت"])]);
+  mk("عملکرد صندوق", [["صندوق", "صدور (تعداد)", "مبلغ صدور", "ابطال (تعداد)", "مبلغ ابطال", "جریان خالص", "پوز (کارت‌خوان)", "تیکت صدور", "تیکت ابطال"],
+    ...state.fundPerf.map(f => [f.fund, f.buyN, f.buyA, f.sellN, f.sellA, f.net, f.pos, f.tBuy, f.tSell])]);
+  mk("عملکرد کارشناس", [["کارشناس", "کل تیکت", "فعال", "حل شده", "ثبت صدور", "مبلغ ثبت صدور", "ثبت ابطال", "مبلغ ثبت ابطال", "تیکت مغایر"],
+    ...state.expertPerf.map(o => [o.name, o.total, o.active, o.done, o.regBuy, o.regBuyA, o.regSell, o.regSellA, o.bad])]);
+  const reqCols = ["شماره درخواست", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "تاریخ ایجاد"];
+  mk("درخواست بدون تیکت", [reqCols, ...d.reqAlone.map(r => [r.no, r.dir, r.name, r.nid, r.fund, r.amount, r.created])]);
+  const tktCols = ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "مالک", "تاریخ ایجاد"];
+  mk("تیکت بدون درخواست", [tktCols, ...d.tktAlone.map(t => [t.id, t.dir, t.cust, t.nid, t.fund, t.amount, t.owner, t.created])]);
+  mk("تیکت تکراری", [tktCols, ...d.tktDup.map(t => [t.id, t.dir, t.cust, t.nid, t.fund, t.amount, t.owner, t.created])]);
+  mk("تنوع مبلغ", [["شماره درخواست", "مشتری", "کد ملی", "صندوق", "مبلغ درخواست", "مبلغ تیکت", "شناسه مورد"],
+    ...d.amtDiff.map(p => [p.req.no, p.req.name, p.req.nid, p.req.fund, p.req.amount, p.tkt.amount, p.tkt.id])]);
+  XLSX.writeFile(wb, "گزارش تطبیق " + (state.day || "") + ".xlsx");
+}
+
+/* ---------- steps ---------- */
+function buildStep2() {
+  const seen = new Set(), funds = [];
+  for (const r of state.reqs) {
+    const k = normName(r.fund);
+    if (r.fund && !seen.has(k)) { seen.add(k); funds.push(r.fund); }
+  }
+  state.fundList = funds;
+  let h = '<h2 style="margin:0 0 10px">اعداد پوز صندوق‌ها<span class="step">مرحله ۲</span></h2>';
+  h += '<div class="muted">مبلغ پوز ثبت‌شده هر صندوق را وارد کنید (ریال). هر صندوق را خالی بگذارید، در گزارش با «وارد نشده» نمایش داده می‌شود.</div>';
+  funds.forEach((f, i) => {
+    h += '<div class="row"><label>پوز صندوق ' + f + "</label><input type=\"number\" id=\"pos_" + i + '"></div>';
+  });
+  h += '<div class="row"><button onclick="confirmStep2()">ثبت و مرحله بعد</button><button class="link" onclick="confirmStep2(true)">رد کردن</button></div>';
+  const el = document.getElementById("step2");
+  el.innerHTML = h;
+  el.classList.remove("hidden");
+}
+window.confirmStep2 = function (skip) {
+  state.posInputs = (state.fundList || []).map((f, i) => {
+    const raw = document.getElementById("pos_" + i).value;
+    return { fund: f, entered: raw === "" ? null : Number(raw) };
+  });
+  const el = document.getElementById("step3");
+  el.innerHTML = '<h2 style="margin:0 0 10px">فیش‌های بانکی و مجازی<span class="step">مرحله ۳</span></h2>' +
+    '<div class="muted">جمع مبلغ را وارد کنید (ریال). «مجازی» با پرداخت اینترنتیِ فایل برنچ مقایسه می‌شود.</div>' +
+    '<div class="row"><label>جمع فیش‌های بانکی</label><input type="number" id="bankIn"></div>' +
+    '<div class="row"><label>جمع پرداخت‌های مجازی (اینترنتی)</label><input type="number" id="virtIn"></div>' +
+    '<div class="row"><button onclick="confirmStep3()">ثبت و گزارش نهایی</button><button class="link" onclick="confirmStep3(true)">رد کردن</button></div>';
+  el.classList.remove("hidden");
+  el.scrollIntoView({ behavior: "smooth" });
+  void skip;
+};
+window.confirmStep3 = function (skip) {
+  const b = document.getElementById("bankIn").value, v = document.getElementById("virtIn").value;
+  state.bankInput = b === "" ? null : Number(b);
+  state.virtInput = v === "" ? null : Number(v);
+  buildManualReport();
+  document.getElementById("final").classList.remove("hidden");
+  document.getElementById("auto").classList.remove("hidden");
+  document.getElementById("final").scrollIntoView({ behavior: "smooth" });
+  void skip;
+};
+
+/* ---------- wiring ---------- */
+function readFile(input, done) {
+  const f = input.files[0]; if (!f) return false;
+  const rd = new FileReader();
+  rd.onload = e => done(XLSX.read(e.target.result, { type: "array" }));
+  rd.readAsArrayBuffer(f);
+  return true;
+}
+function run() {
+  const msg = document.getElementById("loadMsg");
+  try {
+    if (!state.reqs.length || !state.tkts.length) throw new Error("هر دو فایل را بارگذاری کنید");
+    state.disc = reconcile(state.reqs, state.tkts);
+    state.day = (state.reqs[0] && state.reqs[0].day) || (state.tkts[0] && state.tkts[0].day) || "";
+    document.getElementById("runInfo").textContent = "تاریخ داده‌ها: " + (state.day || "نامشخص");
+    msg.innerHTML = "";
+    render();
+    buildStep2();
+  } catch (e) {
+    msg.innerHTML = '<div class="msg err">' + e.message + "</div>";
+  }
+}
+document.getElementById("reqFile").onchange = function () {
+  readFile(this, wb => { state.reqs = parseRequests(wb); run(); });
+};
+document.getElementById("tktFile").onchange = function () {
+  readFile(this, wb => { state.tkts = parseTickets(wb); run(); });
+};
+document.getElementById("dlBtn").onclick = exportXlsx;
+
+/* بارگذاری خودکار فایل‌های موجود در پروژه به‌عنوان داده نمونه */
+(async () => {
+  try {
+    const [a, b] = await Promise.all([
+      fetch("data-requests.csv").then(r => r.ok ? r.arrayBuffer() : null),
+      fetch("data-tickets.xlsx").then(r => r.ok ? r.arrayBuffer() : null)
+    ]);
+    if (a) state.reqs = parseRequests(XLSX.read(a, { type: "array" }));
+    if (b) state.tkts = parseTickets(XLSX.read(b, { type: "array" }));
+    if (state.reqs.length && state.tkts.length) run();
+  } catch (e) { /* بدون داده نمونه */ }
+})();
+</script>
+</body>
+</html>
