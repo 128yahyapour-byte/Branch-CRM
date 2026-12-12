@@ -231,10 +231,12 @@ async function zipRead(u8, entries, name) {
 }
 const xmlDoc = s => {
   const d = new DOMParser().parseFromString(s, "text/xml");
-  if (d.getElementsByTagName("parsererror").length) throw new Error("XML فایل اکسل نامعتبر است");
+  if (Array.from(d.getElementsByTagName("*")).some(e => e.localName === "parsererror")) throw new Error("XML فایل اکسل نامعتبر است");
   return d;
 };
-const textOf = el => Array.from(el.getElementsByTagName("t")).map(t => t.textContent).join("");
+/* یافتن تگ بر اساس localName — مستقل از پیشوند (x: در برخی فایل‌ها) */
+const ltags = (el, local) => Array.from(el.getElementsByTagName("*")).filter(e => e.localName === local);
+const textOf = el => ltags(el, "t").map(t => t.textContent).join("");
 function colIndex(ref) {
   let n = 0;
   for (const ch of String(ref)) { if (ch >= "A" && ch <= "Z") n = n * 26 + (ch.charCodeAt(0) - 64); else break; }
@@ -243,19 +245,19 @@ function colIndex(ref) {
 function sheetToRows(xmlText, shared) {
   const doc = xmlDoc(xmlText);
   const rows = [];
-  for (const rowEl of doc.getElementsByTagName("row")) {
+  for (const rowEl of ltags(doc, "row")) {
     const map = {};
     let maxC = -1;
-    for (const c of rowEl.getElementsByTagName("c")) {
+    for (const c of ltags(rowEl, "c")) {
       const col = colIndex(c.getAttribute("r") || "");
       if (col < 0) continue;
       const t = c.getAttribute("t");
       let v = "";
       if (t === "inlineStr") {
-        const is = c.getElementsByTagName("is")[0];
+        const is = ltags(c, "is")[0];
         v = is ? textOf(is) : "";
       } else {
-        const vEl = c.getElementsByTagName("v")[0];
+        const vEl = ltags(c, "v")[0];
         if (vEl) {
           const raw = vEl.textContent;
           if (t === "s") v = shared[parseInt(raw, 10)] ?? "";
@@ -281,18 +283,18 @@ async function parseXLSXBuffer(ab) {
     const shared = [];
     if (entries["xl/sharedStrings.xml"]) {
       const doc = xmlDoc(new TextDecoder().decode(await zipRead(u8, entries, "xl/sharedStrings.xml")));
-      for (const si of doc.getElementsByTagName("si")) shared.push(textOf(si));
+      for (const si of ltags(doc, "si")) shared.push(textOf(si));
     }
     const wbd = xmlDoc(new TextDecoder().decode(await zipRead(u8, entries, "xl/workbook.xml")));
     const rels = [];
     if (entries["xl/_rels/workbook.xml.rels"]) {
       const rd = xmlDoc(new TextDecoder().decode(await zipRead(u8, entries, "xl/_rels/workbook.xml.rels")));
-      for (const r of rd.getElementsByTagName("Relationship")) {
+      for (const r of ltags(rd, "Relationship")) {
         rels.push({ id: r.getAttribute("Id"), target: r.getAttribute("Target") });
       }
     }
     const sheets = [];
-    for (const sh of wbd.getElementsByTagName("sheet")) {
+    for (const sh of ltags(wbd, "sheet")) {
       const name = sh.getAttribute("name");
       const rid = sh.getAttribute("r:id") || sh.getAttribute("id");
       const rel = rels.find(r => r.id === rid);
