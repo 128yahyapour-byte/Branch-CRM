@@ -77,6 +77,23 @@
   .chartbox h3 { font-size: 13.5px; margin: 0 0 8px; color: var(--teal-deep); }
   .chartbox svg { display: block; width: 100%; height: auto; }
   .foot { text-align: center; color: var(--ink-2); font-size: 11.5px; margin-top: 26px; }
+  @media (max-width: 640px) {
+    body { font-size: 15px; }
+    .masthead { padding: 18px 14px 22px; }
+    .masthead h1 { font-size: 18px; }
+    .card { padding: 14px 12px; }
+    .band { grid-template-columns: repeat(2, 1fr); }
+    .cell { padding: 10px 8px 8px; }
+    .cell b { font-size: 13.5px; }
+    .cell small { font-size: 11px; }
+    .card h2 { font-size: 15px; }
+    table { font-size: 12.5px; }
+    th, td { padding: 6px 8px; white-space: normal; word-break: break-word; }
+    td.num, th.num { white-space: nowrap; }
+    .frow label { min-width: 100%; }
+    input[type=number] { width: 100%; max-width: none; }
+    .charts { grid-template-columns: 1fr !important; }
+  }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 </style>
 </head>
@@ -168,6 +185,69 @@ function opt(headers, name, exact) {
   return colOf(headers, name, exact);
 }
 const val = (row, i) => row[i] ?? "";
+
+/* ---------- دفترچه نام کارشناسان برنچ (کد ملی → نام) ---------- */
+const EXPERT_NAMES = {
+  "1583181415": "ویدا جوادی",
+  "1582196575": "سعید مصدق",
+  "1382745117": "منیره بهروزنعمت آباد",
+  "1271067511": "بهناز اطیار",
+  "5269773503": "سامان فرضی کاهکش",
+  "1292561009": "مینو عزیزی",
+  "4623349802": "میترا ربیعی",
+  "1292099992": "شیدا محمدی",
+  "1741355664": "یاسمن محمودی",
+  "1450934773": "میلاد خدابخش",
+  "1450656021": "میثم صلاتی مومن",
+  "0080833071": "وحید احمد بیگی",
+  "0024007943": "رامین رضایی",
+  "0022098410": "زهرا سادات حسینی",
+  "6260004941": "سپیده خواجوی",
+  "4120649105": "احسان جماعتی",
+  "0017972647": "سپیده بیات",
+  "0016096258": "پریا حریری",
+  "0018874754": "شکیبا پاشازاده",
+  "4270268115": "دانیال میرلو",
+  "4160178138": "کامیار قاضی خوانساری",
+  "4270707402": "شهریار داداشی",
+  "3782009411": "طاهره کوچکی",
+  "0079924980": "مهدی امیری",
+  "3873489521": "سمیه حسن خالق",
+  "5560020338": "فریده همتی",
+  "2249845611": "علی اصغر عقیلی",
+  "2280274760": "زهرا دهقانیان",
+  "2452160407": "سعید امیری",
+  "0919924980": "فریده رحیم نیا",
+  "5729981562": "حسین یحیی پور",
+  "0923077545": "زهرا سادات مهذب حسنی",
+  "0922272956": "محمد دوگانی",
+  "1250309816": "زهرا نوابی",
+  "0323289401": "زینب مکاریان",
+  "3860402978": "عرفان هوشنگی",
+  "4120280217": "گلشید گودرزی",
+  "3860199390": "سعیده جعفری",
+  "1690049057": "مهدیه شیخ عباسی",
+  "3370041669": "محمد مسعودیفر",
+  "0077954513": "فاطمه رحیمی نیارکی",
+  "0074350234": "نازیلا اقدام",
+  "0075283190": "بابک موذن",
+  "0083861841": "ساناز جعفری",
+  "0010291601": "صبا محمدی",
+  "0069775729": "یاسر کاهدی",
+  "0069347573": "مهدی مقصودی گودرزی",
+  "2570340111": "سید مجتبی فنائی",
+  "2282199618": "محمدمهدی طاوس فرد",
+  "2572767953": "مهدی خلیفه",
+  "5740052432": "سید حسین میردخت",
+  "1288363052": "شهرام عجمی",
+  "1293325759": "ابراهیم سبز علی",
+  "1272478696": "رسول قاضی حاجی آبادی",
+  "0012487589": "سولماز ناطقی گرگری",
+  "1362165069": "امین ظهیرپور",
+  "2291912410": "فریبا دهقانیان"
+};
+const normPerson = s => String(s ?? "").replace(/\u200c/g, " ").replace(/\s+/g, " ").trim();
+const expertName = id => EXPERT_NAMES[digits(id)] || "";
 
 /* ---------- CSV parser (بدون کتابخانه) ---------- */
 function parseCSVText(text) {
@@ -469,7 +549,9 @@ function reconcile(reqs, tkts) {
     if (r.dir === "صدور") { o.buyN++; o.buyA += r.amount; }
     else { o.sellN++; o.sellA += r.amount; }
   }
-  const expertBranch = Object.values(regs).map(o => Object.assign(o, { net: o.buyA - o.sellA })).sort((a, b) => a.key.localeCompare(b.key));
+  const expertBranch = Object.values(regs).map(o => Object.assign(o, {
+    name: expertName(o.key) || o.key, nk: normPerson(expertName(o.key) || o.key), net: o.buyA - o.sellA
+  })).sort((a, b) => a.nk.localeCompare(b.nk, "fa"));
 
   const owners = {};
   for (const t of tkts) {
@@ -481,9 +563,21 @@ function reconcile(reqs, tkts) {
   }
   const badByOwner = {};
   for (const t of tktAlone.concat(tktDup)) badByOwner[t.owner] = (badByOwner[t.owner] || 0) + 1;
-  const expertCrm = Object.keys(owners).map(k => Object.assign(owners[k], { bad: badByOwner[k] || 0 })).sort((a, b) => b.total - a.total);
+  const expertCrm = Object.keys(owners).map(k => Object.assign(owners[k], { bad: badByOwner[k] || 0, nk: normPerson(k) })).sort((a, b) => b.total - a.total);
 
-  return { pairs, reqAlone, tktAlone, tktDup, amtDiff, fundPerf, totals, expertBranch, expertCrm };
+  /* مقایسه عملکرد کارشناس: برنچ در برابر CRM (با نام) */
+  const cmp = {};
+  for (const o of expertBranch) {
+    cmp[o.nk] = cmp[o.nk] || { name: o.name, br: null, crm: null };
+    cmp[o.nk].br = o;
+  }
+  for (const o of expertCrm) {
+    cmp[o.nk] = cmp[o.nk] || { name: o.name, br: null, crm: null };
+    cmp[o.nk].crm = o;
+  }
+  const expertCompare = Object.values(cmp).sort((a, b) => a.name.localeCompare(b.name, "fa"));
+
+  return { pairs, reqAlone, tktAlone, tktDup, amtDiff, fundPerf, totals, expertBranch, expertCrm, expertCompare };
 }
 
 /* ---------- بررسی دستی اعداد (مراحل ۲ و ۳) ---------- */
@@ -554,7 +648,7 @@ function render() {
     kpi("تنوع مبلغ", fa(d.amtDiff.length), d.amtDiff.length ? "bad" : "dark");
 
   const crmChips = state.expertCrm.map(o => '<span class="chip hi">' + escHtml(o.name) + " — " + fa(o.total) + " تیکت</span>").join("");
-  const regChips = state.expertBranch.filter(o => o.key !== "نامشخص").map(o => '<span class="chip">ثبت‌کننده برنچ: ' + o.key + " (" + fa(o.n) + " درخواست)</span>").join("");
+  const regChips = state.expertBranch.filter(o => o.key !== "نامشخص").map(o => '<span class="chip">ثبت‌کننده برنچ: ' + o.name + " (" + fa(o.n) + " درخواست)</span>").join("");
   document.getElementById("expertsChips").innerHTML = crmChips + regChips;
   document.getElementById("expertsNote").textContent = "نام‌ها از ستون «مالک» فایل CRM استخراج شده است؛ کدهای ملی، ثبت‌کننده درخواست‌ها در فایل برنچ هستند.";
 
@@ -570,8 +664,17 @@ function render() {
   h += "<h2>عملکرد صندوق‌ها — مجموع صدور و ابطال هر صندوق + جمع کل</h2>" + table(
     ["صندوق", "صدور (تعداد)", "مبلغ صدور", "ابطال (تعداد)", "مبلغ ابطال", "خالص", "پوز (کارت‌خوان)", "تیکت صدور", "تیکت ابطال"], fundRows, 1);
   h += "<h2>عملکرد کارشناسان در برنچ (ثبت کننده درخواست)</h2>" + table(
-    ["کد ملی ثبت کننده", "کل درخواست", "صدور (تعداد)", "مبلغ صدور", "ابطال (تعداد)", "مبلغ ابطال", "خالص"],
-    state.expertBranch.map(o => [o.key, fa(o.n), fa(o.buyN), money(o.buyA), fa(o.sellN), money(o.sellA), money(o.net)]), 3);
+    ["کارشناس", "کد ملی", "کل درخواست", "صدور (تعداد)", "مبلغ صدور", "ابطال (تعداد)", "مبلغ ابطال", "خالص"],
+    state.expertBranch.map(o => [o.name, o.key === o.name ? "—" : o.key, fa(o.n), fa(o.buyN), money(o.buyA), fa(o.sellN), money(o.sellA), money(o.net)]), 3);
+  h += "<h2>مقایسه عملکرد کارشناس — برنچ در برابر CRM</h2>" + table(
+    ["کارشناس", "برنچ: درخواست‌ها", "برنچ: خالص", "CRM: کل تیکت", "CRM: فعال", "CRM: حل شده", "CRM: تیکت مغایر"],
+    state.expertCompare.map(o => [o.name,
+      o.br ? fa(o.br.n) : "—",
+      o.br ? money(o.br.net) : "—",
+      o.crm ? fa(o.crm.total) : "—",
+      o.crm ? fa(o.crm.active) : "—",
+      o.crm ? fa(o.crm.done) : "—",
+      o.crm && o.crm.bad ? '<span class="tag-bad">' + fa(o.crm.bad) + "</span>" : (o.crm ? "—" : "—")]), 1);
   h += "<h2>عملکرد کارشناسان در CRM (مالک تیکت)</h2>" + table(
     ["کارشناس", "کل تیکت", "فعال", "حل شده", "ثبت صدور", "مبلغ ثبت صدور", "ثبت ابطال", "مبلغ ثبت ابطال", "تیکت مغایر"],
     state.expertCrm.map(o => [o.name, fa(o.total), fa(o.active), fa(o.done), fa(o.regBuy), money(o.regBuyA), fa(o.regSell), money(o.regSellA),
@@ -797,8 +900,12 @@ function buildExportSheets() {
     ["جمع کل", T.buyN, T.buyA, T.sellN, T.sellA, T.net, "", T.tBuy, T.tSell]
   ]});
   sheets.push({ name: "کارشناسان برنچ", rows: [
-    ["کد ملی ثبت کننده", "کل درخواست", "صدور (تعداد)", "مبلغ صدور", "ابطال (تعداد)", "مبلغ ابطال", "خالص"],
-    ...state.expertBranch.map(o => [o.key, o.n, o.buyN, o.buyA, o.sellN, o.sellA, o.net])
+    ["کارشناس", "کد ملی", "کل درخواست", "صدور (تعداد)", "مبلغ صدور", "ابطال (تعداد)", "مبلغ ابطال", "خالص"],
+    ...state.expertBranch.map(o => [o.name, o.key === o.name ? "" : o.key, o.n, o.buyN, o.buyA, o.sellN, o.sellA, o.net])
+  ]});
+  sheets.push({ name: "مقایسه کارشناسان", rows: [
+    ["کارشناس", "برنچ: درخواست‌ها", "برنچ: خالص", "CRM: کل تیکت", "CRM: فعال", "CRM: حل شده", "CRM: تیکت مغایر"],
+    ...state.expertCompare.map(o => [o.name, o.br ? o.br.n : "", o.br ? o.br.net : "", o.crm ? o.crm.total : "", o.crm ? o.crm.active : "", o.crm ? o.crm.done : "", o.crm ? o.crm.bad : ""])
   ]});
   sheets.push({ name: "کارشناسان CRM", rows: [
     ["کارشناس", "کل تیکت", "فعال", "حل شده", "ثبت صدور", "مبلغ ثبت صدور", "ثبت ابطال", "مبلغ ثبت ابطال", "تیکت مغایر"],

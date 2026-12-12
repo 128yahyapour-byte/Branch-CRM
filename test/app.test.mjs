@@ -108,10 +108,15 @@ eq(a.tktAlone.length, 0, "no orphan tickets");
 eq(a.tktDup.length, 0, "no duplicate tickets");
 eq(a.fundPerf.length, 3, "fund count (9001 fund name contains a comma → distinct)");
 eq(a.expertBranch.length, 1, "one branch registrant");
+eq(a.expertBranch[0].key, "5729981562", "registrant id key");
+eq(a.expertBranch[0].name, "حسین یحیی پور", "registrant resolved to name from directory");
 eq(a.expertBranch[0].n, 3, "registrant request count");
 eq(a.expertCrm.length, 2, "two CRM owners");
 eq(a.expertCrm[0].total, 3, "owner1 tickets");
 eq(a.expertCrm[1].total, 1, "owner2 tickets");
+eq(a.expertCompare.length, 3, "compare rows: two CRM-only + one merged");
+eq(a.expertCompare.find(o => o.name === "حسین یحیی پور").br !== null, true, "merged row has branch side");
+eq(a.expertCompare.find(o => o.name === "حسین یحیی پور").crm !== null, true, "merged row has CRM side");
 
 /* duplicate-ticket rule: 2 registration tickets, 1 request → 1 pair + 1 dup */
 const tktsDup = App.parseTicketsWb(await App.parseXLSXBuffer(App.writeXlsx([{
@@ -131,7 +136,7 @@ App.state.days = ["1405/09/19"]; App.state.sites = ["مشهد"]; App.state.branc
 App.state.manual = []; App.state.fundPerf = a.fundPerf; App.state.totals = a.totals;
 App.state.expertBranch = a.expertBranch; App.state.expertCrm = a.expertCrm;
 const ex = App.buildExportSheets();
-eq(ex.length, 9, "export sheet count");
+eq(ex.length, 10, "export sheet count");
 eq(ex[0].rows[0][0], "تاریخ گزارش", "export summary first cell");
 
 /* keep a copy for the python/openpyxl validation step */
