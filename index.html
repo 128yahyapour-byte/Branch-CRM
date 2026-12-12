@@ -876,7 +876,12 @@ function run() {
   const msg = document.getElementById("loadMsg");
   try {
     if (!state.reqs.length || !state.tkts.length) throw new Error("هر دو فایل را بارگزاری کنید");
-    state.disc = reconcile(state.reqs, state.tkts);
+    const d = reconcile(state.reqs, state.tkts);
+    state.disc = d;
+    state.fundPerf = d.fundPerf;
+    state.totals = d.totals;
+    state.expertBranch = d.expertBranch;
+    state.expertCrm = d.expertCrm;
     state.days = [...new Set(state.reqs.map(r => r.day).concat(state.tkts.map(t => t.day)).filter(Boolean))].sort();
     state.day = state.days[0] || "";
     state.sites = [...new Set(state.tkts.map(t => t.site).filter(Boolean))].sort();
@@ -941,7 +946,7 @@ window.addEventListener("unhandledrejection", function (e) {
   showErr(e.reason && e.reason.message ? e.reason : { message: String(e.reason) });
 });
 
-window.App = { state, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets: () => buildExportSheets(), zipEntries, zipRead, xmlDoc, sheetToRows };
+window.App = { state, run, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets: () => buildExportSheets(), zipEntries, zipRead, xmlDoc, sheetToRows };
 </script>
 </body>
 </html>
