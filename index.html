@@ -723,17 +723,17 @@ function render() {
     ? "<h2>" + title + '</h2><div class="msg err">' + fa(rows.length) + " مورد</div>" + table(head, rows, 3)
     : "<h2>" + title + '</h2><div class="msg ok">موردی یافت نشد</div>';
   h += discSection("درخواست‌های بدون تیکت (در فایل برنچ ثبت شده، تیکتی زده نشده)",
-    d.reqAlone.map(r => [r.no, r.dir, r.name, r.nid, r.fund, money(r.amount), r.created]),
-    ["شماره درخواست", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "تاریخ ایجاد"]);
+    d.reqAlone.map(r => [r.no, r.dir, r.name, r.nid, r.fund, money(r.amount), expertName(r.reg) || r.reg || "—", r.created]),
+    ["شماره درخواست", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس برنچ", "تاریخ ایجاد"]);
   h += discSection("تیکت‌های بدون درخواست (تیکت ثبت زده شده، درخواستی در فایل برنچ نیست)",
     d.tktAlone.map(t => [t.id, t.dir, t.cust, t.nid, t.fund, money(t.amount), t.owner, t.created]),
-    ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "مالک", "تاریخ ایجاد"]);
+    ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس CRM", "تاریخ ایجاد"]);
   h += discSection("تیکت‌های تکراری (بیش از یک تیکت ثبت برای درخواست‌های یک مشتری)",
     d.tktDup.map(t => [t.id, t.dir, t.cust, t.nid, t.fund, money(t.amount), t.owner, t.created]),
-    ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "مالک", "تاریخ ایجاد"]);
+    ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس CRM", "تاریخ ایجاد"]);
   h += discSection("تنوع مبلغ بین تیکت و درخواست",
-    d.amtDiff.map(p => [p.req.no, p.req.name, p.req.nid, p.req.fund, money(p.req.amount), money(p.tkt.amount), p.tkt.id]),
-    ["شماره درخواست", "مشتری", "کد ملی", "صندوق", "مبلغ درخواست", "مبلغ تیکت", "شناسه مورد"]);
+    d.amtDiff.map(p => [p.req.no, p.req.name, p.req.nid, p.req.fund, money(p.req.amount), money(p.tkt.amount), expertName(p.req.reg) || p.tkt.owner || "—", p.tkt.id]),
+    ["شماره درخواست", "مشتری", "کد ملی", "صندوق", "مبلغ درخواست", "مبلغ تیکت", "کارشناس", "شناسه مورد"]);
   document.getElementById("report").innerHTML = h;
 }
 
@@ -952,20 +952,20 @@ function buildExportSheets() {
     ...state.expertCrm.map(o => [o.name, o.total, o.active, o.done, o.regBuy, o.regBuyA, o.regSell, o.regSellA, o.bad])
   ]});
   sheets.push({ name: "درخواست بدون تیکت", rows: [
-    ["شماره درخواست", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "تاریخ ایجاد"],
-    ...d.reqAlone.map(r => [r.no, r.dir, r.name, r.nid, r.fund, r.amount, r.created])
+    ["شماره درخواست", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس برنچ", "تاریخ ایجاد"],
+    ...d.reqAlone.map(r => [r.no, r.dir, r.name, r.nid, r.fund, r.amount, expertName(r.reg) || r.reg || "", r.created])
   ]});
   sheets.push({ name: "تیکت بدون درخواست", rows: [
-    ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "مالک", "تاریخ ایجاد"],
+    ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس CRM", "تاریخ ایجاد"],
     ...d.tktAlone.map(t => [t.id, t.dir, t.cust, t.nid, t.fund, t.amount, t.owner, t.created])
   ]});
   sheets.push({ name: "تیکت تکراری", rows: [
-    ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "مالک", "تاریخ ایجاد"],
+    ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس CRM", "تاریخ ایجاد"],
     ...d.tktDup.map(t => [t.id, t.dir, t.cust, t.nid, t.fund, t.amount, t.owner, t.created])
   ]});
   sheets.push({ name: "تنوع مبلغ", rows: [
-    ["شماره درخواست", "مشتری", "کد ملی", "صندوق", "مبلغ درخواست", "مبلغ تیکت", "شناسه مورد"],
-    ...d.amtDiff.map(p => [p.req.no, p.req.name, p.req.nid, p.req.fund, p.req.amount, p.tkt.amount, p.tkt.id])
+    ["شماره درخواست", "مشتری", "کد ملی", "صندوق", "مبلغ درخواست", "مبلغ تیکت", "کارشناس", "شناسه مورد"],
+    ...d.amtDiff.map(p => [p.req.no, p.req.name, p.req.nid, p.req.fund, p.req.amount, p.tkt.amount, expertName(p.req.reg) || p.tkt.owner || "", p.tkt.id])
   ]});
   return sheets;
 }
