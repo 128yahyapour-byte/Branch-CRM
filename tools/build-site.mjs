@@ -150,7 +150,7 @@ const gatePage = `<!doctype html>
 </style>
 </head>
 <body>
-<main class="card">
+<main class="card" id="gateCard">
   <div class="mark" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg></div>
   <h1>سامانه گزارش نظارت روزانه</h1>
   <p>این صفحه محافظت‌شده است. برای مشاهده گزارش، رمز دسترسی خود را وارد کنید.</p>
