@@ -307,7 +307,7 @@
   <div class="wizard" id="wizard">
     <aside class="rail" aria-label="مسیر تهیه گزارش">
       <p class="rail-title">مسیر تهیه گزارش</p>
-      <ol id="progress"><li>گزارش‌گیرنده</li><li>فایل برنچ</li><li>شعبه و تاریخ</li><li>پوز و فیش بانکی</li><li>فایل CRM</li><li>گزارش نهایی</li></ol>
+      <ol id="progress"><li>گزارش‌گیرنده</li><li>فایل برنچ</li><li>شعبه و تاریخ</li><li>پوز و فیش</li><li>فایل CRM</li><li>گزارش نهایی</li></ol>
       <dl class="rail-context hidden" id="railContext"></dl>
       <p class="privacy">فایل‌ها و کد ملی فقط در همین مرورگر پردازش می‌شوند. تأیید نام، ورود امن به سامانه نیست.</p>
     </aside>
@@ -348,9 +348,9 @@
         </form>
       </section>
       <section class="wizard-panel hidden" data-step="4">
-        <h2 tabindex="-1">مبالغ پوز و فیش بانکی را وارد کنید</h2>
+        <h2 tabindex="-1">مبالغ پوز و فیش را وارد کنید</h2>
         <form id="paymentForm" novalidate>
-          <p class="lead" id="paymentHint">مبالغ صدور را به ریال وارد کنید. مبلغ فیش بانکی با مجموع فیش بانکی و فیش مجازی در برنچ مقایسه می‌شود. خانهٔ خالی یعنی «وارد نشده».</p>
+          <p class="lead" id="paymentHint">مبالغ صدور را به ریال وارد کنید. مبلغ پوز با برگه‌های فیزیکی پوز داخل شعبه و مبلغ فیش با مجموع فیش‌های بانکی و مجازی داخل شعبه، برای هر صندوق جدا مقایسه می‌شود. صدور اینترنتی و اینترنتی پیامکی و همه ابطال‌ها مغایرت‌گیری نمی‌شوند. خانهٔ خالی یعنی «وارد نشده».</p>
           <div id="paymentFields"></div>
           <div class="correction">
             <p id="paymentNotice"></p>
@@ -526,7 +526,8 @@ const isPosPayment = pay => {
   const method = softKey(pay);
   return method === "pos" || method.includes("پوز") || method.includes("کارت");
 };
-const isBankPayment = pay => ["بانکی", "اینترنتی", "مجازی"].some(kind => softKey(pay).includes(kind));
+/* گروه فیش: فقط «فیش بانکی» و «فیش مجازی» جمع بسته می‌شوند؛ اینترنتی و اینترنتی پیامکی مغایرت‌گیری نمی‌شوند */
+const isBankPayment = pay => ["بانکی", "مجازی"].some(kind => softKey(pay).includes(kind));
 const WEEKDAYS = ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"];
 function jWeekday(jd) {
   const m = String(jd || "").match(/(\d{4})\/(\d{2})\/(\d{2})/);
@@ -1398,7 +1399,7 @@ $("scopeForm").addEventListener("submit", e => {
   showStep(4);
 });
 
-const payTypes = [["pos", "پوز"], ["bank", "فیش بانکی"]];
+const payTypes = [["pos", "پوز"], ["bank", "فیش بانکی و مجازی"]];
 const payInputId = (kind, i) => "payment_" + kind + "_" + i;
 function paymentCard(fund, i, extra = false) {
   const fields = payTypes.filter(([kind]) => extra ? fund[kind] === 0 : fund[kind] !== 0).map(([kind, label]) => {
@@ -1416,10 +1417,10 @@ function fillCorrectionList() {
 function buildPaymentForm() {
   const cards = state.funds.map((f, i) => f.pos || f.bank ? paymentCard(f, i) : "").join("");
   const missingPay = state.reqs.some(r => r.dir === "صدور" && !r.pay);
-  $("paymentFields").innerHTML = cards || '<p class="msg ' + (missingPay ? 'pending">نوع پرداخت بعضی ردیف‌های صدور در برنچ مشخص نیست.' : 'ok">در برنچ برای این شعبه و تاریخ مبلغی بابت صدور با پوز یا فیش بانکی ثبت نشده است.') + '</p>';
+  $("paymentFields").innerHTML = cards || '<p class="msg ' + (missingPay ? 'pending">نوع پرداخت بعضی ردیف‌های صدور در برنچ مشخص نیست.' : 'ok">در برنچ برای این شعبه و تاریخ مبلغی بابت صدور با پوز یا فیش (بانکی/مجازی) ثبت نشده است؛ صدور اینترنتی و اینترنتی پیامکی مغایرت‌گیری نمی‌شوند.') + '</p>';
   const correctable = state.funds.some(f => !f.pos || !f.bank);
   $("paymentNotice").textContent = correctable ?
-    (missingPay ? "بعضی ردیف‌های صدور نوع پرداخت ندارند؛ مبلغ صفر لزوماً به معنی نبود پرداخت نیست. " : "طبق فایل برنچ، یک یا هر دو مبلغ صدور با پوز و فیش بانکی برای بعضی صندوق‌ها صفر است. ") +
+    (missingPay ? "بعضی ردیف‌های صدور نوع پرداخت ندارند؛ مبلغ صفر لزوماً به معنی نبود پرداخت نیست. " : "طبق فایل برنچ، یک یا هر دو مبلغ صدور با پوز یا فیش برای بعضی صندوق‌ها صفر است. ") +
     "اگر این اطلاعات درست نیست، صندوق موردنظر را انتخاب کنید و مبلغ را وارد کنید." : "برای همه صندوق‌ها هر دو مبلغ در بالا قابل ورود است.";
   fillCorrectionList();
 }
