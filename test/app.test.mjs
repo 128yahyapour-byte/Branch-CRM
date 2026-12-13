@@ -164,6 +164,22 @@ const dirC = App.reconcile(
   [{ id: "T1", isReg: true, dir: "صدور", nid: "0871234567", fund: "آتیمس", amount: 5, day: "1405/09/19", time: "10:00:00", owner: "", status: "", cust: "", created: "" }]);
 eq(dirC.fundPerf[0].fund, "دلتا", "distinct fund keeps its own row");
 eq(dirC.fundPerf[0].tBuy, 0, "a different fund's CRM ticket is not merged into it");
+
+/* قاعده: برای هر مشتری در هر صندوق، تنها یک تیکت صدور و یک تیکت ابطال مجاز است */
+const dirD = App.reconcile(
+  [{ no: "1", dir: "صدور", fund: "گنجینه زرین شهر", amount: 5, nid: "871234567", day: "1405/09/19", time: "10:00:00", created: "", pay: "", reg: "", branch: "", name: "x" },
+   { no: "2", dir: "صدور", fund: "گنجینه زرین شهر", amount: 7, nid: "871234567", day: "1405/09/19", time: "11:00:00", created: "", pay: "", reg: "", branch: "", name: "x" }],
+  [{ id: "T1", isReg: true, dir: "صدور", nid: "0871234567", fund: "گنجینه", amount: 5, day: "1405/09/19", time: "10:05:00", owner: "", status: "", cust: "", created: "" },
+   { id: "T2", isReg: true, dir: "صدور", nid: "0871234567", fund: "گنجینه زرین شهر", amount: 7, day: "1405/09/19", time: "11:05:00", owner: "", status: "", cust: "", created: "" }]);
+eq(dirD.tktDup.length, 1, "second ticket for same customer+fund+direction is flagged");
+eq(dirD.pairs.length, 1, "only the first ticket pairs per customer/fund/direction");
+eq(dirD.reqAlone.length, 1, "extra request stays without a ticket");
+const dirE = App.reconcile(
+  [{ no: "1", dir: "صدور", fund: "گنجینه زرین شهر", amount: 5, nid: "871234567", day: "1405/09/19", time: "10:00:00", created: "", pay: "", reg: "", branch: "", name: "x" }],
+  [{ id: "T1", isReg: true, dir: "صدور", nid: "0871234567", fund: "گنجینه", amount: 5, day: "1405/09/19", time: "10:05:00", owner: "", status: "", cust: "", created: "" },
+   { id: "T2", isReg: true, dir: "ابطال", nid: "0871234567", fund: "گنجینه", amount: 3, day: "1405/09/19", time: "11:05:00", owner: "", status: "", cust: "", created: "" },
+   { id: "T3", isReg: true, dir: "صدور", nid: "0912222333", fund: "گنجینه", amount: 9, day: "1405/09/19", time: "12:05:00", owner: "", status: "", cust: "", created: "" }]);
+eq(dirE.tktDup.length, 0, "one ticket per direction per fund is fine; another customer is separate");
 eq(App.reconcile([], [{ id: "T1", isReg: true, dir: "صدور", nid: "1", fund: "گنجینه", amount: 0, day: "", time: "", owner: "علی  احمدی", status: "", cust: "", created: "" },
   { id: "T2", isReg: true, dir: "صدور", nid: "2", fund: "گنجینه", amount: 0, day: "", time: "", owner: "علی\u200cاحمدی", status: "", cust: "", created: "" }]).expertCrm.length, 1, "owner names with ZWNJ/space merge");
 

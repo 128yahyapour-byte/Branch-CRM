@@ -808,22 +808,27 @@ function parseTicketsWb(wb) {
 /* ---------- reconcile (نتیجه مستقل از ترتیب ردیف‌ها) ---------- */
 function reconcile(reqs, tkts) {
   const reg = tkts.filter(t => t.isReg && t.dir);
-  const gkey = x => nidKey(x.nid) + "|" + x.dir;
+  /* قانون: برای هر مشتری (کد ملی) در هر صندوق، تنها یک تیکت ثبت صدور و یک تیکت ثبت ابطال مجاز است */
+  const fkeyOf = x => fundCanon(x.fund).key || normName(x.fund) || "—";
+  const gkey = x => nidKey(x.nid) + "|" + fkeyOf(x) + "|" + x.dir;
   const keys = [...new Set(reqs.concat(reg).map(gkey))].filter(k => !k.startsWith("|")).sort();
   const groups = Object.create(null);
   for (const key of keys) {
     groups[key] = {
       reqs: reqs.filter(r => gkey(r) === key).sort((a, b) => a.no.localeCompare(b.no) || a.created.localeCompare(b.created)),
-      tkts: reg.filter(t => gkey(t) === key).sort((a, b) => a.id.localeCompare(b.id))
+      tkts: reg.filter(t => gkey(t) === key).sort((a, b) => a.created.localeCompare(b.created) || a.id.localeCompare(b.id))
     };
   }
   const pairs = [], reqAlone = [], tktAlone = [], tktDup = [], amtDiff = [];
   for (const key in groups) {
     const R = groups[key].reqs, T = groups[key].tkts;
+    /* تیکت‌های دوم به بعد برای یک مشتری/صندوق/جهت، مغایرت‌اند — حتی اگر برای هر کدام درخواست جدا باشد */
+    for (let i = 1; i < T.length; i++) tktDup.push(T[i]);
+    const usable = T.slice(0, 1);
     const used = new Set();
     for (const r of R) {
       let best = null, bestScore = Infinity;
-      for (const t of T) {
+      for (const t of usable) {
         if (used.has(t.id)) continue;
         let score = 0;
         if (!fundOK(t.fund, r.fund)) score += 1000;
@@ -835,7 +840,7 @@ function reconcile(reqs, tkts) {
       if (best) { used.add(best.id); pairs.push({ req: r, tkt: best }); }
       else reqAlone.push(r);
     }
-    for (const t of T) if (!used.has(t.id)) {
+    for (const t of usable) if (!used.has(t.id)) {
       if (R.length > 0) tktDup.push(t); else tktAlone.push(t);
     }
   }
@@ -994,7 +999,7 @@ function render() {
     grp("کنترل تطبیق", kpi("جفت تطبیق‌شده", fa(d.pairs.length), "درخواست و تیکت یکسان", "ok") +
       kpi("درخواست بدون تیکت", fa(d.reqAlone.length), "در برنچ ثبت شده، در CRM نیست", d.reqAlone.length ? "bad" : "ok") +
       kpi("تیکت بدون درخواست", fa(d.tktAlone.length), "در CRM ثبت شده، در برنچ نیست", d.tktAlone.length ? "bad" : "ok") +
-      kpi("تیکت تکراری", fa(d.tktDup.length), "بیش از یک تیکت برای یک درخواست", d.tktDup.length ? "bad" : "ok") +
+      kpi("تیکت تکراری", fa(d.tktDup.length), "بیش از یک تیکت برای یک مشتری در یک صندوق", d.tktDup.length ? "bad" : "ok") +
       kpi("اختلاف مبلغ", fa(d.amtDiff.length), "مبلغ تیکت با درخواست یکی نیست", d.amtDiff.length ? "bad" : "ok")) +
     grp("مشتریان و ثبت‌ها", kpi("مشتری یکتای CRM", fa(uniCrm), "کد ملی یکتا در CRM") +
       kpi("مشتری یکتای برنچ", fa(uniBranch), "کد ملی یکتا در برنچ") +
@@ -1041,7 +1046,7 @@ function render() {
     discSection("تیکت بدون درخواست (در CRM ثبت، در برنچ نیست)",
       d.tktAlone.map(t => [escHtml(t.id), t.dir, escHtml(t.cust), t.nid, escHtml(t.fund), money(t.amount), escHtml(t.owner), escHtml(t.created)]),
       ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس CRM", "تاریخ ایجاد"], [3, 5]) +
-    discSection("تیکت تکراری (بیش از یک تیکت ثبت برای یک درخواست)",
+    discSection("تیکت تکراری (بیش از یک تیکت صدور/ابطال برای یک مشتری در یک صندوق)",
       d.tktDup.map(t => [escHtml(t.id), t.dir, escHtml(t.cust), t.nid, escHtml(t.fund), money(t.amount), escHtml(t.owner), escHtml(t.created)]),
       ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس CRM", "تاریخ ایجاد"], [3, 5]) +
     discSection("اختلاف مبلغ بین تیکت و درخواست",
