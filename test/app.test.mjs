@@ -4,6 +4,7 @@ import { JSDOM } from "jsdom";
 const html = readFileSync("index.html", "utf8");
 const dom = new JSDOM(html, { url: "https://example.com/", runScripts: "outside-only" });
 const { window } = dom;
+window.HTMLElement.prototype.scrollIntoView = function () {};
 window.DecompressionStream = DecompressionStream;
 window.CompressionStream = CompressionStream;
 window.Response = Response;
@@ -152,6 +153,28 @@ const loadMsg = window.document.getElementById("loadMsg").textContent;
 eq(loadMsg.includes("خطا"), false, "full render path raises no error: " + loadMsg.slice(0, 120));
 eq(window.document.getElementById("report").innerHTML.length > 0, true, "report rendered");
 eq(window.document.getElementById("secnav").classList.contains("hidden"), false, "section nav shown when both files loaded");
+eq(window.document.querySelectorAll("#chartFunds .fund-row").length, 2, "fund chart renders one responsive row per fund");
+eq(window.document.querySelectorAll("#chartExperts .expert-row").length, 2, "expert chart rows render for every CRM owner");
+eq(window.document.querySelector("#chartExperts .expert-name").textContent, "کارشناس ۱", "expert chart keeps full readable name");
+eq(window.document.querySelector("#sFunds th.num") !== null, true, "numeric table headers are left-aligned");
+
+/* zero-valued POS/bank entries are omitted; mixed-fund entry totals auto-fill zero */
+App.state.reqs = [
+  { fund: "پوزدار", pay: "کارت‌خوان", amount: 100 },
+  { fund: "بانکی", pay: "فیش بانکی", amount: 200 },
+  { fund: "بدون پرداخت", pay: "نقدی", amount: 300 }
+];
+App.buildStep2();
+const zeroFundIndex = App.state.fundList.indexOf("بدون پرداخت");
+eq(window.document.getElementById("pos_" + zeroFundIndex), null, "zero POS is not asked");
+eq(window.document.getElementById("bank_" + zeroFundIndex), null, "zero bank receipt is not asked");
+window.confirmStep2(true);
+eq(App.state.posInputs.find(x => x.fund === "بدون پرداخت").entered, 0, "zero POS is recorded automatically");
+eq(App.state.bankInputs.find(x => x.fund === "بدون پرداخت").entered, 0, "zero bank amount is recorded automatically");
+App.state.reqs = [{ fund: "همه صفر", pay: "نقدی", amount: 10 }];
+App.buildStep2();
+eq(window.document.querySelectorAll("#step2 input.mny").length, 0, "all-zero upload asks for no amounts");
+eq(window.document.getElementById("final").classList.contains("hidden"), false, "all-zero upload completes report automatically");
 
 /* keep a copy for the python/openpyxl validation step */
 writeFileSync("test-out.xlsx", Buffer.from(xlsxAb));

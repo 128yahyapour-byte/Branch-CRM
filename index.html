@@ -12,8 +12,9 @@
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
-  body { font-family: Tahoma, "Segoe UI", Arial, sans-serif; background: var(--paper); color: var(--ink); margin: 0; font-size: 14.5px; line-height: 1.7; }
-  .num { font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: plaintext; }
+  body { font-family: "B Nazanin", "BNazanin", "B Koodak", "BKoodak", Tahoma, "Segoe UI", Arial, sans-serif; background: var(--paper); color: var(--ink); margin: 0; font-size: 14.5px; line-height: 1.7; }
+  .masthead h1, .card h2, .chartbox h3, .secnav a, th, button, .up strong { font-family: "B Koodak", "BKoodak", "B Nazanin", "BNazanin", Tahoma, "Segoe UI", Arial, sans-serif; }
+  .num { font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: plaintext; text-align: left; }
 
   .masthead { background: linear-gradient(135deg, #0b2029 0%, #0e2a31 55%, #155059 100%); color: #fff; padding: 24px 20px 26px; border-bottom: 3px solid var(--gold); }
   .masthead .inner { max-width: 1060px; margin: 0 auto; }
@@ -63,7 +64,7 @@
   .kpi.ok::before { background: var(--ok); }
   .kpi.bad::before { background: var(--bad); }
   .kpi small { display: block; color: var(--ink-2); font-size: 12px; }
-  .kpi b { display: block; font-size: 18px; margin-top: 2px; }
+  .kpi b { display: block; direction: ltr; text-align: left; unicode-bidi: plaintext; font-size: 18px; margin-top: 2px; }
   .kpi b.ok { color: var(--ok); }
   .kpi b.bad { color: var(--bad); }
   .kpi em { display: block; font-style: normal; color: var(--ink-2); font-size: 11.5px; margin-top: 2px; }
@@ -85,6 +86,7 @@
   table { border-collapse: collapse; width: 100%; background: #fff; font-size: 13px; }
   th, td { border-bottom: 1px solid #edf0ef; padding: 8px 12px; text-align: right; white-space: nowrap; }
   th { background: linear-gradient(180deg, #e4ecee, #eef3f2); font-size: 12px; color: var(--teal-deep); position: sticky; top: 0; border-bottom: 2px solid var(--teal); }
+  th.num, td.num { direction: ltr; text-align: left; }
   tbody tr:nth-child(even) td { background: #f7faf9; }
   tbody tr:last-child td { border-bottom: none; }
   tbody tr:hover td { background: #eaf3f0; }
@@ -101,12 +103,41 @@
   button { font-family: inherit; font-size: 14px; font-weight: bold; padding: 9px 20px; border: none; background: var(--teal); color: #fff; border-radius: 10px; cursor: pointer; }
   button:hover { background: #1d7a83; }
   button.link { background: none; color: var(--ink-2); text-decoration: underline; padding: 9px 8px; font-weight: normal; }
-  .charts { display: grid; grid-template-columns: 1fr; gap: 14px; }
-  @media (min-width: 800px) { .charts { grid-template-columns: 3fr 2fr; } .charts .wide { grid-column: 1 / -1; } }
-  .chartbox { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: #fff; }
-  .chartbox h3 { font-size: 13.5px; margin: 0 0 8px; color: var(--teal-deep); }
-  .chartbox svg { display: block; width: 100%; height: auto; }
-  .chartbox .wrap { border: none; border-radius: 8px; }
+  .charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .chartbox { min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: #fff; }
+  .chartbox h3 { font-size: 15px; margin: 0 0 8px; color: var(--teal-deep); }
+  .chartbox svg { display: block; width: 100%; max-width: 100%; height: auto; font-family: inherit; }
+  .chartbox .wrap { min-width: 0; border: none; border-radius: 8px; }
+  .fund-chart { display: grid; gap: 10px; }
+  .fund-row { display: grid; grid-template-columns: minmax(120px, 1.2fr) minmax(0, 3fr) minmax(72px, .85fr); grid-template-rows: repeat(2, minmax(18px, auto)); align-items: center; gap: 4px 12px; direction: rtl; padding: 4px 0; border-bottom: 1px solid #edf0ef; }
+  .fund-row:last-child { border-bottom: 0; }
+  .fund-name { grid-column: 1; grid-row: 1 / 3; min-width: 0; text-align: right; line-height: 1.4; overflow-wrap: anywhere; }
+  .fund-track { grid-column: 2; display: flex; direction: rtl; height: 12px; overflow: hidden; border-radius: 999px; background: #edf2f1; }
+  .fund-track.buy { grid-row: 1; }
+  .fund-track.sell { grid-row: 2; }
+  .fund-track span { display: block; height: 100%; max-width: 100%; border-radius: inherit; }
+  .fund-track span.buy { background: var(--teal); }
+  .fund-track span.sell { background: var(--gold); }
+  .fund-value { grid-column: 3; direction: ltr; text-align: left; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .fund-value.buy { grid-row: 1; color: var(--teal); }
+  .fund-value.sell { grid-row: 2; color: #9a6b00; }
+  .fund-legend { display: flex; direction: rtl; flex-wrap: wrap; gap: 8px 16px; color: var(--ink-2); font-size: 12px; }
+  .fund-legend i { display: inline-block; width: 10px; height: 10px; margin-left: 5px; border-radius: 3px; vertical-align: -1px; }
+  .fund-legend i.buy { background: var(--teal); }
+  .fund-legend i.sell { background: var(--gold); }
+  .expert-chart { display: grid; gap: 10px; font-family: inherit; }
+  .expert-row { display: grid; grid-template-columns: minmax(120px, 1.2fr) minmax(100px, 3fr) 48px; align-items: center; gap: 14px; direction: rtl; }
+  .expert-name { min-width: 0; text-align: right; line-height: 1.45; overflow-wrap: anywhere; }
+  .expert-bar { display: flex; direction: rtl; height: 14px; overflow: hidden; border-radius: 999px; background: #edf2f1; }
+  .expert-bar span { display: block; height: 100%; }
+  .expert-bar .done { background: var(--teal); }
+  .expert-bar .active { background: var(--gold); }
+  .expert-total { direction: ltr; text-align: left; justify-self: start; font-variant-numeric: tabular-nums; }
+  .expert-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--ink-2); font-size: 12px; }
+  .expert-legend span { white-space: nowrap; }
+  .expert-legend i { display: inline-block; width: 10px; height: 10px; margin-left: 5px; border-radius: 3px; vertical-align: -1px; }
+  .expert-legend i.done { background: var(--teal); }
+  .expert-legend i.active { background: var(--gold); }
   .foot { text-align: center; color: var(--ink-2); font-size: 11.5px; margin-top: 26px; }
   @media (max-width: 640px) {
     body { font-size: 15px; }
@@ -125,7 +156,9 @@
     td.num, th.num { white-space: nowrap; }
     .frow label { min-width: 100%; }
     input[type=number] { width: 100%; max-width: none; }
-    .charts { grid-template-columns: 1fr !important; }
+    .fund-row { grid-template-columns: minmax(90px, 1.1fr) minmax(56px, 2fr) minmax(48px, .8fr); gap: 4px 8px; font-size: 12.5px; }
+    .expert-row { grid-template-columns: minmax(90px, 1.2fr) minmax(56px, 2fr) 38px; gap: 8px; font-size: 12.5px; }
+    .expert-bar { height: 12px; }
   }
   :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   @media print { .secnav, .upload, #step2, #dlBtn, .frow { display: none !important; } body { background: #fff; } .card, .kpi, .verdict { box-shadow: none; break-inside: avoid; } }
@@ -694,7 +727,7 @@ function buildManualReport() {
       '<span class="num">' + money(r.expected) + "</span>",
       r.entered === null ? "—" : '<span class="num">' + fa(r.entered - r.expected) + "</span>",
       r.entered === null ? '<span class="tag-warn">قابل بررسی نبود</span>' : r.ok ? '<span class="tag-ok">مطابق است ✓</span>' : '<span class="tag-bad">مغایرت دارد</span>'
-    ]), 2);
+    ]), [1, 2, 3]);
   const badN = rows.filter(r => r.entered !== null && !r.ok).length;
   h += badN ? '<div class="msg err">' + fa(badN) + " مورد مغایرت بین اعداد وارد‌شده و فایل برنچ یافت شد.</div>"
     : '<div class="msg ok">همه اعداد وارد‌شده با فایل برنچ مطابقت دارد.</div>';
@@ -706,10 +739,11 @@ function kpi(label, v, sub, tone) {
   const cls = tone === "ok" || tone === "bad" ? tone : "";
   return '<div class="kpi ' + (tone === "gold" ? "gold " : "") + cls + '"><small>' + label + '</small><b class="' + cls + '">' + v + "</b>" + (sub ? "<em>" + sub + "</em>" : "") + "</div>";
 }
-function table(head, rows, numFrom) {
-  let h = '<div class="wrap"><table><thead><tr>' + head.map(x => "<th>" + x + "</th>").join("") + "</tr></thead><tbody>";
+function table(head, rows, numCols) {
+  const isNum = i => Array.isArray(numCols) ? numCols.includes(i) : i >= numCols;
+  let h = '<div class="wrap"><table><thead><tr>' + head.map((x, i) => "<th" + (isNum(i) ? ' class="num"' : "") + ">" + x + "</th>").join("") + "</tr></thead><tbody>";
   for (const r of rows) {
-    h += "<tr" + (r.__total ? ' class="total"' : "") + ">" + r.map((c, i) => "<td" + (i >= numFrom ? ' class="num"' : "") + ">" + c + "</td>").join("") + "</tr>";
+    h += "<tr" + (r.__total ? ' class="total"' : "") + ">" + r.map((c, i) => "<td" + (isNum(i) ? ' class="num"' : "") + ">" + c + "</td>").join("") + "</tr>";
   }
   return h + "</tbody></table></div>";
 }
@@ -765,7 +799,7 @@ function render() {
   document.getElementById("expertsChips").innerHTML = crmChips + regChips;
   document.getElementById("expertsNote").textContent = "نام‌ها از ستون «مالک» فایل CRM استخراج شده است؛ کدهای ملی، ثبت‌کننده درخواست‌ها در فایل برنچ هستند.";
 
-  document.getElementById("chartFunds").innerHTML = '<div class="wrap">' + svgFunds() + "</div>";
+  document.getElementById("chartFunds").innerHTML = fundChart();
   document.getElementById("chartStatus").innerHTML = svgStatus();
   document.getElementById("chartExperts").innerHTML = '<div class="wrap">' + svgExperts() + "</div>";
 
@@ -790,57 +824,49 @@ function render() {
     "تطبیق با نام کارشناس؛ املای جزئی متفاوت (فاصله یا نیم‌فاصله) هم یکی حساب می‌شود.");
   h += sec("sExpBr", "کارشناسان در فایل برنچ (ثبت‌کننده درخواست)", table(
     ["کارشناس", "کد ملی", "کل درخواست", "صدور (تعداد)", "مبلغ صدور", "ابطال (تعداد)", "مبلغ ابطال", "خالص"],
-    state.expertBranch.map(o => [o.name, o.key === o.name ? "—" : o.key, fa(o.n), fa(o.buyN), money(o.buyA), fa(o.sellN), money(o.sellA), money(o.net)]), 3));
+    state.expertBranch.map(o => [o.name, o.key === o.name ? "—" : o.key, fa(o.n), fa(o.buyN), money(o.buyA), fa(o.sellN), money(o.sellA), money(o.net)]), [1, 2, 3, 4, 5, 6, 7]));
   h += sec("sExpCrm", "کارشناسان در فایل CRM (مالک تیکت)", table(
     ["کارشناس", "کل تیکت", "فعال", "حل شده", "ثبت صدور", "مبلغ ثبت صدور", "ثبت ابطال", "مبلغ ثبت ابطال", "تیکت مغایر"],
     state.expertCrm.map(o => [o.name, fa(o.total), fa(o.active), fa(o.done), fa(o.regBuy), money(o.regBuyA), fa(o.regSell), money(o.regSellA),
       o.bad ? '<span class="tag-bad">' + fa(o.bad) + "</span>" : "—"]), 1));
 
-  const discSection = (title, rows, head) => '<details class="disc"' + (rows.length ? " open" : "") + "><summary>" + title + " — " +
+  const discSection = (title, rows, head, numCols) => '<details class="disc"' + (rows.length ? " open" : "") + "><summary>" + title + " — " +
     (rows.length ? '<span class="badge bad">' + fa(rows.length) + "</span>" : '<span class="badge">۰</span>') + "</summary>" +
-    (rows.length ? table(head, rows, 3) : '<div class="msg ok">موردی یافت نشد</div>') + "</details>";
+    (rows.length ? table(head, rows, numCols) : '<div class="msg ok">موردی یافت نشد</div>') + "</details>";
   h += '<section class="card" id="sDisc"><h2>مغایرت‌ها</h2>' +
     discSection("درخواست بدون تیکت (در برنچ ثبت، در CRM نیست)",
       d.reqAlone.map(r => [r.no, r.dir, r.name, r.nid, r.fund, money(r.amount), expertName(r.reg) || r.reg || "—", r.created]),
-      ["شماره درخواست", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس برنچ", "تاریخ ایجاد"]) +
+      ["شماره درخواست", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس برنچ", "تاریخ ایجاد"], [0, 3, 5]) +
     discSection("تیکت بدون درخواست (در CRM ثبت، در برنچ نیست)",
       d.tktAlone.map(t => [t.id, t.dir, t.cust, t.nid, t.fund, money(t.amount), t.owner, t.created]),
-      ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس CRM", "تاریخ ایجاد"]) +
+      ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس CRM", "تاریخ ایجاد"], [3, 5]) +
     discSection("تیکت تکراری (بیش از یک تیکت ثبت برای یک درخواست)",
       d.tktDup.map(t => [t.id, t.dir, t.cust, t.nid, t.fund, money(t.amount), t.owner, t.created]),
-      ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس CRM", "تاریخ ایجاد"]) +
+      ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس CRM", "تاریخ ایجاد"], [3, 5]) +
     discSection("تنوع مبلغ بین تیکت و درخواست",
       d.amtDiff.map(p => [p.req.no, p.req.name, p.req.nid, p.req.fund, money(p.req.amount), money(p.tkt.amount), expertName(p.req.reg) || p.tkt.owner || "—", p.tkt.id]),
-      ["شماره درخواست", "مشتری", "کد ملی", "صندوق", "مبلغ درخواست", "مبلغ تیکت", "کارشناس", "شناسه مورد"]) +
+      ["شماره درخواست", "مشتری", "کد ملی", "صندوق", "مبلغ درخواست", "مبلغ تیکت", "کارشناس", "شناسه مورد"], [0, 2, 4, 5]) +
     "</section>";
   document.getElementById("report").innerHTML = h;
 }
 
 
 /* ---------- نمودارهای SVG (بدون کتابخانه) ---------- */
-function svgFunds() {
+function fundChart() {
   const f = state.fundPerf;
   if (!f.length) return '<div class="muted">داده‌ای نیست</div>';
-  const bn = v => v / 1e9;
-  const labelW = 180, valW = 76, W = 760, rowH = 44;
-  const max = Math.max(1e-9, ...f.map(x => Math.max(x.buyA, x.sellA)));
-  const barW = W - labelW - valW - 16;
-  let s = '<svg viewBox="0 0 ' + W + " " + (f.length * rowH + 34) + '" width="100%" style="min-width:620px" role="img">';
-  let y = 6;
-  for (const it of f) {
-    s += '<text x="' + (W - 8) + '" y="' + (y + 19) + '" text-anchor="end" font-size="13" fill="#0e2a31">' + escHtml(it.fund) + "</text>";
-    const x0 = W - 8 - labelW;
-    const lb = Math.round(barW * bn(it.buyA) / bn(max) * 10) / 10;
-    const ls = Math.round(barW * bn(it.sellA) / bn(max) * 10) / 10;
-    if (lb > 0) s += '<rect x="' + (x0 - lb) + '" y="' + (y + 4) + '" width="' + lb + '" height="13" rx="3" fill="#16656d"/>';
-    if (ls > 0) s += '<rect x="' + (x0 - ls) + '" y="' + (y + 20) + '" width="' + ls + '" height="13" rx="3" fill="#c98a2d"/>';
-    if (it.buyA) s += '<text x="' + (x0 - lb - 6) + '" y="' + (y + 15) + '" text-anchor="end" font-size="11" fill="#16656d">' + fa1(bn(it.buyA)) + "</text>";
-    if (it.sellA) s += '<text x="' + (x0 - ls - 6) + '" y="' + (y + 31) + '" text-anchor="end" font-size="11" fill="#9a6b00">' + fa1(bn(it.sellA)) + "</text>";
-    y += rowH;
-  }
-  s += '<rect x="' + (W - 8 - labelW - 150) + '" y="' + (y + 6) + '" width="12" height="12" rx="3" fill="#16656d"/><text x="' + (W - 8 - labelW - 132) + '" y="' + (y + 16) + '" font-size="12" fill="#51666d">صدور</text>';
-  s += '<rect x="' + (W - 8 - labelW - 60) + '" y="' + (y + 6) + '" width="12" height="12" rx="3" fill="#c98a2d"/><text x="' + (W - 8 - labelW - 42) + '" y="' + (y + 16) + '" font-size="12" fill="#51666d">ابطال</text>';
-  return s + "</svg>";
+  const max = Math.max(1, ...f.map(x => Math.max(x.buyA, x.sellA)));
+  const rows = f.map(it => {
+    const buyWidth = Math.max(0, Math.min(100, 100 * it.buyA / max));
+    const sellWidth = Math.max(0, Math.min(100, 100 * it.sellA / max));
+    return '<div class="fund-row" role="listitem"><strong class="fund-name">' + escHtml(it.fund) + '</strong>' +
+      '<div class="fund-track buy" aria-hidden="true"><span class="buy" style="width:' + buyWidth.toFixed(2) + '%"></span></div>' +
+      '<b class="fund-value buy">' + fa1(it.buyA / 1e9) + '</b>' +
+      '<div class="fund-track sell" aria-hidden="true"><span class="sell" style="width:' + sellWidth.toFixed(2) + '%"></span></div>' +
+      '<b class="fund-value sell">' + fa1(it.sellA / 1e9) + '</b></div>';
+  }).join("");
+  return '<div class="fund-chart" role="list">' + rows + '</div>' +
+    '<div class="fund-legend"><span><i class="buy"></i>صدور</span><span><i class="sell"></i>ابطال</span></div>';
 }
 function svgStatus() {
   const st = { "فعال": 0, "حل شده": 0, "سایر": 0 };
@@ -867,21 +893,14 @@ function svgStatus() {
 function svgExperts() {
   const o = state.expertCrm;
   if (!o.length) return '<div class="muted">داده‌ای نیست</div>';
-  const labelW = 180, W = 520, rowH = 40;
   const max = Math.max(1, ...o.map(x => x.total));
-  const barW = W - labelW - 60 - 12;
-  let s = '<svg viewBox="0 0 ' + W + " " + (o.length * rowH + 8) + '" width="100%" style="min-width:460px" role="img">';
-  let y = 6;
-  for (const it of o) {
-    s += '<text x="' + (W - 6) + '" y="' + (y + 20) + '" text-anchor="end" font-size="12.5" fill="#0e2a31">' + escHtml(it.name) + "</text>";
-    const x0 = W - 6 - labelW;
-    const ld = barW * it.done / max, la = barW * it.active / max;
-    if (ld > 0) s += '<rect x="' + (x0 - ld) + '" y="' + (y + 8) + '" width="' + ld + '" height="14" rx="3" fill="#16656d"/>';
-    if (la > 0) s += '<rect x="' + (x0 - ld - la) + '" y="' + (y + 8) + '" width="' + la + '" height="14" rx="3" fill="#c98a2d"/>';
-    s += '<text x="' + (x0 - ld - la - 6) + '" y="' + (y + 19) + '" text-anchor="end" font-size="11" fill="#51666d">' + fa(it.total) + "</text>";
-    y += rowH;
-  }
-  return s + "</svg>";
+  const rows = o.map(it => '<div class="expert-row" role="listitem">' +
+    '<span class="expert-name">' + escHtml(it.name) + '</span>' +
+    '<div class="expert-bar" aria-hidden="true"><span class="done" style="width:' + (100 * it.done / max).toFixed(2) + '%"></span>' +
+    '<span class="active" style="width:' + (100 * it.active / max).toFixed(2) + '%"></span></div>' +
+    '<b class="expert-total">' + fa(it.total) + '</b></div>').join("");
+  return '<div class="expert-chart" role="list">' + rows + '</div>' +
+    '<div class="expert-legend"><span><i class="done"></i>حل‌شده</span><span><i class="active"></i>فعال</span></div>';
 }
 
 /* ---------- خروجی اکسل (بدون کتابخانه) ---------- */
@@ -1060,23 +1079,38 @@ function buildStep2() {
   funds.sort((a, b) => a.localeCompare(b, "fa"));
   state.fundList = funds;
   let h = '<h2>اعداد پوز و فیش بانکی صندوق‌ها<span class="step">مرحله ۲</span></h2>';
-  h += '<div class="muted">برای هر صندوق، مبلغ پوز و مبلغ فیش بانکی را جداگانه وارد کنید (ریال). مبنای مقایسه فیش بانکی در فایل برنچ، جمع «فیش بانکی + فیش مجازی (اینترنتی)» همان صندوق است. خانهٔ خالی در گزارش «وارد نشده» می‌ماند.</div>';
+  h += '<div class="muted">برای هر صندوق، مبلغ پوز و مبلغ فیش بانکی را جداگانه وارد کنید (ریال). مبنای مقایسه فیش بانکی در فایل برنچ، جمع «فیش بانکی + فیش مجازی (اینترنتی)» همان صندوق است. مبلغ‌های صفر خودکار ثبت می‌شوند و پرسیده نمی‌شوند؛ خانهٔ خالی در گزارش «وارد نشده» می‌ماند.</div>';
+  let needsInput = false;
   funds.forEach((f, i) => {
-    h += '<div class="frow"><label>پوز صندوق ' + escHtml(f) + '</label><input type="text" inputmode="numeric" class="mny" id="pos_' + i + '"></div>';
-    h += '<div class="frow"><label>فیش بانکی صندوق ' + escHtml(f) + '</label><input type="text" inputmode="numeric" class="mny" id="bank_' + i + '"></div>';
+    if (csvExpectedPos(f) !== 0) {
+      needsInput = true;
+      h += '<div class="frow"><label>پوز صندوق ' + escHtml(f) + '</label><input type="text" inputmode="numeric" class="mny" id="pos_' + i + '"></div>';
+    }
+    if (csvExpectedBankVirtual(f) !== 0) {
+      needsInput = true;
+      h += '<div class="frow"><label>فیش بانکی صندوق ' + escHtml(f) + '</label><input type="text" inputmode="numeric" class="mny" id="bank_' + i + '"></div>';
+    }
   });
-  h += '<div class="frow"><button onclick="confirmStep2()">ثبت و گزارش نهایی</button><button class="link" onclick="confirmStep2(true)">رد کردن</button></div>';
+  if (needsInput) h += '<div class="frow"><button onclick="confirmStep2()">ثبت و گزارش نهایی</button><button class="link" onclick="confirmStep2(true)">رد کردن</button></div>';
+  else h += '<div class="msg ok">مبلغ پوز و فیش بانکی همهٔ صندوق‌ها صفر است؛ نیازی به ورود عدد نیست.</div>';
   const el = document.getElementById("step2");
   el.innerHTML = h;
   el.classList.remove("hidden");
+  if (!needsInput) window.confirmStep2(true);
 }
 window.confirmStep2 = function (skip) {
   const readMoney = id => {
     const raw = String(document.getElementById(id).value || "").replace(/[^0-9]/g, "");
     return raw === "" ? null : Number(raw);
   };
-  state.posInputs = (state.fundList || []).map((f, i) => ({ fund: f, entered: readMoney("pos_" + i) }));
-  state.bankInputs = (state.fundList || []).map((f, i) => ({ fund: f, entered: readMoney("bank_" + i) }));
+  state.posInputs = (state.fundList || []).map((f, i) => {
+    const expected = csvExpectedPos(f);
+    return { fund: f, entered: expected === 0 ? 0 : readMoney("pos_" + i) };
+  });
+  state.bankInputs = (state.fundList || []).map((f, i) => {
+    const expected = csvExpectedBankVirtual(f);
+    return { fund: f, entered: expected === 0 ? 0 : readMoney("bank_" + i) };
+  });
   buildManualReport();
   document.getElementById("final").classList.remove("hidden");
   document.getElementById("auto").classList.remove("hidden");
@@ -1172,7 +1206,7 @@ window.addEventListener("unhandledrejection", function (e) {
   showErr(e.reason && e.reason.message ? e.reason : { message: String(e.reason) });
 });
 
-window.App = { state, run, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets: () => buildExportSheets(), zipEntries, zipRead, xmlDoc, sheetToRows };
+window.App = { state, run, buildStep2, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets: () => buildExportSheets(), zipEntries, zipRead, xmlDoc, sheetToRows };
 </script>
 </body>
 </html>
