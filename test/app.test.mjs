@@ -158,7 +158,8 @@ eq(dirB.fundPerf.length, 1, "two spellings stay one fund");
 const dirC = App.reconcile(
   [{ no: "1", dir: "صدور", fund: "دلتا", amount: 5, nid: "871234567", day: "1405/09/19", time: "10:00:00", created: "", pay: "", reg: "", branch: "", name: "x" }],
   [{ id: "T1", isReg: true, dir: "صدور", nid: "0871234567", fund: "آتیمس", amount: 5, day: "1405/09/19", time: "10:00:00", owner: "", status: "", cust: "", created: "" }]);
-eq(dirC.fundPerf.length, 2, "distinct funds never merge in the fund table");
+eq(dirC.fundPerf[0].fund, "دلتا", "distinct fund keeps its own row");
+eq(dirC.fundPerf[0].tBuy, 0, "a different fund's CRM ticket is not merged into it");
 eq(App.reconcile([], [{ id: "T1", isReg: true, dir: "صدور", nid: "1", fund: "گنجینه", amount: 0, day: "", time: "", owner: "علی  احمدی", status: "", cust: "", created: "" },
   { id: "T2", isReg: true, dir: "صدور", nid: "2", fund: "گنجینه", amount: 0, day: "", time: "", owner: "علی\u200cاحمدی", status: "", cust: "", created: "" }]).expertCrm.length, 1, "owner names with ZWNJ/space merge");
 
