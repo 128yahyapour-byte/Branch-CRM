@@ -26,7 +26,7 @@ if (!markup.includes('id="wizard"') || !code.includes("function reconcile") || !
 }
 
 /* این ابزار برای نمایشگر رایانه ساخته شده است؛ روی گوشی به‌جای فرم و گزارش، پیام «فقط کامپیوتر» نشان داده می‌شود */
-const PHONE_CHECK = `(/Android(?!.*Tablet)|iPhone|iPod/i.test(navigator.userAgent) || (window.matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 520))`;
+const PHONE_CHECK = `(/Android(?!.*Tablet)|iPhone|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 520))`;
 const PHONE_NOTICE_HTML =
   '<main class="card"><div class="mark" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg></div>' +
   '<h1>این سامانه فقط روی کامپیوتر باز می‌شود</h1>' +
