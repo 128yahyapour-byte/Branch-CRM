@@ -275,7 +275,20 @@
   }
   @media (max-width:370px) { .scope-fields, .payment-fields { grid-template-columns:minmax(0, 1fr); } }
   :focus-visible { outline:2px solid #ad6b0b; outline-offset:3px; }
-  @media print { .secnav, .wizard, .report-heading .actions, .foot, .skip { display:none !important; } body { background:#fff; } main { margin:0 auto; } .masthead { padding:14px; color:#000; background:#fff; } .masthead h1, .masthead p, .brand small { color:#000; } .card, .kpi, .verdict { box-shadow:none; } .kpi, .verdict, .chartbox, tr { break-inside:avoid; } .wrap { overflow:visible; } th, td, td.num, th.num { white-space:normal; } }
+  @media print {
+    @page { size: A4; margin: 14mm; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .secnav, .wizard, .report-heading .actions, #exportMsg, .foot, .skip { display:none !important; }
+    body { background:#fff; }
+    main { margin:0 auto; }
+    .masthead { padding:14px; color:#000; background:#fff; }
+    .masthead h1, .masthead p, .brand small { color:#000; }
+    .card, .kpi, .verdict { box-shadow:none; }
+    .kpi, .verdict, .chartbox, tr { break-inside:avoid; }
+    .wrap { overflow:visible; }
+    th, td, td.num, th.num { white-space:normal; }
+    #reportView, #reportView section { break-inside:auto; }
+  }
   @media (prefers-reduced-motion: reduce) { * { transition:none !important; scroll-behavior:auto !important; } }
 </style>
 </head>
@@ -360,7 +373,7 @@
 
   <div id="reportView" class="hidden">
     <header class="report-head">
-      <div class="report-heading"><div><p class="step-counter">مرحله ۶ از ۶ · گزارش نهایی</p><h2 id="reportTitle" tabindex="-1">گزارش تطبیق روزانه</h2></div><div class="actions"><button type="button" class="secondary" data-back="5">بازگشت به فایل CRM</button><button type="button" id="dlBtn">دانلود گزارش (اکسل)</button></div></div>
+      <div class="report-heading"><div><p class="step-counter">مرحله ۶ از ۶ · گزارش نهایی</p><h2 id="reportTitle" tabindex="-1">گزارش تطبیق روزانه</h2></div><div class="actions"><button type="button" class="secondary" data-back="5">بازگشت به فایل CRM</button><button type="button" class="secondary" id="pdfBtn">دانلود گزارش (PDF)</button><button type="button" id="dlBtn">دانلود گزارش (اکسل)</button></div></div>
       <div class="scope" id="scope"></div>
       <p class="reportline" id="reportLine"></p>
       <div id="exportMsg" class="feedback" aria-live="polite"></div>
@@ -1560,6 +1573,19 @@ for (const button of document.querySelectorAll("[data-back]")) button.onclick = 
     $("tktFile").removeAttribute("aria-invalid");
   }
   showStep(to);
+};
+$("pdfBtn").onclick = () => {
+  if (state.step !== 6) return;
+  const title = document.title;
+  document.title = "گزارش تطبیق " + state.selected.branch + " " + state.selected.day.replace(/\//g, "-");
+  feedback("exportMsg", "در پنجرهٔ چاپ، مقصد را «Save as PDF» یا «ذخیره به‌صورت PDF» انتخاب کنید. نام و تاریخ گزارش به‌عنوان نام فایل پیشنهاد می‌شود.");
+  const restore = () => {
+    document.title = title;
+    feedback("exportMsg");
+    window.removeEventListener("afterprint", restore);
+  };
+  window.addEventListener("afterprint", restore);
+  window.print();
 };
 $("dlBtn").onclick = () => {
   if (state.step !== 6) return;

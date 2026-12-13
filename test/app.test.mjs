@@ -247,6 +247,7 @@ eq(window.document.querySelectorAll("#chartExperts .expert-row").length, 2, "exp
 eq(window.document.querySelector("#chartExperts .expert-name").textContent, "کارشناس ۱", "full expert name is rendered");
 eq(window.document.querySelector("#sFunds th.num") !== null, true, "numeric table headers are left-aligned");
 eq(App.buildExportSheets()[0].rows.find(r => r[0] === "گزارش‌گیرنده")[1], App.state.recipient, "recipient exported by name");
+eq(window.document.querySelector("#pdfBtn") instanceof window.HTMLButtonElement, true, "PDF export button is in the report view");
 window.document.querySelector('[data-back="5"]').click();
 phase(5);
 eq($("report").textContent, "", "going back clears stale report");
