@@ -81,21 +81,23 @@
   .chip { border: 1px solid var(--line); background: #f8f9f8; border-radius: 999px; padding: 3px 14px; font-size: 12.5px; }
   .chip.hi { border-color: var(--gold); background: var(--gold-soft); color: #6b4a12; }
 
-  .wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+  .wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; -webkit-overflow-scrolling: touch; }
   table { border-collapse: collapse; width: 100%; background: #fff; font-size: 13px; }
   th, td { border-bottom: 1px solid #edf0ef; padding: 8px 12px; text-align: right; white-space: nowrap; }
-  th { background: #eef3f2; font-size: 12px; color: var(--teal-deep); position: sticky; top: 0; border-bottom: 2px solid var(--teal); }
+  th { background: linear-gradient(180deg, #e4ecee, #eef3f2); font-size: 12px; color: var(--teal-deep); position: sticky; top: 0; border-bottom: 2px solid var(--teal); }
+  tbody tr:nth-child(even) td { background: #f7faf9; }
   tbody tr:last-child td { border-bottom: none; }
-  tbody tr:hover td { background: #f7faf9; }
-  tr.total td { background: #f0f4f2; font-weight: bold; border-top: 2px solid var(--teal); }
+  tbody tr:hover td { background: #eaf3f0; }
+  td.num { font-weight: bold; color: var(--teal-deep); }
+  tr.total td { background: linear-gradient(90deg, #e9f2ee, #f0f4f2); font-weight: bold; border-top: 2px solid var(--teal); color: var(--teal-deep); }
   .tag-ok { color: var(--ok); font-weight: bold; }
   .tag-bad { color: var(--bad); font-weight: bold; }
   .tag-warn { color: var(--warn); font-weight: bold; }
 
   .frow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 10px 0; }
-  .frow label { min-width: 250px; flex: 1 1 250px; }
-  input[type=number] { direction: ltr; text-align: left; font-family: inherit; font-size: 15px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; width: 240px; max-width: 60vw; background: #fbfcfb; }
-  input[type=number]:focus { outline: 2px solid var(--teal); border-color: transparent; }
+  .frow label { min-width: 250px; flex: 1 1 250px; font-weight: bold; color: var(--teal-deep); }
+  input.mny { direction: ltr; text-align: left; font-family: "Segoe UI", Tahoma, sans-serif; font-size: 16px; font-weight: bold; padding: 10px 12px; border: 2px solid var(--teal); border-radius: 10px; width: 240px; max-width: 60vw; background: #fbfdfc; color: var(--teal-deep); box-shadow: inset 0 1px 3px rgba(14,42,49,.08); }
+  input.mny:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201,138,45,.25); background: #fff; }
   button { font-family: inherit; font-size: 14px; font-weight: bold; padding: 9px 20px; border: none; background: var(--teal); color: #fff; border-radius: 10px; cursor: pointer; }
   button:hover { background: #1d7a83; }
   button.link { background: none; color: var(--ink-2); text-decoration: underline; padding: 9px 8px; font-weight: normal; }
@@ -104,6 +106,7 @@
   .chartbox { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: #fff; }
   .chartbox h3 { font-size: 13.5px; margin: 0 0 8px; color: var(--teal-deep); }
   .chartbox svg { display: block; width: 100%; height: auto; }
+  .chartbox .wrap { border: none; border-radius: 8px; }
   .foot { text-align: center; color: var(--ink-2); font-size: 11.5px; margin-top: 26px; }
   @media (max-width: 640px) {
     body { font-size: 15px; }
@@ -198,8 +201,8 @@ const normName = s => softKey(String(s ?? "").replace(/صندوق/g, ""));
 const nidKey = s => digits(s).replace(/^0+/, "");
 const fundOK = (a, b) => { const A = normName(a), B = normName(b); return !!A && !!B && (A.includes(B) || B.includes(A)); };
 const fa = n => Number(n || 0).toLocaleString("fa-IR");
-const fa1 = n => (Math.round(Number(n || 0) * 10) / 10).toLocaleString("fa-IR");
-const money = n => fa(n) + " ریال";
+const fa1 = n => (Math.round(Number(n || 0) * 10) / 10).toLocaleString("en-US");
+const money = n => Number(n || 0).toLocaleString("en-US") + " ریال";
 const jDay = s => { const m = String(s ?? "").match(/\d{4}\/\d{2}\/\d{2}/); return m ? m[0] : ""; };
 const jTime = s => { const m = String(s ?? "").match(/(\d{2}:\d{2}:\d{2})/); return m ? m[1] : ""; };
 const secs = t => (t || "").split(":").reduce((a, b) => a * 60 + (Number(b) || 0), 0);
@@ -762,9 +765,9 @@ function render() {
   document.getElementById("expertsChips").innerHTML = crmChips + regChips;
   document.getElementById("expertsNote").textContent = "نام‌ها از ستون «مالک» فایل CRM استخراج شده است؛ کدهای ملی، ثبت‌کننده درخواست‌ها در فایل برنچ هستند.";
 
-  document.getElementById("chartFunds").innerHTML = svgFunds();
+  document.getElementById("chartFunds").innerHTML = '<div class="wrap">' + svgFunds() + "</div>";
   document.getElementById("chartStatus").innerHTML = svgStatus();
-  document.getElementById("chartExperts").innerHTML = svgExperts();
+  document.getElementById("chartExperts").innerHTML = '<div class="wrap">' + svgExperts() + "</div>";
 
   const sec = (id, title, body, note) => '<section class="card" id="' + id + '"><h2>' + title + "</h2>" + (note ? '<div class="muted note">' + note + "</div>" : "") + body + "</section>";
   let h = "";
@@ -822,7 +825,7 @@ function svgFunds() {
   const labelW = 180, valW = 76, W = 760, rowH = 44;
   const max = Math.max(1e-9, ...f.map(x => Math.max(x.buyA, x.sellA)));
   const barW = W - labelW - valW - 16;
-  let s = '<svg viewBox="0 0 ' + W + " " + (f.length * rowH + 34) + '" role="img">';
+  let s = '<svg viewBox="0 0 ' + W + " " + (f.length * rowH + 34) + '" width="100%" style="min-width:620px" role="img">';
   let y = 6;
   for (const it of f) {
     s += '<text x="' + (W - 8) + '" y="' + (y + 19) + '" text-anchor="end" font-size="13" fill="#0e2a31">' + escHtml(it.fund) + "</text>";
@@ -864,10 +867,10 @@ function svgStatus() {
 function svgExperts() {
   const o = state.expertCrm;
   if (!o.length) return '<div class="muted">داده‌ای نیست</div>';
-  const labelW = 130, W = 420, rowH = 40;
+  const labelW = 180, W = 520, rowH = 40;
   const max = Math.max(1, ...o.map(x => x.total));
   const barW = W - labelW - 60 - 12;
-  let s = '<svg viewBox="0 0 ' + W + " " + (o.length * rowH + 8) + '" role="img">';
+  let s = '<svg viewBox="0 0 ' + W + " " + (o.length * rowH + 8) + '" width="100%" style="min-width:460px" role="img">';
   let y = 6;
   for (const it of o) {
     s += '<text x="' + (W - 6) + '" y="' + (y + 20) + '" text-anchor="end" font-size="12.5" fill="#0e2a31">' + escHtml(it.name) + "</text>";
@@ -1059,8 +1062,8 @@ function buildStep2() {
   let h = '<h2>اعداد پوز و فیش بانکی صندوق‌ها<span class="step">مرحله ۲</span></h2>';
   h += '<div class="muted">برای هر صندوق، مبلغ پوز و مبلغ فیش بانکی را جداگانه وارد کنید (ریال). مبنای مقایسه فیش بانکی در فایل برنچ، جمع «فیش بانکی + فیش مجازی (اینترنتی)» همان صندوق است. خانهٔ خالی در گزارش «وارد نشده» می‌ماند.</div>';
   funds.forEach((f, i) => {
-    h += '<div class="frow"><label>پوز صندوق ' + escHtml(f) + "</label><input type=\"number\" id=\"pos_" + i + '"></div>';
-    h += '<div class="frow"><label>فیش بانکی صندوق ' + escHtml(f) + "</label><input type=\"number\" id=\"bank_" + i + '"></div>';
+    h += '<div class="frow"><label>پوز صندوق ' + escHtml(f) + '</label><input type="text" inputmode="numeric" class="mny" id="pos_' + i + '"></div>';
+    h += '<div class="frow"><label>فیش بانکی صندوق ' + escHtml(f) + '</label><input type="text" inputmode="numeric" class="mny" id="bank_' + i + '"></div>';
   });
   h += '<div class="frow"><button onclick="confirmStep2()">ثبت و گزارش نهایی</button><button class="link" onclick="confirmStep2(true)">رد کردن</button></div>';
   const el = document.getElementById("step2");
@@ -1068,14 +1071,12 @@ function buildStep2() {
   el.classList.remove("hidden");
 }
 window.confirmStep2 = function (skip) {
-  state.posInputs = (state.fundList || []).map((f, i) => {
-    const raw = document.getElementById("pos_" + i).value;
-    return { fund: f, entered: raw === "" ? null : Number(raw) };
-  });
-  state.bankInputs = (state.fundList || []).map((f, i) => {
-    const raw = document.getElementById("bank_" + i).value;
-    return { fund: f, entered: raw === "" ? null : Number(raw) };
-  });
+  const readMoney = id => {
+    const raw = String(document.getElementById(id).value || "").replace(/[^0-9]/g, "");
+    return raw === "" ? null : Number(raw);
+  };
+  state.posInputs = (state.fundList || []).map((f, i) => ({ fund: f, entered: readMoney("pos_" + i) }));
+  state.bankInputs = (state.fundList || []).map((f, i) => ({ fund: f, entered: readMoney("bank_" + i) }));
   buildManualReport();
   document.getElementById("final").classList.remove("hidden");
   document.getElementById("auto").classList.remove("hidden");
@@ -1135,6 +1136,12 @@ async function readInto(input, slot, upEl, parser) {
     showErr(e);
   }
 }
+document.getElementById("step2").addEventListener("input", function (e) {
+  const el = e.target;
+  if (!el.classList || !el.classList.contains("mny")) return;
+  const raw = String(el.value || "").replace(/[^0-9]/g, "");
+  el.value = raw ? Number(raw).toLocaleString("en-US") : "";
+});
 document.getElementById("reqFile").onchange = function () {
   readInto(this, v => { state.reqs = v; }, "upReq", wb => parseRequestsRows(findRows(wb.sheets, "شماره درخواست")));
 };
