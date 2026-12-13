@@ -4,10 +4,12 @@
    ۳) هر دو فایل JS با javascript-obfuscator مبهم‌سازی می‌شوند
    Usage: node tools/build-site.mjs [outDir]   (پیش‌فرض: dist) */
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const outDir = process.argv[2] || "dist";
+const hashOf = s => createHash("sha256").update(s).digest("hex").slice(0, 10);
 
 const html = readFileSync("index.html", "utf8");
 const bodyStart = html.indexOf("<body>") + "<body>".length;
@@ -25,10 +27,14 @@ if (!markup.includes('id="wizard"') || !code.includes("function reconcile") || !
 
 const appBundle = `"use strict";(()=>{document.title="تطبیق برنچ و CRM — گزارش روزانه";document.body.innerHTML="<style>"+${JSON.stringify(styles)}+"</style>"+${JSON.stringify(markup)};\n${code}\n})();\n`;
 
+/* نام فایل‌ها بر پایه هش محتوا: کش مرورگر نسخه تازه را می‌گیرد و نام فایل، منطق را لو نمی‌دهد */
+const appFile = "app." + hashOf(appBundle) + ".js";
+
 /* قفل رمز: هش PBKDF2-SHA256 (۶۰۰٬۰۰۰ دور) از رمز دسترسی با نمک ثابت.
    رمز به‌صورت متن ساده در هیچ فایلی وجود ندارد؛ جایگزینی آن یعنی محاسبه دوباره هش. */
 const gateJs = `"use strict";
 (()=>{
+  const APP_FILE = ${JSON.stringify(appFile)};
   const SALT = "3f9a7c15d2846b0e5a1f8c27b4d39e60";
   const EXPECTED = "84b8cffd7691f1c5f5421e1a9c1b1e37a969955a27613bf0f2fb69ebaccb7c42";
   const ITER = 600000;
@@ -70,7 +76,7 @@ const gateJs = `"use strict";
       if (equal(bits, bytes(EXPECTED))) {
         document.body.innerHTML = "";
         const s = document.createElement("script");
-        s.src = "app.js";
+        s.src = APP_FILE;
         document.body.appendChild(s);
         return;
       }
@@ -97,6 +103,8 @@ const gateJs = `"use strict";
   input.focus();
 })();
 `;
+
+const gateFile = "gate." + hashOf(gateJs) + ".js";
 
 const gatePage = `<!doctype html>
 <html lang="fa" dir="rtl">
@@ -138,18 +146,18 @@ const gatePage = `<!doctype html>
   <div id="gateMsg" aria-live="polite"></div>
   <div class="foot">دسترسی محدود — 128Y</div>
 </main>
-<script src="gate.js" defer></script>
+<script src="${gateFile}" defer></script>
 </body>
 </html>
 `;
 
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
-writeFileSync(path.join(outDir, "app.js"), appBundle);
-writeFileSync(path.join(outDir, "gate.js"), gateJs);
+writeFileSync(path.join(outDir, appFile), appBundle);
+writeFileSync(path.join(outDir, gateFile), gateJs);
 writeFileSync(path.join(outDir, "index.html"), gatePage);
 
-execFileSync("npx", ["--no-install", "javascript-obfuscator", "app.js", "gate.js", "--output", ".",
+execFileSync("npx", ["--no-install", "javascript-obfuscator", appFile, gateFile, "--output", ".",
   "--compact", "true",
   "--control-flow-flattening", "true",
   "--control-flow-flattening-threshold", "0.7",
