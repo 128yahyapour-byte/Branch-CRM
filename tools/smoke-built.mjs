@@ -17,6 +17,7 @@ const checks = [
   [!!doc.querySelector("#wizard"), "wizard markup built"],
   [!!doc.querySelector("#reportView"), "report view markup built"],
   [!!doc.querySelector("#paymentFields"), "payment fields markup built"],
+  [doc.querySelector("style") !== null, "app styles injected"],
   [doc.title.includes("تطبیق برنچ و CRM"), "document title set"],
   [typeof dom.window.App === "object", "App exposed"],
 ];

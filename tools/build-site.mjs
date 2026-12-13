@@ -17,12 +17,13 @@ if (bodyStart < 6 || scriptStart < 0 || scriptEnd < 0) {
   throw new Error("بازهٔ markup یا اسکریپت در index.html پیدا نشد؛ ساختار فایل را بررسی کنید.");
 }
 const markup = html.slice(bodyStart, scriptStart).trim();
+const styles = [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(m => m[1]).join("\n");
 let code = html.slice(scriptStart + "<script>".length, scriptEnd).replace(/^\s*"use strict";/, "");
-if (!markup.includes('id="wizard"') || !code.includes("function reconcile")) {
-  throw new Error("markup یا کد گزارش کامل استخراج نشد؛ ساختار index.html تغییر کرده است.");
+if (!markup.includes('id="wizard"') || !code.includes("function reconcile") || !styles.includes(":focus-visible")) {
+  throw new Error("markup یا کد یا استایل گزارش کامل استخراج نشد؛ ساختار index.html تغییر کرده است.");
 }
 
-const appBundle = `"use strict";(()=>{document.title="تطبیق برنچ و CRM — گزارش روزانه";document.body.innerHTML=${JSON.stringify(markup)};\n${code}\n})();\n`;
+const appBundle = `"use strict";(()=>{document.title="تطبیق برنچ و CRM — گزارش روزانه";document.body.innerHTML="<style>"+${JSON.stringify(styles)}+"</style>"+${JSON.stringify(markup)};\n${code}\n})();\n`;
 
 /* قفل رمز: هش PBKDF2-SHA256 (۶۰۰٬۰۰۰ دور) از رمز دسترسی با نمک ثابت.
    رمز به‌صورت متن ساده در هیچ فایلی وجود ندارد؛ جایگزینی آن یعنی محاسبه دوباره هش. */
