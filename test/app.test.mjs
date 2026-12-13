@@ -146,35 +146,134 @@ eq(App.reconcile([{ no: "1", dir: "صدور", fund: "صندوق گنجینه", a
 eq(App.reconcile([], [{ id: "T1", isReg: true, dir: "صدور", nid: "1", fund: "گنجینه", amount: 0, day: "", time: "", owner: "علی  احمدی", status: "", cust: "", created: "" },
   { id: "T2", isReg: true, dir: "صدور", nid: "2", fund: "گنجینه", amount: 0, day: "", time: "", owner: "علی\u200cاحمدی", status: "", cust: "", created: "" }]).expertCrm.length, 1, "owner names with ZWNJ/space merge");
 
-/* مسیر کامل نمایش: run() نباید خطا بدهد (نام‌های تعریف‌نشده در render) */
-App.state.reqs = reqs; App.state.tkts = tkts;
-App.run();
-const loadMsg = window.document.getElementById("loadMsg").textContent;
-eq(loadMsg.includes("خطا"), false, "full render path raises no error: " + loadMsg.slice(0, 120));
-eq(window.document.getElementById("report").innerHTML.length > 0, true, "report rendered");
-eq(window.document.getElementById("secnav").classList.contains("hidden"), false, "section nav shown when both files loaded");
-eq(window.document.querySelectorAll("#chartFunds .fund-row").length, 2, "fund chart renders one responsive row per fund");
-eq(window.document.querySelectorAll("#chartExperts .expert-row").length, 2, "expert chart rows render for every CRM owner");
-eq(window.document.querySelector("#chartExperts .expert-name").textContent, "کارشناس ۱", "expert chart keeps full readable name");
+/* ---------- 4) wizard UI: no report until all six steps pass ---------- */
+const $ = id => window.document.getElementById(id);
+const submit = id => $(id).dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+const bytes = text => new TextEncoder().encode(text).buffer;
+const upload = async (id, name, content) => {
+  const input = $(id);
+  Object.defineProperty(input, "files", { configurable: true, value: [{ name, arrayBuffer: async () => content }] });
+  await input.onchange({ currentTarget: input });
+};
+const workbook = rows => App.writeXlsx([{ name: "گزارش نظارت", rows }]);
+const phase = n => {
+  eq(App.state.step, n, "current step");
+  eq($("reportView").classList.contains("hidden"), n !== 6, "report is available only at step six");
+  eq(window.document.querySelectorAll(".wizard-panel:not(.hidden)").length, n === 6 ? 0 : 1, "only one active panel");
+};
+phase(1);
+await upload("reqFile", "branch.csv", bytes(csv));
+phase(1);
+$("recipientId").value = "123";
+submit("recipientForm");
+eq($("recipientMsg").classList.contains("error"), true, "incomplete code rejected");
+$("recipientId").value = "0000000000";
+submit("recipientForm");
+eq($("recipientMsg").textContent.includes("پیدا نشد"), true, "unknown code rejected");
+$("recipientId").value = "۰۰۸۰۸۳۳۰۷۱";
+submit("recipientForm");
+eq($("recipientName").textContent.includes("وحید احمد بیگی"), true, "Persian digits and leading zero resolve expert");
+phase(1);
+$("editRecipient").click();
+eq($("recipientConfirm").classList.contains("hidden"), true, "correction dismisses confirmation");
+submit("recipientForm");
+$("confirmRecipient").click();
+phase(2);
+await upload("reqFile", "wrong.xlsx", xlsxAb);
+eq($("reqMsg").textContent.includes("این فایل CRM است"), true, "misplaced CRM recognized by headers");
+eq($("reqFileName").textContent, "فایلی انتخاب نشده", "failed branch upload clears selected filename");
+phase(2);
+await upload("reqFile", "missing-site.csv", bytes(csvMinimal));
+eq($("reqMsg").textContent.includes("نام شعبه"), true, "branch scope cannot be guessed without site");
+phase(2);
+const draftCsv = csvLines.slice(0, 4).join("\n") + "\n" + [
+  "9010,صدور,3,صندوق نقدی,1500,آزمایشی,1111111111,۱۴۰۵/۹/۱۹ 11:00:00,,مشهد,نقدی",
+  "9011,صدور,1,تهران,900,آزمایشی,1111111111,1405/09/20 11:00:00,,تهران,پوز",
+  "9012,صدور,1,صندوق دیگر,800,آزمایشی,1111111111,1405/09/21 11:00:00,,مشهد,پوز"
+].join("\n");
+await upload("reqFile", "branch.csv", bytes(draftCsv));
+phase(3);
+eq($("reqFileName").textContent, "branch.csv", "selected branch filename is displayed");
+submit("scopeForm");
+phase(3);
+eq($("branchOverview").textContent.includes("تهران"), true, "branch file overview includes other branches");
+$("branchChoice").value = "مشهد";
+$("branchChoice").dispatchEvent(new window.Event("change"));
+eq([...$("dayChoice").options].map(o => o.value), ["", "1405/09/21", "1405/09/19"], "date choices only include available dates for current branch");
+$("dayChoice").value = "1405/09/19";
+submit("scopeForm");
+phase(4);
+eq(App.state.reqs.length, 4, "branch filtered to exact branch and date");
+const cashIdx = App.state.funds.findIndex(f => f.name === "صندوق نقدی");
+const firstPayment = window.document.querySelector("#paymentFields input");
+eq(window.document.querySelectorAll("#paymentFields input").length, 2, "known nonzero issue amounts prompted, redemption excluded");
+eq($("payment_pos_" + cashIdx), null, "zero POS not initially asked");
+$("fundChoice").value = String(cashIdx);
+$("fundChoice").dispatchEvent(new window.Event("change"));
+$("addFund").click();
+$("payment_pos_" + cashIdx).value = "۱۲٬۳۴۵";
+firstPayment.value = "-125";
+submit("paymentForm");
+phase(4);
+eq($("paymentMsg").classList.contains("error"), true, "invalid amounts not silently transformed");
+firstPayment.value = "";
+submit("paymentForm");
+phase(5);
+eq(App.state.manual.find(r => r.label === "پوز صندوق نقدی").entered, 12345, "zero-payment fund override is recorded");
+eq(App.state.manual.find(r => r.label === "فیش بانکی صندوق نقدی").entered, 0, "untouched zero amount stays zero");
+await upload("tktFile", "branch.csv", bytes(draftCsv));
+eq($("tktMsg").textContent.includes("این فایل برنچ است"), true, "misplaced Branch recognized");
+eq($("tktFileName").textContent, "فایلی انتخاب نشده", "failed CRM upload clears selected filename");
+phase(5);
+await upload("tktFile", "junk.xlsx", bytes("not a report"));
+eq($("tktMsg").textContent.includes("ساختار"), true, "unrecognized file rejected");
+phase(5);
+const changeScope = (row, site, day) => row.map((cell, i) => i === 8 ? site : i === 9 ? day : cell);
+const wrongTickets = [tktHeader, changeScope(tktRows[1], "تهران", "1405/09/19"), changeScope(tktRows[2], "مشهد", "1405/09/20")];
+await upload("tktFile", "mismatch.xlsx", workbook(wrongTickets));
+eq($("tktMsg").textContent.includes("همپوشانی ندارند"), true, "separate branch/date matches do not pass");
+eq(App.state.tkts.length, 0, "mismatched tickets are not kept");
+phase(5);
+const validTickets = [tktHeader, ...tktRows.slice(1), ...wrongTickets.slice(1)];
+await upload("tktFile", "crm.xlsx", workbook(validTickets));
+phase(6);
+eq($("tktFileName").textContent, "crm.xlsx", "selected CRM filename is displayed");
+eq(App.state.tkts.length, 4, "only exact CRM branch/date rows reach report");
+eq($("scope").textContent.includes("وحید احمد بیگی"), true, "final report identifies confirmed recipient");
+eq($("manualReport").textContent.includes("مغایرت دارد"), true, "manual exception reported");
+eq($("manualReport").textContent.includes("وارد نشده"), true, "unknown amounts not marked as matched");
+eq(window.document.querySelectorAll("#chartFunds .fund-row").length, 3, "report charts show each fund in selected branch/date");
+eq(window.document.querySelectorAll("#chartExperts .expert-row").length, 2, "expert chart contains each CRM owner");
+eq(window.document.querySelector("#chartExperts .expert-name").textContent, "کارشناس ۱", "full expert name is rendered");
 eq(window.document.querySelector("#sFunds th.num") !== null, true, "numeric table headers are left-aligned");
-
-/* zero-valued POS/bank entries are omitted; mixed-fund entry totals auto-fill zero */
-App.state.reqs = [
-  { fund: "پوزدار", pay: "کارت‌خوان", amount: 100 },
-  { fund: "بانکی", pay: "فیش بانکی", amount: 200 },
-  { fund: "بدون پرداخت", pay: "نقدی", amount: 300 }
-];
-App.buildStep2();
-const zeroFundIndex = App.state.fundList.indexOf("بدون پرداخت");
-eq(window.document.getElementById("pos_" + zeroFundIndex), null, "zero POS is not asked");
-eq(window.document.getElementById("bank_" + zeroFundIndex), null, "zero bank receipt is not asked");
-window.confirmStep2(true);
-eq(App.state.posInputs.find(x => x.fund === "بدون پرداخت").entered, 0, "zero POS is recorded automatically");
-eq(App.state.bankInputs.find(x => x.fund === "بدون پرداخت").entered, 0, "zero bank amount is recorded automatically");
-App.state.reqs = [{ fund: "همه صفر", pay: "نقدی", amount: 10 }];
-App.buildStep2();
-eq(window.document.querySelectorAll("#step2 input.mny").length, 0, "all-zero upload asks for no amounts");
-eq(window.document.getElementById("final").classList.contains("hidden"), false, "all-zero upload completes report automatically");
+eq(App.buildExportSheets()[0].rows.find(r => r[0] === "گزارش‌گیرنده")[1], App.state.recipient, "recipient exported by name");
+window.document.querySelector('[data-back="5"]').click();
+phase(5);
+eq($("report").textContent, "", "going back clears stale report");
+eq($("tktFileName").textContent, "فایلی انتخاب نشده", "leaving the CRM step clears its filename");
+window.document.querySelector('[data-back="4"]').click();
+phase(4);
+eq(Number($("payment_pos_" + cashIdx).value.replace(/[۰-۹]/g, c => c.charCodeAt(0) - 1776).replace(/[,٬]/g, "")), 12345, "return to payments preserves input");
+window.document.querySelector('[data-back="3"]').click();
+$("dayChoice").value = "1405/09/21";
+submit("scopeForm");
+phase(4);
+eq(App.state.manual.length, 0, "changing date clears previous payment inputs");
+eq($("paymentExtra").textContent, "", "changing date clears added funds");
+window.document.querySelector('[data-back="3"]').click();
+window.document.querySelector('[data-back="2"]').click();
+eq($("reqFileName").textContent, "فایلی انتخاب نشده", "replacing the branch file clears its filename");
+await upload("reqFile", "zero.csv", bytes(csvLines[0] + "\n9015,صدور,1,صندوق نقدی,20,آزمایشی,1111111111,1405/09/19 10:00:00,,مشهد,نقدی"));
+submit("scopeForm");
+phase(4);
+eq(window.document.querySelectorAll("#paymentFields input").length, 0, "all-zero case shows no amount inputs unless requested");
+submit("paymentForm");
+phase(5);
+eq(App.state.manual.every(r => r.entered === 0), true, "all-zero case records zero without producing report");
+const csvTickets = [tktHeader, changeScope(tktRows[1], "شعبه مشهد", "۱۴۰۵/۹/۱۹")].map(r => r.join(",")).join("\n");
+await upload("tktFile", "crm.csv", bytes(csvTickets));
+phase(6);
+eq(App.state.tkts.length, 1, "CRM CSV supports Persian dates and a branch prefix");
 
 /* keep a copy for the python/openpyxl validation step */
 writeFileSync("test-out.xlsx", Buffer.from(xlsxAb));

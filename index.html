@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#153642">
 <title>تطبیق برنچ و CRM — گزارش روزانه</title>
 <style>
   :root {
@@ -160,75 +161,233 @@
     .expert-row { grid-template-columns: minmax(90px, 1.2fr) minmax(56px, 2fr) 38px; gap: 8px; font-size: 12.5px; }
     .expert-bar { height: 12px; }
   }
-  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-  @media print { .secnav, .upload, #step2, #dlBtn, .frow { display: none !important; } body { background: #fff; } .card, .kpi, .verdict { box-shadow: none; break-inside: avoid; } }
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+  .skip { position:absolute; inset-inline-start:14px; top:12px; transform:translateY(-160%); background:#fff; color:var(--ink); padding:10px; z-index:30; }
+  .skip:focus { transform:none; }
+  .sr-only { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  :root { color-scheme:light; --ink:#153642; --ink-2:#4f626a; --paper:#eef2f4; --line:#d8e1e5; --teal:#155f62; --teal-deep:#153642; --gold:#cc8d28; --gold-soft:#ffedcd; }
+  body { font-size:15px; line-height:1.8; }
+  h1, h2, h3 { text-wrap:balance; }
+  button, .control, a { touch-action:manipulation; }
+  .masthead { padding:24px max(16px, env(safe-area-inset-right)) 64px max(16px, env(safe-area-inset-left)); background:#153642; border-bottom:3px solid #42777a; }
+  .mast-grid { display:grid; grid-template-columns:1fr auto; gap:20px; }
+  .brand { display:flex; align-items:center; gap:10px; line-height:1.4; font-weight:700; }
+  .brand small { color:#c4d7dc; font-weight:400; }
+  .brand-mark { width:42px; height:42px; border:1px solid #698990; display:grid; place-items:center; border-radius:10px; color:#ffedcd; }
+  .brand-mark svg { width:28px; height:28px; }
+  #wizard, #reportView { scroll-margin-top:12px; }
+  .credit { color:var(--gold-soft); align-self:center; font-size:14px; }
+  .mast-title { grid-column:1 / -1; }
+  .masthead h1 { font-size:clamp(26px, 5vw, 42px); margin:0; line-height:1.35; }
+  .masthead p { color:#c4d7dc; font-size:14px; margin-top:6px; }
+  main { margin:-39px auto 32px; }
+  .wizard { display:grid; grid-template-columns:minmax(190px, .78fr) minmax(0, 2.25fr); gap:16px; align-items:start; }
+  .rail, .wizard-main, .report-head { background:#fff; border:1px solid var(--line); border-radius:16px; padding:clamp(16px, 3vw, 30px); }
+  .wizard-main { min-height:355px; border-block-start:4px solid var(--teal); }
+  .rail-title { margin:0 0 12px; font-weight:bold; }
+  #progress { list-style:none; padding:0; margin:0; display:grid; counter-reset:stage; }
+  #progress li { counter-increment:stage; position:relative; display:flex; align-items:center; gap:12px; min-height:42px; color:var(--ink-2); font-size:13px; }
+  #progress li::before { content:counter(stage); content:counter(stage, persian); display:grid; place-items:center; flex:none; width:27px; height:27px; border:1px solid var(--line); border-radius:50%; background:#fff; z-index:1; }
+  #progress li:not(:last-child)::after { content:''; position:absolute; inset-inline-start:13px; top:50%; height:100%; border-inline-start:1px solid var(--line); }
+  #progress li[aria-current] { font-weight:bold; color:var(--teal); }
+  #progress li[aria-current]::before { background:var(--teal); border-color:var(--teal); color:#fff; }
+  #progress li.complete::before { content:'✓'; background:#e3f0ec; border-color:#bfdcd4; color:var(--teal); }
+  .privacy { margin:16px 0 0; font-size:12px; color:var(--ink-2); border-block-start:1px solid var(--line); padding-top:10px; }
+  .rail-context { margin:14px 0 0; border-block-start:1px solid var(--line); padding-top:10px; font-size:13px; }
+  .rail-context div { display:flex; flex-wrap:wrap; gap:0 8px; }
+  .rail-context dt { color:var(--ink-2); }
+  .rail-context dd { margin:0; font-weight:bold; overflow-wrap:anywhere; }
+  .step-counter { margin:0 0 6px; color:var(--teal); font-size:13px; font-weight:bold; }
+  .wizard-panel h2, .report-head h2 { font-size:clamp(22px, 3.5vw, 32px); margin:0 0 10px; line-height:1.5; }
+  .lead { color:var(--ink-2); margin:0 0 20px; max-width:62ch; }
+  .actions { display:flex; flex-wrap:wrap; align-items:end; gap:10px; margin-block-start:16px; }
+  button, .control, input.mny { min-height:44px; }
+  button { border-radius:8px; }
+  button.secondary { background:#edf3f4; color:var(--ink); }
+  button.secondary:hover { background:#dfecee; }
+  button:disabled { cursor:default; opacity:.55; }
+  .field, .up label { display:block; font-weight:bold; margin-bottom:4px; }
+  .control, input.mny { display:block; border:1px solid #859ca4; border-radius:8px; background-color:#fff; color:var(--ink); font:inherit; font-size:16px; padding:7px 12px; max-width:100%; }
+  select.control { width:100%; }
+  .id-input { width:min(100%, 270px); }
+  .up { text-align:start; border-color:#859ca4; background:#f5f9f9; }
+  .up input[type=file] { font:inherit; font-size:14px; }
+  .up input::file-selector-button { background:#e3eeee; color:var(--ink); border:1px solid #a3bec1; border-radius:8px; min-height:40px; padding:6px 12px; margin-inline-end:10px; font:inherit; cursor:pointer; }
+  .file-select { display:flex; align-items:center; gap:12px; min-width:0; margin-top:10px; }
+  .file-select .file-action { display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center; min-height:44px; margin:0; padding:7px 14px; border:1px solid #a3bec1; border-radius:8px; background:#e3eeee; color:var(--ink); cursor:pointer; font-weight:700; }
+  .file-select .file-action:hover { background:#d7e7e8; }
+  .file-select:focus-within { outline:2px solid #ad6b0b; outline-offset:3px; border-radius:8px; }
+  .file-name { min-width:0; color:var(--ink-2); overflow-wrap:anywhere; text-align:start; }
+  .file-name[data-empty="false"] { color:var(--ink); font-weight:600; }
+  .file-input { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0,0,0,0); clip-path:inset(50%); white-space:nowrap; border:0; }
+  .feedback:not(:empty) { margin-top:10px; border-inline-start:3px solid var(--teal); background:#eef6f3; padding:9px 12px; border-radius:6px; overflow-wrap:anywhere; }
+  .feedback.error:not(:empty) { border-color:var(--bad); background:#fbeceb; color:var(--bad); }
+  .control[aria-invalid=true], input.mny[aria-invalid=true] { border-color:var(--bad); }
+  .confirmation, .branch-overview, .correction { background:#f1f6f6; border:1px solid var(--line); border-radius:10px; margin-top:16px; padding:12px 14px; overflow-wrap:anywhere; }
+  .confirmation p, .branch-overview p, .correction p { margin:0; }
+  .branch-overview ul { margin:6px 0 0; padding-inline-start:22px; }
+  .scope-fields, .payment-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:14px; }
+  .payment-fund { margin:10px 0 0; padding:8px 12px 14px; border:1px solid var(--line); border-radius:10px; min-inline-size:0; }
+  .payment-fund legend { font-weight:bold; max-width:100%; overflow-wrap:anywhere; padding-inline:4px; }
+  .payment-fields { margin-top:2px; }
+  .payment-fields input { width:100%; box-shadow:none; }
+  .correction .actions > div { flex:1 1 170px; min-width:0; }
+  .report-head { border-block-start:4px solid var(--teal); }
+  .report-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 18px; }
+  .report-heading .actions { margin-top:0; }
+  .scope span { background:#e8f1f3; border-color:var(--line); color:var(--ink); overflow-wrap:anywhere; }
+  .scope b, .reportline b { color:inherit; }
+  .reportline { background:none; padding:0; margin:10px 0 0; border:0; color:var(--ink-2); overflow-wrap:anywhere; }
+  .secnav { margin-block:12px; border:1px solid var(--line); border-radius:10px; background:#f5f8f9; }
+  .secnav a { display:block; min-height:38px; }
+  .secnav a:focus-visible { outline-offset:-2px; }
+  section.card, #sumSec { scroll-margin-top:72px; }
+  .msg.pending { background:#fff2d8; color:#735015; }
+  .verdict { border-inline-start:5px solid var(--teal); }
+  .verdict.ok { border-inline-start-color:var(--ok); }
+  .verdict.bad { border-inline-start-color:var(--bad); }
+  .kpi { min-width:0; }
+  .kpi b { font-size:clamp(15px, 2.2vw, 21px); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+  .charts { grid-template-columns:minmax(0, 1fr) minmax(0, 1.5fr); }
+  .chartbox.wide { grid-column:1 / -1; }
+  .chartbox { background:#f8fafb; }
+  .fund-legend, .expert-legend { margin-block:12px; }
+  .expert-row { grid-template-columns:minmax(104px, 1.2fr) minmax(55px, 2fr) minmax(30px, max-content); }
+  .expert-bar .other, .expert-legend i.other { background:#748a94; }
+  .disc > summary { min-height:44px; }
+  .wrap { max-width:100%; }
+  .foot a { color:var(--teal); }
+  @media (max-width:640px) {
+    .masthead { padding-bottom:58px; }
+    .mast-grid { gap:12px; }
+    .wizard, .charts { grid-template-columns:minmax(0, 1fr); }
+    .wizard { gap:10px; }
+    .wizard-main { min-height:0; }
+    .rail { padding:10px 12px; }
+    .rail-title { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+    #progress { grid-template-columns:repeat(6,minmax(0,1fr)); }
+    #progress li { flex-direction:column; min-height:0; gap:4px; text-align:center; line-height:1.2; font-size:10px; }
+    #progress li:not(:last-child)::after { inset-inline-start:50%; width:100%; height:0; top:13px; border:0; border-block-start:1px solid var(--line); }
+    .privacy, .rail-context { margin-top:8px; padding-top:6px; }
+    .kgrid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .report-heading .actions { width:100%; }
+    .file-select { align-items:stretch; flex-direction:column; }
+    .file-select .file-action { width:100%; }
+  }
+  @media (max-width:370px) { .scope-fields, .payment-fields { grid-template-columns:minmax(0, 1fr); } }
+  :focus-visible { outline:2px solid #ad6b0b; outline-offset:3px; }
+  @media print { .secnav, .wizard, .report-heading .actions, .foot, .skip { display:none !important; } body { background:#fff; } main { margin:0 auto; } .masthead { padding:14px; color:#000; background:#fff; } .masthead h1, .masthead p, .brand small { color:#000; } .card, .kpi, .verdict { box-shadow:none; } .kpi, .verdict, .chartbox, tr { break-inside:avoid; } .wrap { overflow:visible; } th, td, td.num, th.num { white-space:normal; } }
+  @media (prefers-reduced-motion: reduce) { * { transition:none !important; scroll-behavior:auto !important; } }
 </style>
 </head>
 <body>
-<div class="masthead">
-  <div class="inner">
-    <h1>تطبیق برنچ و CRM</h1>
-    <p>گزارش روزانه نظارت صندوق‌ها — طراحی شده توسط <a href="https://128y.ir" target="_blank" rel="noopener" style="color:#f3e7d3;text-decoration:underline">128Y</a></p>
-    <div class="scope" id="scope"></div>
-    <div class="reportline" id="reportLine" style="display:none"></div>
+<a class="skip" href="#mainContent">رفتن به محتوای اصلی</a>
+<header class="masthead">
+  <div class="inner mast-grid">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M6 23V9h9m2 0h9v14H6Zm5-8h10m-10 4h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>دفتر کنترل عملیات<br><small>نظارت روزانه صندوق‌ها</small></span></div>
+    <a class="credit" href="https://128y.ir" target="_blank" rel="noopener" translate="no">128Y</a>
+    <div class="mast-title"><h1>تطبیق برنچ و <bdi translate="no">CRM</bdi></h1><p>از انتخاب شعبه و تاریخ تا کنترل گردش صندوق‌ها و مغایرت‌ها</p></div>
   </div>
-</div>
+</header>
 
-<nav class="secnav hidden" id="secnav" aria-label="بخش‌های گزارش"><div class="in"><a href="#sumSec">خلاصه</a><a href="#sCharts">نمودارها</a><a href="#sFunds">صندوق‌ها</a><a href="#sExpCmp">کارشناسان</a><a href="#sDisc">مغایرت‌ها</a><a href="#final">تطبیق اعداد</a></div></nav>
-<main>
-  <div class="card">
-    <h2>بارگزاری فایل‌ها<span class="step">مرحله ۱</span></h2>
-    <div class="upload">
-      <div class="up" id="upReq">
-        <strong>بارگزاری فایل برنچ</strong>
-        <input type="file" id="reqFile" accept=".csv,.xlsx,text/csv">
-        <small>گزارش درخواست‌ها (CSV یا اکسل)</small>
+<main id="mainContent" tabindex="-1">
+  <noscript><p class="msg err">برای بررسی فایل‌ها و تهیه گزارش، جاوااسکریپت مرورگر را فعال کنید.</p></noscript>
+  <div class="wizard" id="wizard">
+    <aside class="rail" aria-label="مسیر تهیه گزارش">
+      <p class="rail-title">مسیر تهیه گزارش</p>
+      <ol id="progress"><li>گزارش‌گیرنده</li><li>فایل برنچ</li><li>شعبه و تاریخ</li><li>پوز و فیش بانکی</li><li>فایل CRM</li><li>گزارش نهایی</li></ol>
+      <dl class="rail-context hidden" id="railContext"></dl>
+      <p class="privacy">فایل‌ها و کد ملی فقط در همین مرورگر پردازش می‌شوند. تأیید نام، ورود امن به سامانه نیست.</p>
+    </aside>
+    <div class="wizard-main">
+      <div id="stepCounter" class="step-counter">مرحله ۱ از ۶</div>
+      <section class="wizard-panel" data-step="1">
+        <h2 tabindex="-1">گزارش را چه کسی دریافت می‌کند؟</h2>
+        <form id="recipientForm" novalidate>
+          <p class="lead" id="recipientHint">کد ملی ۱۰ رقمی گزارش‌گیرنده را وارد کنید تا نام او در فهرست کارشناسان پیدا شود.</p>
+          <label class="field" for="recipientId">کد ملی</label>
+          <input class="control num id-input" id="recipientId" name="recipientId" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" aria-describedby="recipientHint recipientMsg">
+          <div id="recipientMsg" class="feedback" aria-live="polite"></div>
+          <div class="actions" id="recipientSearch"><button type="submit">جست‌وجوی نام</button></div>
+        </form>
+        <div id="recipientConfirm" class="confirmation hidden">
+          <p id="recipientName"></p>
+          <div class="actions"><button id="confirmRecipient" type="button" aria-describedby="recipientName">بله، تأیید می‌کنم</button><button id="editRecipient" class="secondary" type="button">اصلاح کد ملی</button></div>
+        </div>
+      </section>
+      <section class="wizard-panel hidden" data-step="2">
+        <h2 tabindex="-1">فایل برنچ را بارگذاری کنید</h2>
+        <p class="lead">خروجی گزارش درخواست‌ها را انتخاب کنید. شعبه و تاریخ از ردیف‌های خود فایل خوانده می‌شوند.</p>
+        <div class="up" id="upReq"><label for="reqFile">گزارش درخواست‌های برنچ</label><small id="reqHint">CSV یا XLSX</small><div class="file-select"><label class="file-action" for="reqFile">انتخاب فایل</label><span class="file-name" id="reqFileName" data-empty="true" dir="auto" aria-live="polite">فایلی انتخاب نشده</span><input class="file-input" type="file" id="reqFile" name="reqFile" accept=".csv,.xlsx,text/csv" aria-describedby="reqHint reqMsg"></div></div>
+        <div id="reqMsg" class="feedback" aria-live="polite"></div>
+        <div class="actions"><button type="button" class="secondary" data-back="1">بازگشت</button></div>
+      </section>
+      <section class="wizard-panel hidden" data-step="3">
+        <h2 tabindex="-1">شعبه و تاریخ گزارش را انتخاب کنید</h2>
+        <p class="lead">می‌خواهید گزارش کدام شعبه را برای چه تاریخی بگیرید؟ تنها تاریخ‌های موجود برای شعبه انتخابی قابل انتخاب‌اند.</p>
+        <div id="branchOverview" class="branch-overview"></div>
+        <form id="scopeForm" novalidate>
+          <div class="scope-fields">
+            <div><label class="field" for="branchChoice">شعبه</label><select class="control" id="branchChoice" name="branch" aria-describedby="scopeMsg"></select></div>
+            <div><label class="field" for="dayChoice">تاریخ گزارش</label><select class="control" id="dayChoice" name="day" aria-describedby="scopeMsg"></select></div>
+          </div>
+          <div id="scopeMsg" class="feedback" aria-live="polite"></div>
+          <div class="actions"><button type="submit">تأیید شعبه و تاریخ</button><button type="button" class="secondary" data-back="2">تعویض فایل برنچ</button></div>
+        </form>
+      </section>
+      <section class="wizard-panel hidden" data-step="4">
+        <h2 tabindex="-1">مبالغ پوز و فیش بانکی را وارد کنید</h2>
+        <form id="paymentForm" novalidate>
+          <p class="lead" id="paymentHint">مبالغ صدور را به ریال وارد کنید. مبلغ فیش بانکی با مجموع فیش بانکی و فیش مجازی در برنچ مقایسه می‌شود. خانهٔ خالی یعنی «وارد نشده».</p>
+          <div id="paymentFields"></div>
+          <div class="correction">
+            <p id="paymentNotice"></p>
+            <div id="addFundControls" class="actions hidden"><div><label class="field" for="fundChoice">صندوق برای اصلاح</label><select class="control" id="fundChoice" name="fund"></select></div><button class="secondary" type="button" id="addFund">افزودن صندوق</button></div>
+            <div id="paymentExtra"></div>
+          </div>
+          <div id="paymentMsg" class="feedback" aria-live="polite"></div>
+          <div class="actions"><button type="submit">ادامه به فایل CRM</button><button type="button" class="secondary" data-back="3">بازگشت</button></div>
+        </form>
+      </section>
+      <section class="wizard-panel hidden" data-step="5">
+        <h2 tabindex="-1">فایل CRM را بارگذاری کنید</h2>
+        <p class="lead">خروجی «گزارش نظارت تیکت» را انتخاب کنید. گزارش فقط وقتی ساخته می‌شود که شعبه و تاریخ انتخابی در یک ردیف CRM با هم دیده شوند.</p>
+        <div class="up" id="upTkt"><label for="tktFile">گزارش نظارت تیکت CRM</label><small id="tktHint">XLSX یا CSV</small><div class="file-select"><label class="file-action" for="tktFile">انتخاب فایل</label><span class="file-name" id="tktFileName" data-empty="true" dir="auto" aria-live="polite">فایلی انتخاب نشده</span><input class="file-input" type="file" id="tktFile" name="tktFile" accept=".xlsx,.csv,text/csv" aria-describedby="tktHint tktMsg"></div></div>
+        <div id="tktMsg" class="feedback" aria-live="polite"></div>
+        <div class="actions"><button type="button" class="secondary" data-back="4">بازگشت</button></div>
+      </section>
+    </div>
+  </div>
+
+  <div id="reportView" class="hidden">
+    <header class="report-head">
+      <div class="report-heading"><div><p class="step-counter">مرحله ۶ از ۶ · گزارش نهایی</p><h2 id="reportTitle" tabindex="-1">گزارش تطبیق روزانه</h2></div><div class="actions"><button type="button" class="secondary" data-back="5">بازگشت به فایل CRM</button><button type="button" id="dlBtn">دانلود گزارش (اکسل)</button></div></div>
+      <div class="scope" id="scope"></div>
+      <p class="reportline" id="reportLine"></p>
+      <div id="exportMsg" class="feedback" aria-live="polite"></div>
+    </header>
+    <nav class="secnav" id="secnav" aria-label="بخش‌های گزارش"><div class="in"><a href="#sumSec">خلاصه</a><a href="#sCharts">نمودارها</a><a href="#sFunds">صندوق‌ها</a><a href="#sExpCmp">کارشناسان</a><a href="#sDisc">مغایرت‌ها</a><a href="#final">تطبیق اعداد</a></div></nav>
+    <section id="sumSec" aria-labelledby="summaryTitle"><h2 id="summaryTitle" class="sr-only">خلاصه گزارش</h2><div id="verdict"></div><div id="kpis"></div></section>
+    <section class="card charts-card" id="sCharts">
+      <h2>نمای کلی عملیات</h2>
+      <div class="charts">
+        <div class="chartbox wide"><h3>مبلغ صدور و ابطال هر صندوق (میلیارد ریال)</h3><div id="chartFunds"></div></div>
+        <div class="chartbox"><h3>وضعیت تیکت‌های CRM</h3><div id="chartStatus"></div></div>
+        <div class="chartbox"><h3>تیکت هر کارشناس CRM</h3><div id="chartExperts"></div></div>
       </div>
-      <div class="up" id="upTkt">
-        <strong>بارگزاری فایل CRM</strong>
-        <input type="file" id="tktFile" accept=".xlsx,.csv">
-        <small>گزارش نظارت تیکت (XLSX یا CSV)</small>
-      </div>
-    </div>
-  </div>
-  <div id="loadMsg"></div>
-  <div id="step2" class="card hidden"></div>
-  <div id="step3" class="card hidden"></div>
-
-  <div id="final" class="hidden">
-    <div class="card">
-      <h2>تطبیق اعداد وارد‌شده با فایل برنچ<span class="step">گزارش نهایی</span></h2>
-      <div id="manualReport"></div>
-    </div>
-  </div>
-
-  <div id="auto" class="hidden">
-    <div id="sumSec"><div id="verdict"></div><div id="kpis"></div></div>
-    <div class="card">
-      <h2>کارشناسان فعال امروز</h2>
-      <div id="expertsChips" class="chips"></div>
-      <div class="muted" id="expertsNote"></div>
-    </div>
-    <div class="charts" id="sCharts">
-      <div class="chartbox wide"><h3>مبلغ صدور و ابطال هر صندوق (میلیارد ریال)</h3><div id="chartFunds"></div></div>
-      <div class="chartbox"><h3>وضعیت تیکت‌های CRM</h3><div id="chartStatus"></div></div>
-      <div class="chartbox"><h3>تیکت هر کارشناس CRM</h3><div id="chartExperts"></div></div>
-    </div>
+    </section>
     <div id="report"></div>
-    <div class="card">
-      <button id="dlBtn">دانلود گزارش مغایرت (اکسل)</button>
-    </div>
+    <section class="card" id="final"><h2>تطبیق مبالغ اعلام‌شده</h2><div id="manualReport"></div></section>
   </div>
-  <div class="foot">طراحی شده توسط <a href="https://128y.ir" target="_blank" rel="noopener" style="color:var(--teal);text-decoration:underline;font-weight:bold">128Y</a> — گزارش تطبیق برنچ و CRM</div>
+  <div class="foot">دفتر کنترل عملیات · طراحی <a href="https://128y.ir" target="_blank" rel="noopener" translate="no">128Y</a></div>
 </main>
 
 <script>
 "use strict";
-const state = { reqs: [], tkts: [], fundPerf: [], totals: null, expertBranch: [], expertCrm: [], disc: null, day: "", days: [], sites: [], branches: [], manual: [] };
+const state = { step: 1, recipient: "", candidate: "", branchRows: [], scopes: new Map(), selected: null, reqs: [], tkts: [], manual: [], addedFunds: new Set(), paymentConfirmed: false, fileNames: {} };
 
 /* ---------- helpers ---------- */
-const digits = s => String(s ?? "").replace(/[^0-9]/g, "");
+const asciiDigits = s => String(s ?? "").replace(/[۰-۹]/g, c => String(c.charCodeAt(0) - 1776)).replace(/[٠-٩]/g, c => String(c.charCodeAt(0) - 1632));
+const digits = s => asciiDigits(s).replace(/[^0-9]/g, "");
 const softKey = s => String(s ?? "").replace(/[\u200c\u200d\u200e\u200f\u0640\s]/g, "").replace(/[يى]/g, "ی").replace(/[كة]/g, c => c === "ك" ? "ک" : "ه").replace(/[.,،؛:;\-_"'«»()]/g, "").toLowerCase();
 const normName = s => softKey(String(s ?? "").replace(/صندوق/g, ""));
 const nidKey = s => digits(s).replace(/^0+/, "");
@@ -236,17 +395,23 @@ const fundOK = (a, b) => { const A = normName(a), B = normName(b); return !!A &&
 const fa = n => Number(n || 0).toLocaleString("fa-IR");
 const fa1 = n => (Math.round(Number(n || 0) * 10) / 10).toLocaleString("en-US");
 const money = n => Number(n || 0).toLocaleString("en-US") + " ریال";
-const jDay = s => { const m = String(s ?? "").match(/\d{4}\/\d{2}\/\d{2}/); return m ? m[0] : ""; };
+const jDay = s => {
+  const m = asciiDigits(s).match(/^\s*(1[2345]\d{2})[/-](\d{1,2})[/-](\d{1,2})(?=$|[\sT])/);
+  if (!m) return "";
+  const month = Number(m[2]), day = Number(m[3]);
+  if (month < 1 || month > 12 || day < 1 || day > (month <= 6 ? 31 : 30)) return "";
+  return m[1] + "/" + m[2].padStart(2, "0") + "/" + m[3].padStart(2, "0");
+};
+const dayLabel = d => jWeekday(d) + " " + d.replace(/\d/g, n => "۰۱۲۳۴۵۶۷۸۹"[n]);
 const jTime = s => { const m = String(s ?? "").match(/(\d{2}:\d{2}:\d{2})/); return m ? m[1] : ""; };
 const secs = t => (t || "").split(":").reduce((a, b) => a * 60 + (Number(b) || 0), 0);
 const escHtml = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const escXml = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 
 function colOf(headers, name, exact) {
-  return headers.findIndex(h => {
-    const t = String(h ?? "").replace(/\u200c/g, " ").replace(/\s+/g, " ").trim();
-    return exact ? t === name : t.includes(name);
-  });
+  const normalize = value => String(value ?? "").replace(/[يى]/g, "ی").replace(/ك/g, "ک").replace(/\u200c/g, " ").replace(/\s+/g, " ").trim();
+  const key = normalize(name);
+  return headers.findIndex(h => exact ? normalize(h) === key : normalize(h).includes(key));
 }
 function need(headers, name, exact, ctx) {
   const i = colOf(headers, name, exact);
@@ -257,6 +422,10 @@ function opt(headers, name, exact) {
   return colOf(headers, name, exact);
 }
 const val = (row, i) => row[i] ?? "";
+const sheetAmount = n => {
+  const amount = Number(asciiDigits(n).replace(/[,٬]/g, "").replace(/٫/g, "."));
+  return Number.isFinite(amount) ? amount : 0;
+};
 
 /* ---------- دفترچه نام کارشناسان برنچ (کد ملی → نام) ---------- */
 const EXPERT_NAMES = {
@@ -340,21 +509,17 @@ function jalaliToGregorian(jy, jm, jd) {
   gm++;
   return [gy, gm, gd];
 }
+const isPosPayment = pay => {
+  const method = softKey(pay);
+  return method === "pos" || method.includes("پوز") || method.includes("کارت");
+};
+const isBankPayment = pay => ["بانکی", "اینترنتی", "مجازی"].some(kind => softKey(pay).includes(kind));
 const WEEKDAYS = ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"];
 function jWeekday(jd) {
   const m = String(jd || "").match(/(\d{4})\/(\d{2})\/(\d{2})/);
   if (!m) return "";
   const [gy, gm, gd] = jalaliToGregorian(Number(m[1]), Number(m[2]), Number(m[3]));
   return WEEKDAYS[new Date(gy, gm - 1, gd).getDay()];
-}
-function reportSentence() {
-  const days = state.days.map(d => jWeekday(d) + " " + d).filter(Boolean);
-  const site = state.sites.length ? "سایت " + state.sites.join("، ") : "";
-  const br = state.branches.length ? "شعبه " + state.branches.join("، ") : "";
-  let s = "این گزارش مربوط به " + (br || site || "داده‌های امروز") + " است";
-  if (br && site && site !== br) s += " (سایت: " + site + ")";
-  s += "؛ تاریخ روز: <b>" + (days.join("، ") || "نامشخص") + "</b>";
-  return s;
 }
 
 /* ---------- CSV parser (بدون کتابخانه) ---------- */
@@ -373,6 +538,7 @@ function parseCSVText(text) {
     else if (ch === "\r") { /* نادیده */ }
     else cur += ch;
   }
+  if (inQ) throw new Error("یکی از خانه‌های CSV به‌درستی بسته نشده است.");
   if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
   return rows;
 }
@@ -393,7 +559,7 @@ function zipEntries(u8) {
   if (eocd < 0) throw new Error("ساختار ZIP فایل اکسل خوانده نشد");
   const count = dv.getUint16(eocd + 10, true);
   let off = dv.getUint32(eocd + 16, true);
-  const entries = {};
+  const entries = Object.create(null);
   for (let n = 0; n < count; n++) {
     if (off + 46 > u8.length || dv.getUint32(off, true) !== 0x02014b50) break;
     const method = dv.getUint16(off + 10, true);
@@ -501,20 +667,25 @@ async function parseXLSXBuffer(ab) {
 }
 
 /* ---------- پارس داده‌ها (مستقل از ترتیب ستون‌ها و ردیف‌ها) ---------- */
+function findHeader(rows, marker) {
+  return rows.findIndex(row => colOf(row, marker, true) >= 0);
+}
 function findRows(sheets, marker) {
-  for (const sh of sheets) {
-    const rows = Array.isArray(sh) ? sh : (sh && sh.rows) || null;
-    if (rows && rows[0] && rows[0].some(h => String(h).includes(marker))) return rows;
+  for (const sheet of sheets) {
+    const rows = sheet.rows || sheet;
+    const i = findHeader(rows, marker);
+    if (i >= 0) return rows.slice(i);
   }
-  throw new Error("برگه مورد نظر در فایل پیدا نشد (به‌دنبال «" + marker + "»)");
+  throw new Error("ستون «" + marker + "» در هیچ برگه‌ای پیدا نشد.");
+}
+function findColumn(headers, names) {
+  return names.map(name => opt(headers, name, true)).find(i => i >= 0) ?? -1;
 }
 
 function parseRequestsRows(rows) {
-  let H = null;
-  for (let i = 0; i < rows.length; i++) {
-    if (rows[i] && rows[i].some(h => String(h).includes("شماره درخواست"))) { H = rows[i]; break; }
-  }
-  if (!H) throw new Error("سرستون «شماره درخواست» در فایل برنچ پیدا نشد");
+  const start = findHeader(rows, "شماره درخواست") + 1;
+  if (!start) throw new Error("سرستون «شماره درخواست» در فایل برنچ پیدا نشد");
+  const H = rows[start - 1];
   const c = {
     no: need(H, "شماره درخواست", true, "CSV"),
     type: need(H, "نوع درخواست", true, "CSV"),
@@ -524,10 +695,9 @@ function parseRequestsRows(rows) {
     nid: need(H, "کد ملی", true, "CSV"),
     pay: opt(H, "نوع پرداخت", true),
     reg: opt(H, "کد ملی ثبت کننده", true),
-    branch: opt(H, "نام شعبه", true),
-    created: need(H, "تاریخ ایجاد", true, "CSV")
+    branch: findColumn(H, ["نام شعبه", "شعبه", "سایت"]),
+    created: need(H, "تاریخ ایجاد", true, "فایل برنچ")
   };
-  const start = rows.findIndex(r => r === H) + 1;
   const out = [];
   for (let i = start; i < rows.length; i++) {
     const r = rows[i];
@@ -537,7 +707,7 @@ function parseRequestsRows(rows) {
     const dir = t.includes("ابطال") ? "ابطال" : t.includes("صدور") ? "صدور" : "";
     out.push({
       no: String(val(r, c.no)), dir, fund: String(val(r, c.fund)).trim(),
-      amount: Number(String(val(r, c.amount)).replace(/,/g, "")) || 0,
+      amount: sheetAmount(val(r, c.amount)),
       pay: c.pay >= 0 ? String(val(r, c.pay)).trim() : "",
       name: String(val(r, c.name)).trim(), nid: digits(val(r, c.nid)), reg: c.reg >= 0 ? digits(val(r, c.reg)) : "",
       branch: c.branch >= 0 ? String(val(r, c.branch)).trim() : "",
@@ -559,7 +729,7 @@ function parseTicketsWb(wb) {
     lvl2: need(H, "سطح دو", true, "XLSX"),
     lvl3: need(H, "سطح سه", true, "XLSX"),
     status: need(H, "وضعیت", true, "XLSX"),
-    site: opt(H, "سایت", true),
+    site: findColumn(H, ["سایت", "نام شعبه", "شعبه"]),
     created: need(H, "تاریخ ایجاد", true, "XLSX"),
     amount: colOf(H, "مبلغ", true)
   };
@@ -576,7 +746,7 @@ function parseTicketsWb(wb) {
       owner: String(val(r, c.owner)).trim(), fund: String(val(r, c.fund)).trim(), dir, isReg,
       status: String(val(r, c.status)).trim(), site: c.site >= 0 ? String(val(r, c.site)).trim() : "",
       created: String(val(r, c.created)), day: jDay(val(r, c.created)), time: jTime(val(r, c.created)),
-      amount: c.amount >= 0 ? Number(val(r, c.amount)) || 0 : 0
+      amount: c.amount >= 0 ? sheetAmount(val(r, c.amount)) : 0
     });
   }
   return out;
@@ -587,7 +757,7 @@ function reconcile(reqs, tkts) {
   const reg = tkts.filter(t => t.isReg && t.dir);
   const gkey = x => nidKey(x.nid) + "|" + x.dir;
   const keys = [...new Set(reqs.concat(reg).map(gkey))].filter(k => !k.startsWith("|")).sort();
-  const groups = {};
+  const groups = Object.create(null);
   for (const key of keys) {
     groups[key] = {
       reqs: reqs.filter(r => gkey(r) === key).sort((a, b) => a.no.localeCompare(b.no) || a.created.localeCompare(b.created)),
@@ -625,21 +795,21 @@ function reconcile(reqs, tkts) {
   tktDup.sort((a, b) => a.id.localeCompare(b.id));
   amtDiff.sort((a, b) => a.req.no.localeCompare(b.req.no));
 
-  const fundTkt = {};
+  const fundTkt = Object.create(null);
   for (const t of reg) {
     const f = normName(t.fund) || "—";
     fundTkt[f] = fundTkt[f] || { buy: 0, sell: 0 };
     fundTkt[f][t.dir === "صدور" ? "buy" : "sell"]++;
   }
 
-  const funds = {};
+  const funds = Object.create(null);
   for (const r of reqs) {
     if (!r.dir) continue;
     const f = normName(r.fund) || "—";
     funds[f] = funds[f] || { display: r.fund, buyN: 0, buyA: 0, sellN: 0, sellA: 0, pos: 0 };
     if (r.dir === "صدور") { funds[f].buyN++; funds[f].buyA += r.amount; }
     else { funds[f].sellN++; funds[f].sellA += r.amount; }
-    if (r.pay.includes("کارت")) funds[f].pos += r.amount;
+    if (r.dir === "صدور" && isPosPayment(r.pay)) funds[f].pos += r.amount;
   }
   const fundPerf = Object.keys(funds).sort((a, b) => funds[a].display.localeCompare(funds[b].display, "fa")).map(f => {
     const v = funds[f];
@@ -650,7 +820,7 @@ function reconcile(reqs, tkts) {
   totals.tBuy = reg.filter(t => t.dir === "صدور").length;
   totals.tSell = reg.filter(t => t.dir === "ابطال").length;
 
-  const regs = {};
+  const regs = Object.create(null);
   for (const r of reqs) {
     if (!r.dir) continue;
     const o = regs[r.reg || "نامشخص"] = regs[r.reg || "نامشخص"] || { key: r.reg || "نامشخص", n: 0, buyN: 0, buyA: 0, sellN: 0, sellA: 0 };
@@ -662,7 +832,7 @@ function reconcile(reqs, tkts) {
     name: expertName(o.key) || o.key, nk: normPerson(expertName(o.key) || o.key), net: o.buyA - o.sellA
   })).sort((a, b) => a.name.localeCompare(b.name, "fa"));
 
-  const owners = {};
+  const owners = Object.create(null);
   for (const t of tkts) {
     const k = normPerson(t.owner) || "نامشخص";
     const o = owners[k] = owners[k] || { name: t.owner || "نامشخص", total: 0, active: 0, done: 0, regBuy: 0, regBuyA: 0, regSell: 0, regSellA: 0 };
@@ -671,12 +841,12 @@ function reconcile(reqs, tkts) {
     if (t.isReg && t.dir === "صدور") { o.regBuy++; o.regBuyA += t.amount; }
     if (t.isReg && t.dir === "ابطال") { o.regSell++; o.regSellA += t.amount; }
   }
-  const badByOwner = {};
+  const badByOwner = Object.create(null);
   for (const t of tktAlone.concat(tktDup)) { const k = normPerson(t.owner) || "نامشخص"; badByOwner[k] = (badByOwner[k] || 0) + 1; }
   const expertCrm = Object.keys(owners).map(k => Object.assign(owners[k], { bad: badByOwner[k] || 0, nk: normPerson(k) })).sort((a, b) => b.total - a.total);
 
   /* مقایسه عملکرد کارشناس: برنچ در برابر CRM (با نام) */
-  const cmp = {};
+  const cmp = Object.create(null);
   const slot = k => Object.keys(cmp).find(x => sameName(x, k)) || k;
   for (const o of expertBranch) {
     const k = slot(o.nk);
@@ -693,45 +863,40 @@ function reconcile(reqs, tkts) {
   return { pairs, reqAlone, tktAlone, tktDup, amtDiff, fundPerf, totals, expertBranch, expertCrm, expertCompare };
 }
 
-/* ---------- بررسی دستی اعداد (مراحل ۲ و ۳) ---------- */
-function csvExpectedPos(fund) {
-  let sum = 0;
-  for (const r of state.reqs) if (fundOK(r.fund, fund) && r.pay.includes("کارت")) sum += r.amount;
-  return sum;
-}
-/* مبنای فیش بانکی هر صندوق: در فایل برنچ، فیش بانکی و فیش مجازی (اینترنتی) با هم جمع بسته می‌شوند */
-function csvExpectedBankVirtual(fund) {
-  let sum = 0;
-  for (const r of state.reqs) {
-    if (!fundOK(r.fund, fund)) continue;
-    if (r.pay.includes("بانکی") || r.pay.includes("اینترنتی") || r.pay.includes("مجازی")) sum += r.amount;
+/* ---------- تطبیق دستی مبالغ صدور ---------- */
+function paymentFunds(reqs) {
+  const funds = new Map();
+  for (const r of reqs) {
+    const key = normName(r.fund) || softKey(r.fund);
+    if (!key) continue;
+    if (!funds.has(key)) funds.set(key, { key, name: r.fund, pos: 0, bank: 0 });
+    if (r.dir !== "صدور") continue;
+    const f = funds.get(key);
+    if (isPosPayment(r.pay)) f.pos += r.amount;
+    else if (isBankPayment(r.pay)) f.bank += r.amount;
   }
-  return sum;
+  return [...funds.values()].sort((a, b) => a.name.localeCompare(b.name, "fa"));
 }
 function buildManualReport() {
-  const rows = [];
-  for (const p of state.posInputs) {
-    const expected = csvExpectedPos(p.fund);
-    rows.push({ label: "پوز صندوق " + p.fund, entered: p.entered, expected, ok: p.entered === null ? null : p.entered === expected });
+  const rows = state.manual;
+  if (!rows.length) {
+    $("manualReport").textContent = "صندوقی برای تطبیق مبالغ یافت نشد.";
+    return;
   }
-  for (const b of state.bankInputs) {
-    const expected = csvExpectedBankVirtual(b.fund);
-    rows.push({ label: "فیش بانکی صندوق " + b.fund + " (مبنای برنچ: فیش بانکی + مجازی)", entered: b.entered, expected, ok: b.entered === null ? null : b.entered === expected });
-  }
-  state.manual = rows;
-  let h = '<div class="msg ok">' + reportSentence() + "</div>" + table(
+  const h = table(
     ["عنوان", "عدد وارد‌شده", "مبنای فایل برنچ", "اختلاف", "نتیجه"],
     rows.map(r => [
-      r.label,
-      r.entered === null ? '<span class="muted">وارد نشده</span>' : '<span class="num">' + money(r.entered) + "</span>",
-      '<span class="num">' + money(r.expected) + "</span>",
-      r.entered === null ? "—" : '<span class="num">' + fa(r.entered - r.expected) + "</span>",
+      escHtml(r.label),
+      r.entered === null ? '<span class="muted">وارد نشده</span>' : money(r.entered),
+      money(r.expected),
+      r.entered === null ? "—" : fa(r.entered - r.expected),
       r.entered === null ? '<span class="tag-warn">قابل بررسی نبود</span>' : r.ok ? '<span class="tag-ok">مطابق است ✓</span>' : '<span class="tag-bad">مغایرت دارد</span>'
     ]), [1, 2, 3]);
-  const badN = rows.filter(r => r.entered !== null && !r.ok).length;
-  h += badN ? '<div class="msg err">' + fa(badN) + " مورد مغایرت بین اعداد وارد‌شده و فایل برنچ یافت شد.</div>"
-    : '<div class="msg ok">همه اعداد وارد‌شده با فایل برنچ مطابقت دارد.</div>';
-  document.getElementById("manualReport").innerHTML = h;
+  const badN = rows.filter(r => r.ok === false).length;
+  const blankN = rows.filter(r => r.ok === null).length;
+  const notice = (badN ? '<div class="msg err">' + fa(badN) + " مورد مغایرت بین مبالغ اعلام‌شده و برنچ یافت شد.</div>" : "") +
+    (blankN ? '<div class="msg pending">' + fa(blankN) + " مبلغ وارد نشده و قابل بررسی نیست.</div>" : "");
+  $("manualReport").innerHTML = notice + (!badN && !blankN ? '<div class="msg ok">مغایرتی در مبالغ ثبت‌شده پیدا نشد.</div>' : "") + h;
 }
 
 /* ---------- render ---------- */
@@ -741,7 +906,8 @@ function kpi(label, v, sub, tone) {
 }
 function table(head, rows, numCols) {
   const isNum = i => Array.isArray(numCols) ? numCols.includes(i) : i >= numCols;
-  let h = '<div class="wrap"><table><thead><tr>' + head.map((x, i) => "<th" + (isNum(i) ? ' class="num"' : "") + ">" + x + "</th>").join("") + "</tr></thead><tbody>";
+  if (!rows.length) return '<p class="muted">موردی برای نمایش نیست.</p>';
+  let h = '<div class="wrap" tabindex="0" role="region" aria-label="جدول گزارش؛ برای دیدن همه ستون‌ها افقی پیمایش کنید"><table><thead><tr>' + head.map((x, i) => '<th scope="col"' + (isNum(i) ? ' class="num"' : "") + ">" + x + "</th>").join("") + "</tr></thead><tbody>";
   for (const r of rows) {
     h += "<tr" + (r.__total ? ' class="total"' : "") + ">" + r.map((c, i) => "<td" + (isNum(i) ? ' class="num"' : "") + ">" + c + "</td>").join("") + "</tr>";
   }
@@ -753,59 +919,40 @@ function render() {
   const uniCrm = new Set(tkts.map(t => nidKey(t.nid)).filter(Boolean)).size;
   const uniBranch = new Set(reqs.map(r => nidKey(r.nid)).filter(Boolean)).size;
 
-  document.getElementById("scope").innerHTML =
-    "<span>تاریخ‌های گزارش: <b>" + escHtml(state.days.join("، ") || "نامشخص") + "</b></span>" +
-    (state.sites.length ? "<span>سایت CRM: <b>" + escHtml(state.sites.join("، ")) + "</b></span>" : "") +
-    (state.branches.length ? "<span>شعبه برنچ: <b>" + escHtml(state.branches.join("، ")) + "</b></span>" : "");
-  const rl = document.getElementById("reportLine");
-  rl.innerHTML = reportSentence();
-  rl.style.display = "block";
+  $("scope").innerHTML = "<span>شعبه: <b>" + escHtml(state.selected.branch) + "</b></span>" +
+    "<span>تاریخ: <b><bdi>" + dayLabel(state.selected.day) + "</bdi></b></span>" +
+    "<span>گزارش‌گیرنده: <b>" + escHtml(state.recipient) + "</b></span>";
+  $("reportLine").textContent = "فایل برنچ: «" + state.fileNames.branch + "»؛ فایل CRM: «" + state.fileNames.crm + "». فقط ردیف‌های شعبه و تاریخ انتخابی در این گزارش آمده‌اند.";
 
-  const hasR = reqs.length > 0, hasT = tkts.length > 0, both = hasR && hasT;
-  document.getElementById("secnav").classList.toggle("hidden", !both);
-  const issues = both ? d.reqAlone.length + d.tktAlone.length + d.tktDup.length + d.amtDiff.length : 0;
-  document.getElementById("verdict").innerHTML = !both ? "" :
-    '<div class="verdict ' + (issues ? "bad" : "ok") + '"><span class="vi">' + (issues ? "!" : "✓") + "</span><div><b>" +
-    (issues ? fa(issues) + " مورد نیاز به بررسی است" : "تطبیق کامل است؛ مغایرتی یافت نشد") + '</b><div class="muted">' +
+  const issues = d.reqAlone.length + d.tktAlone.length + d.tktDup.length + d.amtDiff.length;
+  const manualBad = state.manual.filter(r => r.ok === false).length;
+  const manualMissing = state.manual.filter(r => r.ok === null).length;
+  $("verdict").innerHTML = '<div class="verdict ' + (issues ? "bad" : "ok") + '"><span class="vi" aria-hidden="true">' + (issues ? "!" : "✓") + "</span><div><b>" +
+    (issues ? fa(issues) + " مغایرت بین درخواست‌ها و تیکت‌ها" : "بین درخواست‌ها و تیکت‌ها مغایرتی پیدا نشد") + '</b><div class="muted">' +
     fa(d.pairs.length) + " جفت تطبیق‌شده از " + fa(reqs.filter(r => r.dir).length) + " درخواست صدور/ابطال و " +
-    fa(tkts.filter(t => t.isReg && t.dir).length) + " تیکت ثبت‌شده</div></div></div>";
-  const grp = (title, cards) => cards ? '<div class="kgroup">' + title + '</div><div class="kgrid">' + cards + "</div>" : "";
-  document.getElementById("kpis").innerHTML =
-    grp("گردش امروز", hasR ? kpi("جمع صدور", money(T.buyA), fa(T.buyN) + " درخواست") +
+    fa(tkts.filter(t => t.isReg && t.dir).length) + " تیکت ثبت‌شده</div></div></div>" +
+    (manualBad || manualMissing ? '<p class="msg pending">' + [manualBad && fa(manualBad) + " مغایرت مبلغ", manualMissing && fa(manualMissing) + " مبلغ واردنشده"].filter(Boolean).join(" و ") + ' در <a href="#final">تطبیق مبالغ اعلام‌شده</a></p>' : "");
+  const grp = (title, cards) => '<h3 class="kgroup">' + title + '</h3><div class="kgrid">' + cards + "</div>";
+  $("kpis").innerHTML =
+    grp("گردش صندوق‌ها", kpi("جمع صدور", money(T.buyA), fa(T.buyN) + " درخواست") +
       kpi("جمع ابطال", money(T.sellA), fa(T.sellN) + " درخواست", "gold") +
-      kpi("صدور خالص", money(T.net), "صدور − ابطال", T.net >= 0 ? "ok" : "bad") : "") +
-    grp("کنترل تطبیق", both ? kpi("جفت تطبیق‌شده", fa(d.pairs.length), "درخواست و تیکت یکسان", "ok") +
-      kpi("درخواست بدون تیکت", fa(d.reqAlone.length), "در برنچ ثبت، در CRM نیست", d.reqAlone.length ? "bad" : "ok") +
-      kpi("تیکت بدون درخواست", fa(d.tktAlone.length), "در CRM ثبت، در برنچ نیست", d.tktAlone.length ? "bad" : "ok") +
+      kpi("صدور خالص", money(T.net), "صدور − ابطال", T.net >= 0 ? "ok" : "bad")) +
+    grp("کنترل تطبیق", kpi("جفت تطبیق‌شده", fa(d.pairs.length), "درخواست و تیکت یکسان", "ok") +
+      kpi("درخواست بدون تیکت", fa(d.reqAlone.length), "در برنچ ثبت شده، در CRM نیست", d.reqAlone.length ? "bad" : "ok") +
+      kpi("تیکت بدون درخواست", fa(d.tktAlone.length), "در CRM ثبت شده، در برنچ نیست", d.tktAlone.length ? "bad" : "ok") +
       kpi("تیکت تکراری", fa(d.tktDup.length), "بیش از یک تیکت برای یک درخواست", d.tktDup.length ? "bad" : "ok") +
-      kpi("تنوع مبلغ", fa(d.amtDiff.length), "مبلغ تیکت با درخواست یکی نیست", d.amtDiff.length ? "bad" : "ok") : "") +
-    grp("مشتریان و ثبت‌ها", (hasT ? kpi("مشتری یونیک CRM", fa(uniCrm), "کد ملی یکتا در CRM") : "") +
-      (hasR ? kpi("مشتری یونیک برنچ", fa(uniBranch), "کد ملی یکتا در برنچ") +
-        kpi("درخواست صدور/ابطال", fa(reqs.filter(r => r.dir).length), "ردیف فایل برنچ") : "") +
-      (hasT ? kpi("تیکت ثبت صدور/ابطال", fa(tkts.filter(t => t.isReg && t.dir).length), "ثبت‌شده در CRM") : ""));
-  if (state.partial) {
-    document.getElementById("report").innerHTML = '<div class="msg err">گزارش جزئی: فقط ' +
-      (hasR ? "فایل برنچ" : "فایل CRM") + ' بارگزاری شده است. بخش‌های مربوط به فایل دیگر نمایش داده نمی‌شود؛ برای گزارش کامل هر دو فایل را بارگزاری کنید.</div>' +
-      (state.expertCompare.length ? "" : "");
-    document.getElementById("final").classList.add("hidden");
-    if (!hasR) document.getElementById("final").classList.add("hidden");
-    return;
-  }
-  document.getElementById("final").classList.remove("hidden");
-  document.getElementById("auto").classList.remove("hidden");
-
-  const crmChips = state.expertCrm.map(o => '<span class="chip hi">' + escHtml(o.name) + " — " + fa(o.total) + " تیکت</span>").join("");
-  const regChips = state.expertBranch.filter(o => o.key !== "نامشخص").map(o => '<span class="chip">ثبت‌کننده برنچ: ' + o.name + " (" + fa(o.n) + " درخواست)</span>").join("");
-  document.getElementById("expertsChips").innerHTML = crmChips + regChips;
-  document.getElementById("expertsNote").textContent = "نام‌ها از ستون «مالک» فایل CRM استخراج شده است؛ کدهای ملی، ثبت‌کننده درخواست‌ها در فایل برنچ هستند.";
-
+      kpi("اختلاف مبلغ", fa(d.amtDiff.length), "مبلغ تیکت با درخواست یکی نیست", d.amtDiff.length ? "bad" : "ok")) +
+    grp("مشتریان و ثبت‌ها", kpi("مشتری یکتای CRM", fa(uniCrm), "کد ملی یکتا در CRM") +
+      kpi("مشتری یکتای برنچ", fa(uniBranch), "کد ملی یکتا در برنچ") +
+      kpi("درخواست صدور/ابطال", fa(reqs.filter(r => r.dir).length), "ردیف فایل برنچ") +
+      kpi("تیکت ثبت صدور/ابطال", fa(tkts.filter(t => t.isReg && t.dir).length), "ثبت‌شده در CRM"));
   document.getElementById("chartFunds").innerHTML = fundChart();
   document.getElementById("chartStatus").innerHTML = svgStatus();
-  document.getElementById("chartExperts").innerHTML = '<div class="wrap">' + svgExperts() + "</div>";
+  $("chartExperts").innerHTML = svgExperts();
 
   const sec = (id, title, body, note) => '<section class="card" id="' + id + '"><h2>' + title + "</h2>" + (note ? '<div class="muted note">' + note + "</div>" : "") + body + "</section>";
   let h = "";
-  const fundRows = state.fundPerf.map(f => [f.fund, fa(f.buyN), money(f.buyA), fa(f.sellN), money(f.sellA),
+  const fundRows = state.fundPerf.map(f => [escHtml(f.fund), fa(f.buyN), money(f.buyA), fa(f.sellN), money(f.sellA),
     '<span class="' + (f.net >= 0 ? "tag-ok" : "tag-bad") + '">' + money(f.net) + "</span>", money(f.pos), fa(f.tBuy), fa(f.tSell)]);
   fundRows.push(["جمع کل", fa(T.buyN), money(T.buyA), fa(T.sellN), money(T.sellA), money(T.net), "—", fa(T.tBuy), fa(T.tSell)]);
   fundRows[fundRows.length - 1].__total = true;
@@ -814,7 +961,7 @@ function render() {
     "صدور و ابطال هر صندوق جدا محاسبه شده؛ خالص = صدور − ابطال. تعداد تیکت‌ها از فایل CRM و پوز از فایل برنچ است.");
   h += sec("sExpCmp", "مقایسه عملکرد کارشناس — برنچ در برابر CRM", table(
     ["کارشناس", "برنچ: درخواست‌ها", "برنچ: خالص", "CRM: کل تیکت", "CRM: فعال", "CRM: حل شده", "CRM: تیکت مغایر"],
-    state.expertCompare.map(o => [o.name,
+    state.expertCompare.map(o => [escHtml(o.name),
       o.br ? fa(o.br.n) : "—",
       o.br ? money(o.br.net) : "—",
       o.crm ? fa(o.crm.total) : "—",
@@ -824,10 +971,10 @@ function render() {
     "تطبیق با نام کارشناس؛ املای جزئی متفاوت (فاصله یا نیم‌فاصله) هم یکی حساب می‌شود.");
   h += sec("sExpBr", "کارشناسان در فایل برنچ (ثبت‌کننده درخواست)", table(
     ["کارشناس", "کد ملی", "کل درخواست", "صدور (تعداد)", "مبلغ صدور", "ابطال (تعداد)", "مبلغ ابطال", "خالص"],
-    state.expertBranch.map(o => [o.name, o.key === o.name ? "—" : o.key, fa(o.n), fa(o.buyN), money(o.buyA), fa(o.sellN), money(o.sellA), money(o.net)]), [1, 2, 3, 4, 5, 6, 7]));
+    state.expertBranch.map(o => [escHtml(o.name), o.key === o.name ? "—" : escHtml(o.key), fa(o.n), fa(o.buyN), money(o.buyA), fa(o.sellN), money(o.sellA), money(o.net)]), [1, 2, 3, 4, 5, 6, 7]));
   h += sec("sExpCrm", "کارشناسان در فایل CRM (مالک تیکت)", table(
     ["کارشناس", "کل تیکت", "فعال", "حل شده", "ثبت صدور", "مبلغ ثبت صدور", "ثبت ابطال", "مبلغ ثبت ابطال", "تیکت مغایر"],
-    state.expertCrm.map(o => [o.name, fa(o.total), fa(o.active), fa(o.done), fa(o.regBuy), money(o.regBuyA), fa(o.regSell), money(o.regSellA),
+    state.expertCrm.map(o => [escHtml(o.name), fa(o.total), fa(o.active), fa(o.done), fa(o.regBuy), money(o.regBuyA), fa(o.regSell), money(o.regSellA),
       o.bad ? '<span class="tag-bad">' + fa(o.bad) + "</span>" : "—"]), 1));
 
   const discSection = (title, rows, head, numCols) => '<details class="disc"' + (rows.length ? " open" : "") + "><summary>" + title + " — " +
@@ -835,16 +982,16 @@ function render() {
     (rows.length ? table(head, rows, numCols) : '<div class="msg ok">موردی یافت نشد</div>') + "</details>";
   h += '<section class="card" id="sDisc"><h2>مغایرت‌ها</h2>' +
     discSection("درخواست بدون تیکت (در برنچ ثبت، در CRM نیست)",
-      d.reqAlone.map(r => [r.no, r.dir, r.name, r.nid, r.fund, money(r.amount), expertName(r.reg) || r.reg || "—", r.created]),
+      d.reqAlone.map(r => [escHtml(r.no), r.dir, escHtml(r.name), r.nid, escHtml(r.fund), money(r.amount), escHtml(expertName(r.reg) || r.reg || "—"), escHtml(r.created)]),
       ["شماره درخواست", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس برنچ", "تاریخ ایجاد"], [0, 3, 5]) +
     discSection("تیکت بدون درخواست (در CRM ثبت، در برنچ نیست)",
-      d.tktAlone.map(t => [t.id, t.dir, t.cust, t.nid, t.fund, money(t.amount), t.owner, t.created]),
+      d.tktAlone.map(t => [escHtml(t.id), t.dir, escHtml(t.cust), t.nid, escHtml(t.fund), money(t.amount), escHtml(t.owner), escHtml(t.created)]),
       ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس CRM", "تاریخ ایجاد"], [3, 5]) +
     discSection("تیکت تکراری (بیش از یک تیکت ثبت برای یک درخواست)",
-      d.tktDup.map(t => [t.id, t.dir, t.cust, t.nid, t.fund, money(t.amount), t.owner, t.created]),
+      d.tktDup.map(t => [escHtml(t.id), t.dir, escHtml(t.cust), t.nid, escHtml(t.fund), money(t.amount), escHtml(t.owner), escHtml(t.created)]),
       ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس CRM", "تاریخ ایجاد"], [3, 5]) +
-    discSection("تنوع مبلغ بین تیکت و درخواست",
-      d.amtDiff.map(p => [p.req.no, p.req.name, p.req.nid, p.req.fund, money(p.req.amount), money(p.tkt.amount), expertName(p.req.reg) || p.tkt.owner || "—", p.tkt.id]),
+    discSection("اختلاف مبلغ بین تیکت و درخواست",
+      d.amtDiff.map(p => [escHtml(p.req.no), escHtml(p.req.name), p.req.nid, escHtml(p.req.fund), money(p.req.amount), money(p.tkt.amount), escHtml(expertName(p.req.reg) || p.tkt.owner || "—"), escHtml(p.tkt.id)]),
       ["شماره درخواست", "مشتری", "کد ملی", "صندوق", "مبلغ درخواست", "مبلغ تیکت", "کارشناس", "شناسه مورد"], [0, 2, 4, 5]) +
     "</section>";
   document.getElementById("report").innerHTML = h;
@@ -856,14 +1003,15 @@ function fundChart() {
   const f = state.fundPerf;
   if (!f.length) return '<div class="muted">داده‌ای نیست</div>';
   const max = Math.max(1, ...f.map(x => Math.max(x.buyA, x.sellA)));
+  const format = (n, label) => '<b class="fund-value ' + label + '"><span class="sr-only">' + (label === "buy" ? "صدور: " : "ابطال: ") + '</span>' + (n > 0 && n < 5e7 ? "&lt;0.1" : fa1(n / 1e9)) + '</b>';
   const rows = f.map(it => {
     const buyWidth = Math.max(0, Math.min(100, 100 * it.buyA / max));
     const sellWidth = Math.max(0, Math.min(100, 100 * it.sellA / max));
     return '<div class="fund-row" role="listitem"><strong class="fund-name">' + escHtml(it.fund) + '</strong>' +
       '<div class="fund-track buy" aria-hidden="true"><span class="buy" style="width:' + buyWidth.toFixed(2) + '%"></span></div>' +
-      '<b class="fund-value buy">' + fa1(it.buyA / 1e9) + '</b>' +
+      format(it.buyA, "buy") +
       '<div class="fund-track sell" aria-hidden="true"><span class="sell" style="width:' + sellWidth.toFixed(2) + '%"></span></div>' +
-      '<b class="fund-value sell">' + fa1(it.sellA / 1e9) + '</b></div>';
+      format(it.sellA, "sell") + '</div>';
   }).join("");
   return '<div class="fund-chart" role="list">' + rows + '</div>' +
     '<div class="fund-legend"><span><i class="buy"></i>صدور</span><span><i class="sell"></i>ابطال</span></div>';
@@ -885,7 +1033,7 @@ function svgStatus() {
   for (const [name, v, col] of items) {
     legend += '<div class="chip"><span style="color:' + col + ';font-weight:bold">■</span> ' + name + ": " + fa(v) + "</div>";
   }
-  return '<div style="text-align:center"><svg viewBox="0 0 140 140" style="max-width:170px;margin:0 auto">' + seg +
+  return '<div style="text-align:center"><svg aria-hidden="true" viewBox="0 0 140 140" style="max-width:170px;margin:0 auto">' + seg +
     '<text x="70" y="66" text-anchor="middle" font-size="22" font-weight="bold" fill="#0e2a31">' + fa(total) + "</text>" +
     '<text x="70" y="86" text-anchor="middle" font-size="11" fill="#51666d">تیکت</text></svg>' +
     '<div class="chips" style="justify-content:center;margin-top:8px">' + legend + "</div></div>";
@@ -897,10 +1045,11 @@ function svgExperts() {
   const rows = o.map(it => '<div class="expert-row" role="listitem">' +
     '<span class="expert-name">' + escHtml(it.name) + '</span>' +
     '<div class="expert-bar" aria-hidden="true"><span class="done" style="width:' + (100 * it.done / max).toFixed(2) + '%"></span>' +
-    '<span class="active" style="width:' + (100 * it.active / max).toFixed(2) + '%"></span></div>' +
-    '<b class="expert-total">' + fa(it.total) + '</b></div>').join("");
+    '<span class="active" style="width:' + (100 * it.active / max).toFixed(2) + '%"></span>' +
+    '<span class="other" style="width:' + (100 * (it.total - it.active - it.done) / max).toFixed(2) + '%"></span></div>' +
+    '<b class="expert-total" aria-label="' + escXml("کل: " + fa(it.total) + "؛ حل‌شده: " + fa(it.done) + "؛ فعال: " + fa(it.active) + "؛ سایر: " + fa(it.total - it.active - it.done)) + '">' + fa(it.total) + '</b></div>').join("");
   return '<div class="expert-chart" role="list">' + rows + '</div>' +
-    '<div class="expert-legend"><span><i class="done"></i>حل‌شده</span><span><i class="active"></i>فعال</span></div>';
+    '<div class="expert-legend"><span><i class="done"></i>حل‌شده</span><span><i class="active"></i>فعال</span><span><i class="other"></i>سایر</span></div>';
 }
 
 /* ---------- خروجی اکسل (بدون کتابخانه) ---------- */
@@ -1023,7 +1172,7 @@ function buildExportSheets() {
   const uniBranch = new Set(state.reqs.map(r => nidKey(r.nid)).filter(Boolean)).size;
   const sheets = [];
   sheets.push({ name: "خلاصه", rows: [
-    ["تاریخ گزارش", state.days.map(d => jWeekday(d) + " " + d).join("، ") || "نامشخص"], ["سایت CRM", state.sites.join("، ")], ["شعبه برنچ", state.branches.join("، ")],
+    ["تاریخ گزارش", state.days.map(d => jWeekday(d) + " " + d).join("، ") || "نامشخص"], ["سایت CRM", state.sites.join("، ")], ["شعبه برنچ", state.branches.join("، ")], ["گزارش‌گیرنده", state.recipient],
     ["جمع صدور", T.buyN, T.buyA], ["جمع ابطال", T.sellN, T.sellA], ["خالص", "", T.net],
     ["مشتریان یونیک CRM", uniCrm], ["مشتریان یونیک برنچ", uniBranch],
     ["کارشناسان CRM", state.expertCrm.map(o => o.name).join("، ")]
@@ -1062,151 +1211,375 @@ function buildExportSheets() {
     ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس CRM", "تاریخ ایجاد"],
     ...d.tktDup.map(t => [t.id, t.dir, t.cust, t.nid, t.fund, t.amount, t.owner, t.created])
   ]});
-  sheets.push({ name: "تنوع مبلغ", rows: [
+  sheets.push({ name: "اختلاف مبلغ", rows: [
     ["شماره درخواست", "مشتری", "کد ملی", "صندوق", "مبلغ درخواست", "مبلغ تیکت", "کارشناس", "شناسه مورد"],
     ...d.amtDiff.map(p => [p.req.no, p.req.name, p.req.nid, p.req.fund, p.req.amount, p.tkt.amount, expertName(p.req.reg) || p.tkt.owner || "", p.tkt.id])
   ]});
   return sheets;
 }
 
-/* ---------- مراحل ---------- */
-function buildStep2() {
-  const seen = new Set(), funds = [];
-  for (const r of state.reqs) {
-    const k = normName(r.fund);
-    if (r.fund && !seen.has(k)) { seen.add(k); funds.push(r.fund); }
-  }
-  funds.sort((a, b) => a.localeCompare(b, "fa"));
-  state.fundList = funds;
-  let h = '<h2>اعداد پوز و فیش بانکی صندوق‌ها<span class="step">مرحله ۲</span></h2>';
-  h += '<div class="muted">برای هر صندوق، مبلغ پوز و مبلغ فیش بانکی را جداگانه وارد کنید (ریال). مبنای مقایسه فیش بانکی در فایل برنچ، جمع «فیش بانکی + فیش مجازی (اینترنتی)» همان صندوق است. مبلغ‌های صفر خودکار ثبت می‌شوند و پرسیده نمی‌شوند؛ خانهٔ خالی در گزارش «وارد نشده» می‌ماند.</div>';
-  let needsInput = false;
-  funds.forEach((f, i) => {
-    if (csvExpectedPos(f) !== 0) {
-      needsInput = true;
-      h += '<div class="frow"><label>پوز صندوق ' + escHtml(f) + '</label><input type="text" inputmode="numeric" class="mny" id="pos_' + i + '"></div>';
-    }
-    if (csvExpectedBankVirtual(f) !== 0) {
-      needsInput = true;
-      h += '<div class="frow"><label>فیش بانکی صندوق ' + escHtml(f) + '</label><input type="text" inputmode="numeric" class="mny" id="bank_' + i + '"></div>';
-    }
-  });
-  if (needsInput) h += '<div class="frow"><button onclick="confirmStep2()">ثبت و گزارش نهایی</button><button class="link" onclick="confirmStep2(true)">رد کردن</button></div>';
-  else h += '<div class="msg ok">مبلغ پوز و فیش بانکی همهٔ صندوق‌ها صفر است؛ نیازی به ورود عدد نیست.</div>';
-  const el = document.getElementById("step2");
-  el.innerHTML = h;
-  el.classList.remove("hidden");
-  if (!needsInput) window.confirmStep2(true);
+/* ---------- مسیر مرحله‌ای ---------- */
+const $ = id => document.getElementById(id);
+const panels = [...document.querySelectorAll(".wizard-panel")];
+const progress = [...document.querySelectorAll("#progress li")];
+let uploadVersion = 0;
+
+function feedback(id, text = "", failed = false) {
+  const el = $(id);
+  el.textContent = text;
+  el.classList.toggle("error", failed);
 }
-window.confirmStep2 = function (skip) {
-  const readMoney = id => {
-    const raw = String(document.getElementById(id).value || "").replace(/[^0-9]/g, "");
-    return raw === "" ? null : Number(raw);
-  };
-  state.posInputs = (state.fundList || []).map((f, i) => {
-    const expected = csvExpectedPos(f);
-    return { fund: f, entered: expected === 0 ? 0 : readMoney("pos_" + i) };
-  });
-  state.bankInputs = (state.fundList || []).map((f, i) => {
-    const expected = csvExpectedBankVirtual(f);
-    return { fund: f, entered: expected === 0 ? 0 : readMoney("bank_" + i) };
-  });
-  buildManualReport();
-  document.getElementById("final").classList.remove("hidden");
-  document.getElementById("auto").classList.remove("hidden");
-  document.getElementById("final").scrollIntoView({ behavior: "smooth" });
-  void skip;
+function setFileName(id, name = "") {
+  const el = $(id), selected = String(name || "");
+  el.textContent = selected || "فایلی انتخاب نشده";
+  el.dataset.empty = selected ? "false" : "true";
+}
+function branchKey(name) {
+  return asciiDigits(name).normalize("NFC").trim().replace(/^(?:شعبه|سایت)[\s\u200c]+/, "")
+    .replace(/[\u200c\u200d\u200e\u200f\u0640\s]/g, "").replace(/[يى]/g, "ی").replace(/ك/g, "ک").toLowerCase();
+}
+function findBranchScopes(rows) {
+  const branches = new Map();
+  for (const r of rows) {
+    const key = branchKey(r.branch);
+    if (!key || !r.day) continue;
+    if (!branches.has(key)) branches.set(key, { name: r.branch, days: new Set() });
+    branches.get(key).days.add(r.day);
+  }
+  return branches;
+}
+function scopedTickets(tickets, selected) {
+  return tickets.filter(t => t.day === selected.day && branchKey(t.site) === selected.key);
+}
+function clearReport() {
+  state.tkts = [];
+  for (const id of ["scope", "reportLine", "verdict", "kpis", "chartFunds", "chartStatus", "chartExperts", "report", "manualReport"]) $(id).textContent = "";
+  for (const key of ["disc", "totals", "fundPerf", "expertBranch", "expertCrm", "expertCompare", "days", "branches", "sites", "day"]) delete state[key];
+  $("tktFile").value = "";
+  setFileName("tktFileName");
+  delete state.fileNames.crm;
+}
+function clearScope() {
+  state.selected = null;
+  state.reqs = [];
+  state.funds = [];
+  state.addedFunds = new Set();
+  state.manual = [];
+  state.paymentConfirmed = false;
+  $("paymentFields").textContent = "";
+  $("paymentExtra").textContent = "";
+  feedback("paymentMsg");
+  clearReport();
+}
+function clearBranch() {
+  clearScope();
+  state.branchRows = [];
+  state.scopes = new Map();
+  state.fileNames = {};
+  $("reqFile").value = "";
+  setFileName("reqFileName");
+}
+function showStep(step, focus = true) {
+  uploadVersion++;
+  state.step = step;
+  for (const [i, li] of progress.entries()) {
+    li.classList.toggle("complete", i + 1 < step);
+    if (i + 1 === step) li.setAttribute("aria-current", "step");
+    else li.removeAttribute("aria-current");
+  }
+  for (const panel of panels) panel.classList.toggle("hidden", Number(panel.dataset.step) !== step);
+  $("stepCounter").textContent = "مرحله " + fa(step) + " از ۶";
+  $("wizard").classList.toggle("hidden", step === 6);
+  $("reportView").classList.toggle("hidden", step !== 6);
+  const context = $("railContext");
+  context.innerHTML = (state.recipient ? "<div><dt>گزارش‌گیرنده</dt><dd>" + escHtml(state.recipient) + "</dd></div>" : "") +
+    (state.selected && step >= 4 ? "<div><dt>شعبه</dt><dd>" + escHtml(state.selected.branch) + "</dd></div><div><dt>تاریخ</dt><dd>" + dayLabel(state.selected.day) + "</dd></div>" : "");
+  context.classList.toggle("hidden", !context.childElementCount);
+  if (focus) {
+    const heading = step === 6 ? $("reportTitle") : panels[step - 1].querySelector("h2");
+    heading.focus({ preventScroll: true });
+    (step === 6 ? $("reportView") : $("wizard")).scrollIntoView({ block: "start", behavior: "instant" });
+  }
+}
+function resetRecipientPrompt(focus = false) {
+  state.candidate = "";
+  $("recipientName").textContent = "";
+  $("recipientId").readOnly = false;
+  $("recipientId").removeAttribute("aria-invalid");
+  $("recipientConfirm").classList.add("hidden");
+  $("recipientSearch").classList.remove("hidden");
+  feedback("recipientMsg");
+  if (focus) $("recipientId").focus();
+}
+$("recipientForm").addEventListener("submit", e => {
+  e.preventDefault();
+  if (state.step !== 1 || state.candidate) return;
+  const input = $("recipientId"), id = asciiDigits(input.value).trim();
+  const name = /^\d{10}$/.test(id) ? EXPERT_NAMES[id] : "";
+  if (!name) {
+    feedback("recipientMsg", /^\d{10}$/.test(id) ? "این کد در فهرست کارشناسان پیدا نشد. کد ملی را بررسی و دوباره وارد کنید." : "کد ملی را با ۱۰ رقم، از جمله صفرهای ابتدای آن، وارد کنید.", true);
+    input.setAttribute("aria-invalid", "true");
+    input.focus();
+    return;
+  }
+  resetRecipientPrompt();
+  state.candidate = name;
+  input.readOnly = true;
+  $("recipientName").textContent = "شما کارشناس «" + name + "» هستید. درست است؟";
+  $("recipientConfirm").classList.remove("hidden");
+  $("recipientSearch").classList.add("hidden");
+  $("confirmRecipient").focus();
+});
+$("editRecipient").onclick = () => resetRecipientPrompt(true);
+$("confirmRecipient").onclick = () => {
+  if (state.step !== 1 || !state.candidate) return;
+  state.recipient = state.candidate;
+  $("recipientId").value = "";
+  resetRecipientPrompt();
+  showStep(2);
 };
 
-/* ---------- اتصال ---------- */
-function showErr(e) {
-  document.getElementById("loadMsg").innerHTML = '<div class="msg err">خطا: ' + escHtml(e && e.message ? e.message : String(e)) + "</div>";
+function setOptions(select, options, placeholder, value) {
+  select.replaceChildren(new Option(placeholder, ""), ...options.map(([key, label]) => new Option(label, key)));
+  select.value = options.some(([key]) => key === value) ? value : options.length === 1 ? options[0][0] : "";
 }
-function run() {
-  const msg = document.getElementById("loadMsg");
-  try {
-    if (!state.reqs.length && !state.tkts.length) throw new Error("حداقل یکی از دو فایل را بارگزاری کنید");
-    const d = reconcile(state.reqs, state.tkts);
-    state.partial = !(state.reqs.length && state.tkts.length);
-    if (state.partial) { d.pairs = []; d.reqAlone = []; d.tktAlone = []; d.tktDup = []; d.amtDiff = []; }
-    state.disc = d;
-    state.fundPerf = d.fundPerf;
-    state.totals = d.totals;
-    state.expertBranch = d.expertBranch;
-    state.expertCrm = d.expertCrm;
-    state.expertCompare = d.expertCompare;
-    state.days = [...new Set(state.reqs.map(r => r.day).concat(state.tkts.map(t => t.day)).filter(Boolean))].sort();
-    state.day = state.days[0] || "";
-    state.sites = [...new Set(state.tkts.map(t => t.site).filter(Boolean))].sort();
-    state.branches = [...new Set(state.reqs.map(r => r.branch).filter(Boolean))].sort();
-    msg.innerHTML = "";
-    render();
-    if (state.reqs.length) buildStep2();
-    else document.getElementById("step2").classList.add("hidden");
-  } catch (e) {
-    showErr(e);
+const sortedScopes = scopes => [...scopes].sort((a, b) => a[1].name.localeCompare(b[1].name, "fa"));
+function fillDays(preferred) {
+  const detail = state.scopes.get($("branchChoice").value);
+  setOptions($("dayChoice"), detail ? [...detail.days].sort().reverse().map(d => [d, dayLabel(d)]) : [], detail ? "انتخاب تاریخ" : "ابتدا شعبه را انتخاب کنید", preferred);
+  $("dayChoice").disabled = !detail;
+}
+function buildScopeForm() {
+  const branches = sortedScopes(state.scopes);
+  const missing = state.branchRows.filter(r => !branchKey(r.branch) || !r.day).length;
+  $("branchOverview").innerHTML = "<p>در فایل «" + escHtml(state.fileNames.branch) + "» این شعبه‌ها و تاریخ‌ها پیدا شدند:</p><ul>" + branches.map(([, branch]) =>
+    "<li><strong>" + escHtml(branch.name) + "</strong>: " + [...branch.days].sort().reverse().map(dayLabel).join("، ") + "</li>").join("") + "</ul>" +
+    (missing ? '<p class="muted">' + fa(missing) + " ردیف نام شعبه یا تاریخ خوانا ندارد و در گزارش وارد نمی‌شود.</p>" : "");
+  setOptions($("branchChoice"), branches.map(([key, detail]) => [key, detail.name]), "انتخاب شعبه", state.selected?.key);
+  fillDays(state.selected?.day);
+  feedback("scopeMsg");
+  $("branchChoice").removeAttribute("aria-invalid");
+  $("dayChoice").removeAttribute("aria-invalid");
+}
+$("branchChoice").onchange = () => { fillDays(); feedback("scopeMsg"); $("branchChoice").removeAttribute("aria-invalid"); $("dayChoice").removeAttribute("aria-invalid"); };
+$("dayChoice").onchange = () => { feedback("scopeMsg"); $("dayChoice").removeAttribute("aria-invalid"); };
+$("scopeForm").addEventListener("submit", e => {
+  e.preventDefault();
+  if (state.step !== 3) return;
+  const key = $("branchChoice").value, day = $("dayChoice").value;
+  const detail = state.scopes.get(key);
+  if (!detail?.days.has(day)) {
+    const errorField = detail ? $("dayChoice") : $("branchChoice");
+    feedback("scopeMsg", "شعبه و یکی از تاریخ‌های موجود در فایل برنچ را انتخاب کنید.", true);
+    errorField.setAttribute("aria-invalid", "true");
+    errorField.focus();
+    return;
   }
-}
-async function readInto(input, slot, upEl, parser) {
-  const f = input.files && input.files[0];
-  if (!f) return;
-  document.getElementById("loadMsg").innerHTML = '<div class="msg ok">در حال پردازش «' + escHtml(f.name) + "» …</div>";
-  try {
-    const buf = await f.arrayBuffer();
-    const u8 = new Uint8Array(buf);
-    const head = new TextDecoder("latin1").decode(u8.subarray(0, 4));
-    let data;
-    if (head[0] === "P" && head[1] === "K") data = parser(await parseXLSXBuffer(buf));
-    else {
-      const text = new TextDecoder("utf-8").decode(u8);
-      if (text.includes("شماره درخواست")) data = parser({ sheets: [{ name: "CSV", rows: parseCSVText(text) }] });
-      else if (text.includes("شناسه مورد")) data = parser({ sheets: [{ name: "CSV", rows: parseCSVText(text) }] });
-      else data = parser(await parseXLSXBuffer(buf));
-    }
-    slot(data);
-    document.getElementById(upEl).classList.add("done");
-    run();
-  } catch (e) {
-    showErr(e);
+  if (state.selected?.key !== key || state.selected?.day !== day) {
+    clearScope();
+    state.selected = { key, day, branch: detail.name };
+    state.reqs = state.branchRows.filter(r => r.day === day && branchKey(r.branch) === key);
+    state.funds = paymentFunds(state.reqs);
+    buildPaymentForm();
   }
-}
-document.getElementById("step2").addEventListener("input", function (e) {
-  const el = e.target;
-  if (!el.classList || !el.classList.contains("mny")) return;
-  const raw = String(el.value || "").replace(/[^0-9]/g, "");
-  el.value = raw ? Number(raw).toLocaleString("en-US") : "";
+  showStep(4);
 });
-document.getElementById("reqFile").onchange = function () {
-  readInto(this, v => { state.reqs = v; }, "upReq", wb => parseRequestsRows(findRows(wb.sheets, "شماره درخواست")));
+
+const payTypes = [["pos", "پوز"], ["bank", "فیش بانکی"]];
+const payInputId = (kind, i) => "payment_" + kind + "_" + i;
+function paymentCard(fund, i, extra = false) {
+  const fields = payTypes.filter(([kind]) => extra ? fund[kind] === 0 : fund[kind] !== 0).map(([kind, label]) => {
+    const id = payInputId(kind, i);
+    return '<div><label class="field" for="' + id + '">' + label + ' (ریال)</label><input type="text" class="mny num" id="' + id + '" name="' + id + '" inputmode="numeric" autocomplete="off" spellcheck="false" aria-describedby="paymentHint paymentMsg"></div>';
+  }).join("");
+  return '<fieldset class="payment-fund"><legend>' + escHtml(fund.name) + '</legend><div class="payment-fields">' + fields + '</div></fieldset>';
+}
+function fillCorrectionList() {
+  const options = state.funds.flatMap((f, i) => !state.addedFunds.has(i) && (!f.pos || !f.bank) ? [[String(i), f.name]] : []);
+  setOptions($("fundChoice"), options, "انتخاب صندوق");
+  $("addFundControls").classList.toggle("hidden", !options.length);
+  $("addFund").disabled = $("fundChoice").value === "";
+}
+function buildPaymentForm() {
+  const cards = state.funds.map((f, i) => f.pos || f.bank ? paymentCard(f, i) : "").join("");
+  const missingPay = state.reqs.some(r => r.dir === "صدور" && !r.pay);
+  $("paymentFields").innerHTML = cards || '<p class="msg ' + (missingPay ? 'pending">نوع پرداخت بعضی ردیف‌های صدور در برنچ مشخص نیست.' : 'ok">در برنچ برای این شعبه و تاریخ مبلغی بابت صدور با پوز یا فیش بانکی ثبت نشده است.') + '</p>';
+  const correctable = state.funds.some(f => !f.pos || !f.bank);
+  $("paymentNotice").textContent = correctable ?
+    (missingPay ? "بعضی ردیف‌های صدور نوع پرداخت ندارند؛ مبلغ صفر لزوماً به معنی نبود پرداخت نیست. " : "طبق فایل برنچ، یک یا هر دو مبلغ صدور با پوز و فیش بانکی برای بعضی صندوق‌ها صفر است. ") +
+    "اگر این اطلاعات درست نیست، صندوق موردنظر را انتخاب کنید و مبلغ را وارد کنید." : "برای همه صندوق‌ها هر دو مبلغ در بالا قابل ورود است.";
+  fillCorrectionList();
+}
+$("fundChoice").onchange = () => { $("addFund").disabled = $("fundChoice").value === ""; };
+$("addFund").onclick = () => {
+  if (state.step !== 4 || $("fundChoice").value === "") return;
+  const i = Number($("fundChoice").value), fund = state.funds[i];
+  if (!fund || state.addedFunds.has(i)) return;
+  state.addedFunds.add(i);
+  $("paymentExtra").insertAdjacentHTML("beforeend", paymentCard(fund, i, true));
+  fillCorrectionList();
+  $(payInputId(fund.pos === 0 ? "pos" : "bank", i)).focus();
 };
-document.getElementById("tktFile").onchange = function () {
-  readInto(this, v => { state.tkts = v; }, "upTkt", wb => parseTicketsWb(wb));
+function parseMoney(input) {
+  const raw = asciiDigits(input).trim();
+  if (!raw) return null;
+  if (!/^(?:\d+|\d{1,3}(?:[,٬]\d{3})+)$/.test(raw)) return NaN;
+  const n = Number(raw.replace(/[,٬]/g, ""));
+  return Number.isSafeInteger(n) ? n : NaN;
+}
+$("paymentForm").addEventListener("input", e => {
+  if (!e.target.classList.contains("mny")) return;
+  feedback("paymentMsg");
+  e.target.removeAttribute("aria-invalid");
+});
+$("paymentForm").addEventListener("focusout", e => {
+  if (!e.target.classList.contains("mny")) return;
+  const n = parseMoney(e.target.value);
+  if (n !== null && !Number.isNaN(n)) e.target.value = n.toLocaleString("en-US");
+});
+$("paymentForm").addEventListener("submit", e => {
+  e.preventDefault();
+  if (state.step !== 4) return;
+  let firstError;
+  const rows = state.funds.flatMap((f, i) => payTypes.map(([kind, label]) => {
+    const expected = f[kind], input = $(payInputId(kind, i));
+    let entered = input ? parseMoney(input.value) : 0;
+    if (input && Number.isNaN(entered)) {
+      input.setAttribute("aria-invalid", "true");
+      firstError ||= input;
+    }
+    if (entered === null && expected === 0) entered = 0;
+    const fundName = String(f.name || "").trim();
+    const fullFundName = /^صندوق(?:\s|\u200c|$)/.test(fundName) ? fundName : "صندوق " + fundName;
+    return { label: label + " " + fullFundName, expected, entered, ok: entered === null ? null : entered === expected };
+  }));
+  if (firstError) {
+    feedback("paymentMsg", "مبلغ را با رقم و بدون علامت منفی یا اعشار وارد کنید (مثلاً ۱۲۵٬۰۰۰).", true);
+    firstError.focus();
+    return;
+  }
+  feedback("paymentMsg");
+  state.manual = rows;
+  state.paymentConfirmed = true;
+  feedback("tktMsg");
+  showStep(5);
+});
+
+async function readReportFile(file, type) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (!bytes.length) throw new Error("فایل خالی است.");
+  const workbook = bytes[0] === 0x50 && bytes[1] === 0x4b ? await parseXLSXBuffer(bytes) :
+    { sheets: [{ rows: parseCSVText(new TextDecoder("utf-8").decode(bytes)) }] };
+  const marker = type === "branch" ? "شماره درخواست" : "شناسه مورد";
+  const other = type === "branch" ? "شناسه مورد" : "شماره درخواست";
+  const has = col => workbook.sheets.some(sh => findHeader(sh.rows, col) >= 0);
+  if (!has(marker) && has(other)) throw new Error(type === "branch" ? "این فایل CRM است، نه گزارش درخواست‌های برنچ." : "این فایل برنچ است، نه گزارش نظارت تیکت CRM.");
+  if (!has(marker)) {
+    const title = type === "branch" ? "گزارش درخواست‌های برنچ" : "گزارش نظارت تیکت CRM";
+    throw new Error("ساختار فایل شناخته نشد. خروجی اصلی «" + title + "» را با فرمت CSV یا XLSX انتخاب کنید.");
+  }
+  const rows = type === "branch" ? parseRequestsRows(findRows(workbook.sheets, marker)) : parseTicketsWb(workbook);
+  if (!rows.length) throw new Error("فایل، ردیف گزارش قابل خواندن ندارد.");
+  return rows;
+}
+function showReport() {
+  if (state.step !== 5 || !state.recipient || !state.selected || !state.reqs.length || !state.paymentConfirmed || !state.tkts.length) return;
+  const d = reconcile(state.reqs, state.tkts);
+  const { selected } = state;
+  Object.assign(state, { disc: d, totals: d.totals, fundPerf: d.fundPerf, expertBranch: d.expertBranch,
+    expertCrm: d.expertCrm, expertCompare: d.expertCompare, day: selected.day, days: [selected.day],
+    branches: [selected.branch], sites: [...new Set(state.tkts.map(t => t.site))] });
+  render();
+  buildManualReport();
+  feedback("exportMsg");
+  showStep(6);
+}
+async function handleUpload(input, type) {
+  const branch = type === "branch", step = branch ? 2 : 5;
+  if (state.step !== step) return;
+  const file = input.files?.[0];
+  if (!file) return;
+  const version = ++uploadVersion, msg = branch ? "reqMsg" : "tktMsg";
+  input.removeAttribute("aria-invalid");
+  if (branch) clearBranch();
+  else clearReport();
+  setFileName(branch ? "reqFileName" : "tktFileName", file.name);
+  feedback(msg, "در حال بررسی «" + file.name + "»…");
+  try {
+    const rows = await readReportFile(file, type);
+    if (version !== uploadVersion) return;
+    if (branch) {
+      const scopes = findBranchScopes(rows);
+      if (!scopes.size) throw new Error("هیچ ردیفی با نام شعبه و تاریخ ایجادِ قابل خواندن پیدا نشد. خروجی برنچ با هر دو ستون را انتخاب کنید.");
+      state.branchRows = rows;
+      state.scopes = scopes;
+      state.fileNames.branch = file.name;
+      buildScopeForm();
+      feedback(msg);
+      showStep(3);
+    } else {
+      const match = scopedTickets(rows, state.selected);
+      if (!match.length) {
+        const sites = [...new Set(rows.map(t => t.site).filter(Boolean))];
+        const days = [...new Set(rows.map(t => t.day).filter(Boolean))].sort();
+        const describe = (values, format) => values.slice(0, 6).map(format).join("، ") + (values.length > 6 ? " و «" + fa(values.length - 6) + " مورد دیگر»" : "");
+        throw new Error("مدارک بارگذاری‌شده همپوشانی ندارند. در CRM برای شعبه «" + state.selected.branch + "» در " + dayLabel(state.selected.day) + " ردیفی پیدا نشد. " +
+          "شعبه‌های CRM: " + (describe(sites, s => s) || "نامشخص") + "؛ تاریخ‌های CRM: " + (describe(days, dayLabel) || "نامشخص") + ". فایل‌ها را بررسی و دوباره بارگذاری کنید.");
+      }
+      state.tkts = match;
+      state.fileNames.crm = file.name;
+      feedback(msg);
+      showReport();
+    }
+  } catch (e) {
+    if (version !== uploadVersion) return;
+    if (!branch) clearReport();
+    input.value = "";
+    setFileName(branch ? "reqFileName" : "tktFileName");
+    input.setAttribute("aria-invalid", "true");
+    feedback(msg, e.message + (branch || !e.message.includes("همپوشانی") ? " فایل را بررسی و دوباره انتخاب کنید." : ""), true);
+    input.focus();
+  }
+}
+$("reqFile").onchange = e => handleUpload(e.currentTarget, "branch");
+$("tktFile").onchange = e => handleUpload(e.currentTarget, "crm");
+for (const button of document.querySelectorAll("[data-back]")) button.onclick = () => {
+  const to = Number(button.dataset.back);
+  if (to !== state.step - 1) return;
+  if (to <= 2) {
+    clearBranch();
+    feedback("reqMsg");
+    $("reqFile").removeAttribute("aria-invalid");
+  }
+  if (to === 1) { state.recipient = ""; resetRecipientPrompt(); }
+  if (to === 3) buildScopeForm();
+  if (to === 4) state.paymentConfirmed = false;
+  if (to >= 3) {
+    clearReport();
+    feedback("tktMsg");
+    $("tktFile").removeAttribute("aria-invalid");
+  }
+  showStep(to);
 };
-document.getElementById("dlBtn").onclick = function () {
+$("dlBtn").onclick = () => {
+  if (state.step !== 6) return;
   try {
     const ab = writeXlsx(buildExportSheets());
     const blob = new Blob([ab], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "گزارش تطبیق " + (state.day || "") + ".xlsx";
+    a.download = "گزارش تطبیق " + state.day.replace(/\//g, "-") + ".xlsx";
     document.body.appendChild(a);
     a.click();
     a.remove();
-  } catch (e) { showErr(e); }
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  } catch {
+    feedback("exportMsg", "فایل اکسل ساخته نشد. دوباره دکمه دانلود را بزنید.", true);
+  }
 };
-window.onerror = function (m, src, line, col, err) {
-  let extra = "";
-  try {
-    if (src) extra = " [منبع: " + String(src).slice(0, 90) + " سطر " + line + ":" + col + "]";
-    else if (err && err.stack) extra = " [" + String(err.stack).split("\n")[1].trim().slice(0, 100) + "]";
-  } catch (e) { /* بی‌اهمیت */ }
-  showErr({ message: String(m) + extra });
-};
-window.addEventListener("unhandledrejection", function (e) {
-  showErr(e.reason && e.reason.message ? e.reason : { message: String(e.reason) });
-});
+showStep(1, false);
 
-window.App = { state, run, buildStep2, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets: () => buildExportSheets(), zipEntries, zipRead, xmlDoc, sheetToRows };
+window.App = { state, findBranchScopes, scopedTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows };
 </script>
 </body>
 </html>
