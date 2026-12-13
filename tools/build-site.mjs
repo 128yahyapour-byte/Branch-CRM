@@ -25,7 +25,17 @@ if (!markup.includes('id="wizard"') || !code.includes("function reconcile") || !
   throw new Error("markup یا کد یا استایل گزارش کامل استخراج نشد؛ ساختار index.html تغییر کرده است.");
 }
 
-const appBundle = `"use strict";(()=>{document.title="تطبیق برنچ و CRM — گزارش روزانه";document.body.innerHTML="<style>"+${JSON.stringify(styles)}+"</style>"+${JSON.stringify(markup)};\n${code}\n})();\n`;
+/* این ابزار برای نمایشگر رایانه ساخته شده است؛ روی گوشی به‌جای فرم و گزارش، پیام «فقط کامپیوتر» نشان داده می‌شود */
+const PHONE_CHECK = `(/Android(?!.*Tablet)|iPhone|iPod/i.test(navigator.userAgent) || (window.matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 520))`;
+const PHONE_NOTICE_HTML =
+  '<main class="card"><div class="mark" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg></div>' +
+  '<h1>این سامانه فقط روی کامپیوتر باز می‌شود</h1>' +
+  '<p>گزارش نظارت روزانه برای نمایشگر رایانه طراحی شده است و با گوشی موبایل در دسترس نیست. لطفاً از مرورگر رایانه استفاده کنید.</p>' +
+  '<div class="foot">سامانه گزارش نظارت روزانه — 128Y</div></main>';
+
+const appBundle = `"use strict";(()=>{document.title="تطبیق برنچ و CRM — گزارش روزانه";
+if (${PHONE_CHECK}) { document.body.innerHTML = ${JSON.stringify(PHONE_NOTICE_HTML)}; return; }
+document.body.innerHTML="<style>"+${JSON.stringify(styles)}+"</style>"+${JSON.stringify(markup)};\n${code}\n})();\n`;
 
 /* نام فایل‌ها بر پایه هش محتوا: کش مرورگر نسخه تازه را می‌گیرد و نام فایل، منطق را لو نمی‌دهد */
 const appFile = "app." + hashOf(appBundle) + ".js";
@@ -38,6 +48,11 @@ const gateJs = `"use strict";
   const SALT = "3f9a7c15d2846b0e5a1f8c27b4d39e60";
   const EXPECTED = "84b8cffd7691f1c5f5421e1a9c1b1e37a969955a27613bf0f2fb69ebaccb7c42";
   const ITER = 600000;
+  if (${PHONE_CHECK}) {
+    document.getElementById("gateCard").innerHTML = ${JSON.stringify(PHONE_NOTICE_HTML)};
+    document.title = "سامانه گزارش نظارت روزانه";
+    return;
+  }
   const form = document.getElementById("gateForm");
   const input = document.getElementById("gateCode");
   const button = document.getElementById("gateSubmit");
