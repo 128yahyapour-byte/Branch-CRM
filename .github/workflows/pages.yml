@@ -1,4 +1,5 @@
 name: deploy-pages
+# Publishes only the app; request and ticket data never enter the public site.
 on:
   push:
     branches: [main]
