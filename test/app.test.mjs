@@ -143,6 +143,22 @@ eq(ex[0].rows[0][0], "تاریخ گزارش", "export summary first cell");
 /* نرم‌گیری: کد ملی با/بدون صفر ابتدا، نام با نیم‌فاصله/فاصله، صندوق با کلمه «صندوق» */
 eq(App.reconcile([{ no: "1", dir: "صدور", fund: "صندوق گنجینه", amount: 5, nid: "871234567", day: "1405/09/19", time: "10:00:00", created: "", pay: "", reg: "", branch: "", name: "x" }],
   [{ id: "T1", isReg: true, dir: "صدور", nid: "0871234567", fund: "گنجینه", amount: 5, day: "1405/09/19", time: "10:00:00", owner: "", status: "", cust: "", created: "" }]).pairs.length, 1, "nid leading zero + fund short name match");
+
+/* فهرست صندوق‌ها: نام‌های کوتاه و متفاوت برنچ/CRM به یک صندوق رسمی می‌رسند */
+const dirA = App.reconcile(
+  [{ no: "1", dir: "صدور", fund: "گنجینه زرین شهر", amount: 5, nid: "871234567", day: "1405/09/19", time: "10:00:00", created: "", pay: "", reg: "", branch: "", name: "x" }],
+  [{ id: "T1", isReg: true, dir: "صدور", nid: "0871234567", fund: "فولاد گنجینه", amount: 5, day: "1405/09/19", time: "10:00:00", owner: "", status: "", cust: "", created: "" }]);
+eq(dirA.pairs.length, 1, "official and prefixed fund names match");
+eq(dirA.fundPerf[0].fund, "گنجینه زرین شهر", "canonical fund name displayed");
+const dirB = App.reconcile(
+  [{ no: "1", dir: "صدور", fund: "پاداش اعتماد تمدن", amount: 5, nid: "871234567", day: "1405/09/19", time: "10:00:00", created: "", pay: "", reg: "", branch: "", name: "x" }],
+  [{ id: "T1", isReg: true, dir: "صدور", nid: "0871234567", fund: "پاداش", amount: 5, day: "1405/09/19", time: "10:00:00", owner: "", status: "", cust: "", created: "" }]);
+eq(dirB.pairs.length, 1, "short fund name matches official name");
+eq(dirB.fundPerf.length, 1, "two spellings stay one fund");
+const dirC = App.reconcile(
+  [{ no: "1", dir: "صدور", fund: "دلتا", amount: 5, nid: "871234567", day: "1405/09/19", time: "10:00:00", created: "", pay: "", reg: "", branch: "", name: "x" }],
+  [{ id: "T1", isReg: true, dir: "صدور", nid: "0871234567", fund: "آتیمس", amount: 5, day: "1405/09/19", time: "10:00:00", owner: "", status: "", cust: "", created: "" }]);
+eq(dirC.pairs.length, 0, "distinct funds never merge");
 eq(App.reconcile([], [{ id: "T1", isReg: true, dir: "صدور", nid: "1", fund: "گنجینه", amount: 0, day: "", time: "", owner: "علی  احمدی", status: "", cust: "", created: "" },
   { id: "T2", isReg: true, dir: "صدور", nid: "2", fund: "گنجینه", amount: 0, day: "", time: "", owner: "علی\u200cاحمدی", status: "", cust: "", created: "" }]).expertCrm.length, 1, "owner names with ZWNJ/space merge");
 

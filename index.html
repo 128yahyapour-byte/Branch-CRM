@@ -404,7 +404,46 @@ const digits = s => asciiDigits(s).replace(/[^0-9]/g, "");
 const softKey = s => String(s ?? "").replace(/[\u200c\u200d\u200e\u200f\u0640\s]/g, "").replace(/[يى]/g, "ی").replace(/[كة]/g, c => c === "ك" ? "ک" : "ه").replace(/[.,،؛:;\-_"'«»()]/g, "").toLowerCase();
 const normName = s => softKey(String(s ?? "").replace(/صندوق/g, ""));
 const nidKey = s => digits(s).replace(/^0+/, "");
-const fundOK = (a, b) => { const A = normName(a), B = normName(b); return !!A && !!B && (A.includes(B) || B.includes(A)); };
+const fundOKLoose = (a, b) => { const A = normName(a), B = normName(b); return !!A && !!B && (A.includes(B) || B.includes(A)); };
+
+/* فهرست صندوق‌های پنل iBshop و نام‌های رایج همان صندوق در فایل برنچ و CRM.
+   تطبیق نام صندوق به یک کلید رسمی انجام می‌شود تا «گنجینه»، «فولاد گنجینه» و
+   «گنجینه زرین شهر» همه یک صندوق باشند. */
+const FUND_DIRECTORY = [
+  { canon: "گنجینه زرین شهر", aliases: ["گنجینه", "گنجینه زرین", "فولاد گنجینه", "زرین شهر"] },
+  { canon: "تداوم اطمینان تمدن", aliases: ["تداوم", "تداوم اطمینان"] },
+  { canon: "اندوخته توسعه صادرات آرمانی", aliases: ["اندوخته", "اندوخته آرمانی", "اندوخته فولاد", "توسعه صادرات آرمانی"] },
+  { canon: "پاداش اعتماد تمدن", aliases: ["پاداش", "اعتماد تمدن"] },
+  { canon: "طلای تابش", aliases: ["تابش"] },
+  { canon: "نقرفام", aliases: [] },
+  { canon: "ثروت آفرین تمدن", aliases: ["ثروت آفرین"] },
+  { canon: "گوهر نفیس تمدن", aliases: ["گوهر نفیس"] },
+  { canon: "دلتا", aliases: [] },
+  { canon: "آتیمس", aliases: [] },
+];
+for (const f of FUND_DIRECTORY) f.keys = [f.canon, ...f.aliases].map(normName).filter(Boolean);
+function fundCanon(name) {
+  const n = normName(name);
+  if (!n) return { key: "", display: "", canon: null, entry: null };
+  for (const f of FUND_DIRECTORY) if (f.keys.includes(n)) return { key: f.canon, display: f.canon, canon: f.canon, entry: f };
+  const hits = [];
+  for (const f of FUND_DIRECTORY) {
+    if (f.keys.some(k => (n.includes(k) || k.includes(n)) && k.length >= 3) && !hits.includes(f)) hits.push(f);
+  }
+  if (hits.length === 1) return { key: hits[0].canon, display: hits[0].canon, canon: hits[0].canon, entry: hits[0] };
+  return { key: n, display: String(name ?? "").trim() || n, canon: null, entry: null };
+}
+/* تطبیق صندوق: هر دو نام به کلید رسمی می‌رسند؛ اگر فقط یکی در فهرست بود،
+   نام دیگر با نام‌های همان صندوق سنجیده می‌شود و در نهایت تطبیق نرم پیشین. */
+function fundOK(a, b) {
+  const A = fundCanon(a), B = fundCanon(b);
+  if (!A.key || !B.key) return false;
+  if (A.canon && B.canon) return A.canon === B.canon;
+  const fixed = A.entry ? A : B.entry ? B : null;
+  if (!fixed) return fundOKLoose(a, b);
+  const loose = fixed === A ? B : A;
+  return fixed.entry.keys.some(k => (loose.key.includes(k) || k.includes(loose.key)) && loose.key.length >= 3);
+}
 const fa = n => Number(n || 0).toLocaleString("fa-IR");
 const fa1 = n => (Math.round(Number(n || 0) * 10) / 10).toLocaleString("en-US");
 const money = n => Number(n || 0).toLocaleString("en-US") + " ریال";
@@ -811,7 +850,7 @@ function reconcile(reqs, tkts) {
 
   const fundTkt = Object.create(null);
   for (const t of reg) {
-    const f = normName(t.fund) || "—";
+    const f = fundCanon(t.fund).key || "—";
     fundTkt[f] = fundTkt[f] || { buy: 0, sell: 0 };
     fundTkt[f][t.dir === "صدور" ? "buy" : "sell"]++;
   }
@@ -819,15 +858,16 @@ function reconcile(reqs, tkts) {
   const funds = Object.create(null);
   for (const r of reqs) {
     if (!r.dir) continue;
-    const f = normName(r.fund) || "—";
-    funds[f] = funds[f] || { display: r.fund, buyN: 0, buyA: 0, sellN: 0, sellA: 0, pos: 0 };
+    const c = fundCanon(r.fund);
+    const f = c.key || "—";
+    funds[f] = funds[f] || { display: c.display || r.fund, buyN: 0, buyA: 0, sellN: 0, sellA: 0, pos: 0 };
     if (r.dir === "صدور") { funds[f].buyN++; funds[f].buyA += r.amount; }
     else { funds[f].sellN++; funds[f].sellA += r.amount; }
     if (r.dir === "صدور" && isPosPayment(r.pay)) funds[f].pos += r.amount;
   }
   const fundPerf = Object.keys(funds).sort((a, b) => funds[a].display.localeCompare(funds[b].display, "fa")).map(f => {
     const v = funds[f];
-    const t = Object.keys(fundTkt).find(k => fundOK(k, f));
+    const t = fundTkt[f] ? f : Object.keys(fundTkt).find(k => fundOK(k, f));
     return { fund: v.display, buyN: v.buyN, buyA: v.buyA, sellN: v.sellN, sellA: v.sellA, net: v.buyA - v.sellA, pos: v.pos, tBuy: t ? fundTkt[t].buy : 0, tSell: t ? fundTkt[t].sell : 0 };
   });
   const totals = fundPerf.reduce((a, f) => ({ buyN: a.buyN + f.buyN, buyA: a.buyA + f.buyA, sellN: a.sellN + f.sellN, sellA: a.sellA + f.sellA, net: a.net + f.net }), { buyN: 0, buyA: 0, sellN: 0, sellA: 0, net: 0 });
@@ -881,11 +921,11 @@ function reconcile(reqs, tkts) {
 function paymentFunds(reqs) {
   const funds = new Map();
   for (const r of reqs) {
-    const key = normName(r.fund) || softKey(r.fund);
-    if (!key) continue;
-    if (!funds.has(key)) funds.set(key, { key, name: r.fund, pos: 0, bank: 0 });
+    const c = fundCanon(r.fund);
+    if (!c.key) continue;
+    if (!funds.has(c.key)) funds.set(c.key, { key: c.key, name: c.display, pos: 0, bank: 0 });
     if (r.dir !== "صدور") continue;
-    const f = funds.get(key);
+    const f = funds.get(c.key);
     if (isPosPayment(r.pay)) f.pos += r.amount;
     else if (isBankPayment(r.pay)) f.bank += r.amount;
   }
