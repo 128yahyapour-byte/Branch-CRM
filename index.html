@@ -2012,16 +2012,24 @@ $("hubStats").onclick = async () => {
       escHtml(s.name), escHtml(new Date(s["in"]).toLocaleString("fa-IR")), s.out ? escHtml(new Date(s.out).toLocaleString("fa-IR")) : "در حال کار"
     ])) + '<p class="hub-note">فهرست‌ها از آرشیو و سوابق همین دستگاه خوانده می‌شود؛ هیچ داده‌ای به بیرون فرستاده نمی‌شود.</p>';
 };
-$("hubSettings").onclick = () => {
+$("hubSettings").onclick = async () => {
   $("hubView").classList.remove("hidden");
   const canClear = typeof desktop.archiveClear === "function";
+  const canDebug = typeof desktop.debugSend === "function";
+  let tokenState = { saved: false };
+  try { tokenState = typeof desktop.settingsGetToken === "function" ? await desktop.settingsGetToken() : tokenState; } catch { tokenState = { saved: false }; }
   $("hubView").innerHTML =
     "<h3>تنظیمات</h3>" + table(["بخش", "وضعیت"], [
       ["به‌روزرسانی گزارش", "خودکار — در باز شدن برنامه از سایت بررسی و نصب می‌شود"],
       ["حالت آفلاین", "گزارش بدون اینترنت از حافظه خود برنامه باز می‌شود"],
       ["آرشیو", "ذخیره خودکار: فایل برنچ، فایل CRM، نمایش گزارش، PDF و اکسل"],
-      ["نسخه پوسته", canClear ? "۱.۲.۰ یا تازه‌تر" : "۱.۱.۰ یا قدیمی‌تر (برای پاک‌سازی آرشیو، نصاب تازه را نصب کنید)"]
-    ] ) +
+      ["نسخه پوسته", canClear ? "۱.۳.۰ یا تازه‌تر" : "۱.۲.۰ یا قدیمی‌تر (برای «کنترل ایرادات» و پاک‌سازی آرشیو، نصاب تازه را نصب کنید)"]
+    ]) +
+    "<h3>کنترل ایرادات سازنده</h3>" +
+    '<p class="hub-note">گزارش جاری (فایل برنچ و CRM) با یک شماره به مخزن خصوصی فرستاده می‌شود تا سازنده آن را بررسی کند. یک‌بار توکن را وارد کنید: در GitHub → Settings → Developer settings → Fine-grained tokens، دسترسی Contents (Read/Write) فقط روی مخزن excel-analysis بدهید.</p>' +
+    '<div class="scope-fields"><div><label class="field" for="debugToken">توکن دسترسی GitHub</label><input class="control" id="debugToken" type="password" autocomplete="off" spellcheck="false" placeholder="' + (tokenState.saved ? "ذخیره شده ✓ (برای تغییر دوباره وارد کنید)" : "توکن را اینجا بگذارید") + '"></div></div>' +
+    '<div class="actions"><button type="button" class="secondary" id="debugSaveToken">ذخیره توکن</button><button type="button" class="secondary" id="debugSendBtn"' + (canDebug ? "" : " disabled") + ">ارسال گزارش جاری به سرور</button></div>" +
+    '<div id="debugMsg" class="feedback" aria-live="polite"></div>' +
     '<div class="actions"><button type="button" class="secondary" id="hubClearArchive"' + (canClear ? "" : " disabled") + ">پاک کردن کامل آرشیو</button></div>" +
     '<p class="hub-note">پاک‌کردن آرشیو برگشت‌پذیر نیست؛ پیش از آن در «عملکردها» یا «گزارش‌های گذشته» خروجی فایل‌ها را بگیرید.</p>';
   const clearBtn = $("hubClearArchive");
@@ -2031,6 +2039,25 @@ $("hubSettings").onclick = () => {
     feedback("exportMsg");
     clearBtn.disabled = true;
     clearBtn.textContent = "آرشیو پاک شد";
+  };
+  if (!canDebug) return;
+  const dbg = (text, ok) => { const el = $("debugMsg"); el.textContent = text; el.classList.toggle("err", ok === false); };
+  $("debugSaveToken").onclick = async () => {
+    const t = $("debugToken").value.trim();
+    if (!t) { dbg("توکن را وارد کنید.", false); return; }
+    await desktop.settingsSetToken(t);
+    $("debugToken").value = "";
+    $("debugToken").placeholder = "ذخیره شد ✓";
+    dbg("توکن ذخیره شد (فقط روی همین دستگاه).");
+  };
+  $("debugSendBtn").onclick = async () => {
+    const sf = state.sourceFiles || {};
+    if (!sf.branch || !sf.crm) { dbg("ابتدا گزارش را کامل کنید (هر دو فایل بارگذاری شده باشند).", false); return; }
+    dbg("در حال ارسال به سرور…");
+    try {
+      const r = await desktop.debugSend({ branchFile: sf.branch, crmFile: sf.crm, branch: state.selected?.branch || "", day: state.selected?.day || "", recipient: state.recipient, note: $("debugToken").dataset.note || "" });
+      dbg("گزارش شماره " + r.number + " ارسال شد (" + r.files.join("، ") + "). این شماره را به سازنده بگویید.");
+    } catch (e) { dbg("ارسال ناموفق: " + (e && e.message ? e.message : e), false); }
   };
 };
 $("hubLearn").onclick = () => {

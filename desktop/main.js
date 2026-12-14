@@ -10,6 +10,8 @@ const fsp = require("node:fs/promises");
 const path = require("node:path");
 
 const SOURCE = "https://128yahyapour-byte.github.io/Branch-CRM/";
+const GITHUB_REPO = "128yahyapour-byte/excel-analysis";
+const DEBUG_DIR = "debug-reports";
 
 protocol.registerSchemesAsPrivileged([
   { scheme: "report", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }
@@ -91,6 +93,54 @@ app.whenReady().then(async () => {
   ipcMain.handle("archive:clear", async () => {
     await fsp.writeFile(archiveFile(), JSON.stringify({ items: [] }));
     return true;
+  });
+
+  /* کنترل ایرادات سازنده: ارسال گزارش شماره‌دار به مخزن خصوصی تا سازنده آن را بررسی کند */
+  const settingsFile = () => path.join(app.getPath("userData"), "settings.json");
+  ipcMain.handle("settings:set-token", async (e, token) => {
+    await fsp.writeFile(settingsFile(), JSON.stringify({ token: String(token || "").trim() }));
+    return true;
+  });
+  ipcMain.handle("settings:get-token", async () => {
+    const s = await readJSON(settingsFile(), {});
+    return { saved: !!s.token };
+  });
+  const gh = (token, url, method = "GET", body = null) => net.fetch(url, {
+    method,
+    headers: {
+      Authorization: "Bearer " + token, Accept: "application/vnd.github+json",
+      "Content-Type": "application/json", "User-Agent": "ibshop-report-desktop"
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  ipcMain.handle("debug:send", async (e, payload) => {
+    const s = await readJSON(settingsFile(), {});
+    const token = s.token;
+    if (!token) throw new Error("توکن دسترسی GitHub ذخیره نشده است.");
+    const listRes = await gh(token, "https://api.github.com/repos/" + GITHUB_REPO + "/contents/" + DEBUG_DIR);
+    let next = 1;
+    if (listRes.ok) {
+      const entries = await listRes.json();
+      const numbers = (Array.isArray(entries) ? entries : [])
+        .map(x => /^report-(\d+)$/.exec(x.name || "")).filter(Boolean).map(m => Number(m[1]));
+      next = numbers.length ? Math.max(...numbers) + 1 : 1;
+    } else if (listRes.status !== 404) {
+      throw new Error("دسترسی به مخزن ممکن نشد (HTTP " + listRes.status + ")");
+    }
+    const files = [["branchFile", payload?.branchFile], ["crmFile", payload?.crmFile]].filter(([, f]) => f && f.b64);
+    if (!files.length) throw new Error("فایلی برای ارسال پیدا نشد؛ ابتدا گزارش را کامل کنید.");
+    const n = next, base = "https://api.github.com/repos/" + GITHUB_REPO + "/contents/" + DEBUG_DIR + "/report-" + n + "/";
+    for (const [kind, f] of files) {
+      const put = await gh(token, base + encodeURIComponent(String(f.name || kind)), "PUT", {
+        message: "debug report " + n + ": " + kind,
+        content: String(f.b64 || "")
+      });
+      if (!put.ok) throw new Error("بارگذاری «" + kind + "» ناموفق بود (HTTP " + put.status + ")");
+    }
+    const meta = { number: n, savedAt: new Date().toISOString(), branch: payload?.branch || "", day: payload?.day || "", recipient: payload?.recipient || "", note: String(payload?.note || ""), files: files.map(([, f]) => f.name) };
+    const putMeta = await gh(token, base + "meta.json", "PUT", { message: "debug report " + n + ": meta", content: Buffer.from(JSON.stringify(meta, null, 2)).toString("base64") });
+    if (!putMeta.ok) throw new Error("بارگذاری شناسنامه ناموفق بود (HTTP " + putMeta.status + ")");
+    return { number: n, files: meta.files };
   });
   ipcMain.handle("archive:pdf", async e => {
     const win = BrowserWindow.fromWebContents(e.sender);
