@@ -41,7 +41,7 @@ document.body.innerHTML="<style>"+${JSON.stringify(
   "body{display:block;place-items:initial;padding:0;min-height:0;background:#eef2f4;}" +
   ".card{width:auto;text-align:start;}" +
   "input,select,textarea{letter-spacing:normal;}"
-)}"</style><style>"+${JSON.stringify(styles)}+"</style>"+${JSON.stringify(markup)};\n${code}\n})();\n`;
+)}+"</style><style>"+${JSON.stringify(styles)}+"</style>"+${JSON.stringify(markup)};\n${code}\n})();\n`;
 
 /* نام فایل‌ها بر پایه هش محتوا: کش مرورگر نسخه تازه را می‌گیرد و نام فایل، منطق را لو نمی‌دهد */
 const appFile = "app." + hashOf(appBundle) + ".js";
