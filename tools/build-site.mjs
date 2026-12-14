@@ -178,7 +178,9 @@ writeFileSync(path.join(outDir, appFile), appBundle);
 writeFileSync(path.join(outDir, gateFile), gateJs);
 writeFileSync(path.join(outDir, "index.html"), gatePage);
 
-execFileSync("npx", ["--no-install", "javascript-obfuscator", appFile, gateFile, "--output", ".",
+/* در ویندوز npx.cmd لازم است */
+const npx = process.platform === "win32" ? "npx.cmd" : "npx";
+execFileSync(npx, ["--no-install", "javascript-obfuscator", appFile, gateFile, "--output", ".",
   "--compact", "true",
   "--control-flow-flattening", "true",
   "--control-flow-flattening-threshold", "0.7",
