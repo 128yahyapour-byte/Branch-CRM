@@ -860,6 +860,7 @@ function parseTicketsWb(wb) {
     status: need(H, "وضعیت", true, "XLSX"),
     site: findColumn(H, ["سایت", "نام شعبه", "شعبه"]),
     origin: opt(H, "منشا", true),
+    createdBy: opt(H, "ایجاد شده توسط", true),
     type: opt(H, "نوع تیکت", true),
     lvl1: opt(H, "سطح یک", true),
     sla: opt(H, "حل توسط KPI", false),
@@ -880,6 +881,7 @@ function parseTicketsWb(wb) {
       owner: String(val(r, c.owner)).trim(), fund: String(val(r, c.fund)).trim(), dir, isReg,
       status: String(val(r, c.status)).trim(), site: c.site >= 0 ? String(val(r, c.site)).trim() : "",
       origin: c.origin >= 0 ? String(val(r, c.origin)).trim() : "",
+      createdBy: c.createdBy >= 0 ? String(val(r, c.createdBy)).trim() : "",
       type: c.type >= 0 ? String(val(r, c.type)).trim() : "",
       lvl1: c.lvl1 >= 0 ? String(val(r, c.lvl1)).trim() : "",
       lvl2: String(val(r, c.lvl2)).trim(), lvl3: String(val(r, c.lvl3)).trim(),
@@ -894,8 +896,10 @@ function parseTicketsWb(wb) {
 /* ---------- reconcile (نتیجه مستقل از ترتیب ردیف‌ها) ---------- */
 function reconcile(reqs, tkts) {
   /* تیکت‌های لغو‌شده از تطبیق بیرون می‌مانند و در بخش مغایرت‌ها جداگانه نشان داده می‌شوند */
-  const tktCanceled = tkts.filter(t => t.isReg && t.dir && t.status === "لغو شده").sort((a, b) => a.id.localeCompare(b.id));
-  const reg = tkts.filter(t => t.isReg && t.dir && t.status !== "لغو شده");
+  /* تیکت‌های «لغو» (لغو شده یا لغو ابطال) از ثبت صدور/ابطال بیرون می‌مانند و جداگانه گزارش می‌شوند */
+  const isCancelWord = t => (t.lvl2 || "").includes("لغو") || (t.lvl3 || "").includes("لغو");
+  const tktCanceled = tkts.filter(t => t.isReg && t.dir && (t.status === "لغو شده" || isCancelWord(t))).sort((a, b) => a.id.localeCompare(b.id));
+  const reg = tkts.filter(t => t.isReg && t.dir && t.status !== "لغو شده" && !isCancelWord(t));
   /* قانون: برای هر مشتری (کد ملی) در هر صندوق، تنها یک تیکت ثبت صدور و یک تیکت ثبت ابطال مجاز است */
   const fkeyOf = x => fundCanon(x.fund).key || normName(x.fund) || "—";
   const gkey = x => nidKey(x.nid) + "|" + fkeyOf(x) + "|" + x.dir;
@@ -1446,6 +1450,14 @@ function scopedTickets(tickets, selected) {
   return tickets.filter(t => t.day === selected.day &&
     ((t.site && branchKey(t.site) === selected.key) || (!t.site && softKey(t.origin) === softKey("شعب"))));
 }
+/* وقتی CRM ستون شعبه ندارد، تیکت‌های «شعب» همه شعبه‌ها را در بر می‌گیرد؛
+   فقط تیکت‌هایی می‌مانند که توسط کارشناسان ثبت‌کنندهٔ همین شعبه (از فایل برنچ) ثبت شده‌اند */
+function filterBranchTickets(match, reqs) {
+  const creatorNames = new Set(reqs.map(r => normPerson(expertName(r.reg) || "")).filter(Boolean));
+  if (!creatorNames.size) return match;
+  const kept = match.filter(t => creatorNames.has(normPerson(t.owner)) || creatorNames.has(normPerson(t.createdBy)));
+  return kept.length ? kept : match;
+}
 function clearReport() {
   state.tkts = [];
   state.regConfirmed = false;
@@ -1810,7 +1822,8 @@ async function handleUpload(input, type) {
           "شعبه‌های CRM: " + (describe(sites, s => s) || "ستون شعبه ندارد") + "؛ کانال‌های CRM: " + (describe(origins, s => s) || "نامشخص") +
           "؛ تاریخ‌های CRM: " + (describe(days, dayLabel) || "نامشخص") + ". فایل‌ها را بررسی و دوباره بارگذاری کنید.");
       }
-      state.tkts = match;
+      /* فایل CRM ستون شعبه ندارد و تیکت‌های «شعب» همه شعبه‌ها را در بر می‌گیرد؛ فیلتر کارشناسان همین شعبه اعمال می‌شود */
+      state.tkts = filterBranchTickets(match, state.reqs);
       state.fileNames.crm = file.name;
       feedback(msg);
       buildRegForm();
@@ -1879,7 +1892,7 @@ if (desktop) {
       const pdf = fullShell ? await desktop.capturePdf().catch(() => "") : "";
       const sf = state.sourceFiles || {};
       await desktop.archiveSave(Object.assign(base(), {
-        xlsx: toBase64(writeXlsx(buildExportSheets())), pdf,
+        xlsx: toBase64Bytes(writeXlsx(buildExportSheets())), pdf,
         branchFile: sf.branch || null, crmFile: sf.crm || null
       }));
       feedback("exportMsg", fullShell ? "گزارش به‌همراه فایل‌ها و خروجی‌ها در آرشیو ذخیره شد."
@@ -1887,7 +1900,7 @@ if (desktop) {
     } catch (e1) {
       /* اگر ذخیره کامل (مثلاً به‌خاطر حجم فایل‌ها) نشد، حداقلِ گزارش حتماً ذخیره می‌شود */
       try {
-        await desktop.archiveSave(Object.assign(base(), { xlsx: toBase64(writeXlsx(buildExportSheets())) }));
+        await desktop.archiveSave(Object.assign(base(), { xlsx: toBase64Bytes(writeXlsx(buildExportSheets())) }));
         feedback("exportMsg", "گزارش در آرشیو ذخیره شد؛ اما فایل‌های ضمیمه ذخیره نشدند. جزئیات: " + (e1 && e1.message ? e1.message : e1), true);
       } catch (e2) {
         feedback("exportMsg", "ذخیره آرشیو ممکن نشد. جزئیات: " + (e2 && e2.message ? e2.message : e2), true);
@@ -2054,7 +2067,7 @@ document.addEventListener("click", e => {
   if (d && d.tagName === "DETAILS") d.open = true;
 });
 
-window.App = { state, findBranchScopes, scopedTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows, fundOK, fundCanon, FUND_DIRECTORY, ticketBreakdown, regBasisCounts };
+window.App = { state, findBranchScopes, scopedTickets, filterBranchTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows, fundOK, fundCanon, FUND_DIRECTORY, ticketBreakdown, regBasisCounts };
 </script>
 </body>
 </html>
