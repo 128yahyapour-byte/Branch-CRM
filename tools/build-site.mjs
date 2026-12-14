@@ -8,6 +8,9 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+
 const outDir = process.argv[2] || "dist";
 const hashOf = s => createHash("sha256").update(s).digest("hex").slice(0, 10);
 
