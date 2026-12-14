@@ -298,6 +298,7 @@ $("fundChoice").dispatchEvent(new window.Event("change"));
 $("addFund").click();
 const deltaIdx = App.state.funds.findIndex(f => f.name === "دلتا");
 $("fundChoice").value = String(deltaIdx);
+$("fundChoice").dispatchEvent(new window.Event("change"));
 $("fundTypeChoice").value = "pos";
 $("addFund").click();
 eq($("payment_pos_" + deltaIdx) !== null, true, "correction card respects chosen issuance type");
