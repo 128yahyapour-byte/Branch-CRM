@@ -25,6 +25,7 @@ checks.push(
   [!!doc.querySelector("#reportView"), "report view markup built"],
   [!!doc.querySelector("#paymentFields"), "payment fields markup built"],
   [doc.querySelector("style") !== null, "app styles injected"],
+  [doc.querySelector("style").textContent.includes(".card{width:auto"), "gate page styles reset on report load"],
   [doc.title.includes("تطبیق برنچ و CRM"), "document title set"],
   [typeof dom.window.App === "object", "App exposed"],
 );
