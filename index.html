@@ -374,6 +374,16 @@
         <p class="lead">خروجی «گزارش نظارت تیکت» را انتخاب کنید. گزارش فقط وقتی ساخته می‌شود که شعبه و تاریخ انتخابی در یک ردیف CRM با هم دیده شوند.</p>
         <div class="up" id="upTkt"><label for="tktFile">گزارش نظارت تیکت CRM</label><small id="tktHint">XLSX یا CSV</small><div class="file-select"><label class="file-action" for="tktFile">انتخاب فایل</label><span class="file-name" id="tktFileName" data-empty="true" dir="auto" aria-live="polite">فایلی انتخاب نشده</span><input class="file-input" type="file" id="tktFile" name="tktFile" accept=".xlsx,.csv,text/csv" aria-describedby="tktHint tktMsg"></div></div>
         <div id="tktMsg" class="feedback" aria-live="polite"></div>
+        <form id="regForm" class="correction hidden" novalidate>
+          <p>تعداد ثبت‌نام‌ها و صدور از محل سود امروز را وارد کنید تا با تیکت‌های همین تاریخ در CRM مقایسه شود.</p>
+          <div class="scope-fields">
+            <div><label class="field" for="regReal">تعداد ثبت‌نام حقیقی</label><input class="control num" id="regReal" name="regReal" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
+            <div><label class="field" for="regLegal">تعداد ثبت‌نام حقوقی</label><input class="control num" id="regLegal" name="regLegal" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
+            <div><label class="field" for="regProfit">تعداد صدور از محل سود</label><input class="control num" id="regProfit" name="regProfit" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
+          </div>
+          <div id="regMsg" class="feedback" aria-live="polite"></div>
+          <div class="actions"><button type="submit">تأیید و گزارش نهایی</button></div>
+        </form>
         <div class="actions"><button type="button" class="secondary" data-back="4">بازگشت</button></div>
       </section>
     </div>
@@ -407,7 +417,7 @@
 
 <script>
 "use strict";
-const state = { step: 1, recipient: "", candidate: "", branchRows: [], scopes: new Map(), selected: null, reqs: [], tkts: [], manual: [], addedFunds: new Set(), paymentConfirmed: false, fileNames: {} };
+const state = { step: 1, recipient: "", candidate: "", branchRows: [], scopes: new Map(), selected: null, reqs: [], tkts: [], manual: [], addedFunds: new Set(), paymentConfirmed: false, fileNames: {}, regBasis: null, regManual: [], regConfirmed: false };
 
 /* ---------- helpers ---------- */
 const asciiDigits = s => String(s ?? "").replace(/[۰-۹]/g, c => String(c.charCodeAt(0) - 1776)).replace(/[٠-٩]/g, c => String(c.charCodeAt(0) - 1632));
@@ -803,6 +813,9 @@ function parseTicketsWb(wb) {
     status: need(H, "وضعیت", true, "XLSX"),
     site: findColumn(H, ["سایت", "نام شعبه", "شعبه"]),
     origin: opt(H, "منشا", true),
+    type: opt(H, "نوع تیکت", true),
+    lvl1: opt(H, "سطح یک", true),
+    sla: opt(H, "حل توسط KPI", false),
     created: need(H, "تاریخ ایجاد", true, "XLSX"),
     amount: colOf(H, "مبلغ", true)
   };
@@ -820,6 +833,9 @@ function parseTicketsWb(wb) {
       owner: String(val(r, c.owner)).trim(), fund: String(val(r, c.fund)).trim(), dir, isReg,
       status: String(val(r, c.status)).trim(), site: c.site >= 0 ? String(val(r, c.site)).trim() : "",
       origin: c.origin >= 0 ? String(val(r, c.origin)).trim() : "",
+      type: c.type >= 0 ? String(val(r, c.type)).trim() : "",
+      lvl1: c.lvl1 >= 0 ? String(val(r, c.lvl1)).trim() : "",
+      sla: c.sla >= 0 ? String(val(r, c.sla)).trim() : "",
       created: String(val(r, c.created)), day: jDay(val(r, c.created)), time: jTime(val(r, c.created)),
       amount: c.amount >= 0 ? sheetAmount(val(r, c.amount)) : 0
     });
@@ -946,6 +962,36 @@ function reconcile(reqs, tkts) {
   return { pairs, reqAlone, tktAlone, tktDup, amtDiff, tktCanceled, fundPerf, totals, expertBranch, expertCrm, expertCompare };
 }
 
+/* ---------- کارنامه تیکت‌های روز (وضعیت/کانال/موضوع/SLA) ---------- */
+function ticketBreakdown(tkts) {
+  const by = key => {
+    const counts = Object.create(null);
+    for (const t of tkts) {
+      const k = String(key(t) || "").replace(/\u200c/g, " ").trim();
+      if (k) counts[k] = (counts[k] || 0) + 1;
+    }
+    return Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  };
+  return { total: tkts.length, status: by(t => t.status), channel: by(t => t.origin), category: by(t => t.lvl1), sla: by(t => t.sla) };
+}
+function ticketBreakdownRows(b) {
+  const rows = [];
+  const add = (group, list) => list.slice(0, 10).forEach(([k, v]) => rows.push([group, k, v]));
+  add("وضعیت", b.status); add("کانال", b.channel); add("موضوع", b.category); add("SLA", b.sla);
+  return rows;
+}
+
+/* ---------- شمارش ثبت‌نام و صدور از محل سود از تیکت‌های CRM ---------- */
+function regBasisCounts() {
+  const nz = s => String(s || "").replace(/\u200c/g, " ");
+  const has = (t, s) => nz(t.lvl1).includes(s) || nz(t.lvl2).includes(s) || nz(t.lvl3).includes(s);
+  return {
+    real: state.tkts.filter(t => has(t, "ثبت نام حقیقی")).length,
+    legal: state.tkts.filter(t => has(t, "ثبت نام حقوقی")).length,
+    profit: state.tkts.filter(t => nz(t.lvl1).includes("صندوق") && has(t, "صدور از محل سود")).length
+  };
+}
+
 /* ---------- تطبیق دستی مبالغ صدور ---------- */
 function paymentFunds(reqs) {
   const funds = new Map();
@@ -1014,7 +1060,8 @@ function render() {
     (issues ? fa(issues) + " مغایرت بین درخواست‌ها و تیکت‌ها" : "بین درخواست‌ها و تیکت‌ها مغایرتی پیدا نشد") + '</b><div class="muted">' +
     fa(d.pairs.length) + " جفت تطبیق‌شده از " + fa(reqs.filter(r => r.dir).length) + " درخواست صدور/ابطال و " +
     fa(tkts.filter(t => t.isReg && t.dir).length) + " تیکت ثبت‌شده</div></div></div>" +
-    (manualBad || manualMissing ? '<p class="msg pending">' + [manualBad && fa(manualBad) + " مغایرت مبلغ", manualMissing && fa(manualMissing) + " مبلغ واردنشده"].filter(Boolean).join(" و ") + ' در <a href="#final">تطبیق مبالغ اعلام‌شده</a></p>' : "");
+    (manualBad || manualMissing ? '<p class="msg pending">' + [manualBad && fa(manualBad) + " مغایرت مبلغ", manualMissing && fa(manualMissing) + " مبلغ واردنشده"].filter(Boolean).join(" و ") + ' در <a href="#final">تطبیق مبالغ اعلام‌شده</a></p>' : "") +
+    ((state.regManual || []).some(r => r.ok !== true) ? '<p class="msg pending">مغایرت یا عدد واردنشده در <a href="#sReg">ثبت‌نام و صدور از محل سود</a></p>' : "");
   const grp = (title, cards) => '<h3 class="kgroup">' + title + '</h3><div class="kgrid">' + cards + "</div>";
   $("kpis").innerHTML =
     grp("گردش صندوق‌ها", kpi("جمع صدور", money(T.buyA), fa(T.buyN) + " درخواست") +
@@ -1042,6 +1089,19 @@ function render() {
   h += sec("sFunds", "عملکرد صندوق‌ها", table(
     ["صندوق", "صدور (تعداد)", "مبلغ صدور", "ابطال (تعداد)", "مبلغ ابطال", "خالص", "پوز (کارت‌خوان)", "تیکت صدور", "تیکت ابطال"], fundRows, 1),
     "صدور و ابطال هر صندوق جدا محاسبه شده؛ خالص = صدور − ابطال. تعداد تیکت‌ها از فایل CRM و پوز از فایل برنچ است.");
+  h += sec("sTkts", "کارنامه تیکت‌های روز در CRM", table(
+    ["گروه", "دسته", "تعداد"], ticketBreakdownRows(state.ticketBreakdown || ticketBreakdown(tkts)).map(r => [escHtml(r[0]), escHtml(r[1]), fa(r[2])]), [2]),
+    "شمارش تیکت‌های همان شعبه/تاریخ بر اساس وضعیت، کانال، موضوع و SLA؛ ستون‌هایی که در خروجی نباشند خالی می‌مانند.");
+  h += sec("sReg", "ثبت‌نام و صدور از محل سود", table(
+    ["عنوان", "عدد اعلام‌شده", "شمارش از CRM", "اختلاف", "نتیجه"],
+    (state.regManual || []).map(r => [
+      escHtml(r.label),
+      r.entered === null ? '<span class="muted">وارد نشده</span>' : fa(r.entered),
+      fa(r.expected),
+      r.entered === null ? "—" : fa(r.entered - r.expected),
+      r.ok === null ? '<span class="tag-warn">وارد نشده</span>' : r.ok ? '<span class="tag-ok">مطابق است ✓</span>' : '<span class="tag-bad">مغایرت دارد</span>'
+    ]), [1, 2, 3]),
+    "عدد اعلام‌شده توسط کارشناس با شمارش تیکت‌های CRM (سطح «ثبت نام حقیقی/حقوقی» و «صدور از محل سود») مقایسه شده است.");
   h += sec("sExpCmp", "مقایسه عملکرد کارشناس — برنچ در برابر CRM", table(
     ["کارشناس", "برنچ: درخواست‌ها", "برنچ: خالص", "CRM: کل تیکت", "CRM: فعال", "CRM: حل شده", "CRM: تیکت مغایر"],
     state.expertCompare.map(o => [escHtml(o.name),
@@ -1263,6 +1323,13 @@ function buildExportSheets() {
     ["مشتریان یونیک CRM", uniCrm], ["مشتریان یونیک برنچ", uniBranch],
     ["کارشناسان CRM", state.expertCrm.map(o => o.name).join("، ")]
   ]});
+  const tb = state.ticketBreakdown || ticketBreakdown(state.tkts || []);
+  sheets.push({ name: "کارنامه تیکت", rows: [["گروه", "دسته", "تعداد"], ...ticketBreakdownRows(tb)] });
+  sheets.push({ name: "ثبت‌نام و سود", rows: [
+    ["عنوان", "عدد اعلام‌شده", "شمارش از CRM", "اختلاف", "نتیجه"],
+    ...(state.regManual || []).map(r => [r.label, r.entered === null ? "" : r.entered, r.expected,
+      r.entered === null ? "" : r.entered - r.expected, r.ok === null ? "وارد نشده" : r.ok ? "مطابق" : "مغایرت"])
+  ]});
   sheets.push({ name: "تطبیق اعداد", rows: [
     ["عنوان", "عدد وارد‌شده", "مبنای فایل برنچ", "اختلاف", "نتیجه"],
     ...state.manual.map(r => [r.label, r.entered === null ? "" : r.entered, r.expected,
@@ -1345,10 +1412,16 @@ function scopedTickets(tickets, selected) {
 }
 function clearReport() {
   state.tkts = [];
+  state.regConfirmed = false;
+  state.regManual = [];
+  state.regBasis = null;
   for (const id of ["scope", "reportLine", "verdict", "kpis", "chartFunds", "chartStatus", "chartExperts", "report", "manualReport"]) $(id).textContent = "";
-  for (const key of ["disc", "totals", "fundPerf", "expertBranch", "expertCrm", "expertCompare", "days", "branches", "sites", "day"]) delete state[key];
+  for (const key of ["disc", "totals", "fundPerf", "expertBranch", "expertCrm", "expertCompare", "days", "branches", "sites", "day", "ticketBreakdown"]) delete state[key];
   $("tktFile").value = "";
   setFileName("tktFileName");
+  $("regForm").classList.add("hidden");
+  for (const id of ["regReal", "regLegal", "regProfit"]) { const el = $(id); el.value = ""; el.removeAttribute("aria-invalid"); }
+  feedback("regMsg");
   delete state.fileNames.crm;
 }
 function clearScope() {
@@ -1558,6 +1631,29 @@ $("paymentForm").addEventListener("submit", e => {
   showStep(5);
 });
 
+/* گام پرسش ثبت‌نام و صدور از محل سود پس از بارگذاری CRM */
+$("regForm").addEventListener("submit", e => {
+  e.preventDefault();
+  if (state.step !== 5) return;
+  let firstError;
+  const defs = [["regReal", "ثبت‌نام حقیقی", state.regBasis.real], ["regLegal", "ثبت‌نام حقوقی", state.regBasis.legal], ["regProfit", "صدور از محل سود", state.regBasis.profit]];
+  const rows = defs.map(([id, label, expected]) => {
+    const input = $(id);
+    const entered = parseMoney(input.value);
+    if (Number.isNaN(entered)) { input.setAttribute("aria-invalid", "true"); firstError ||= input; }
+    return { label, entered, expected, ok: entered === null ? null : entered === expected };
+  });
+  if (firstError) {
+    feedback("regMsg", "تعداد را با رقم کامل و بدون اعشار یا علامت منفی وارد کنید (مثلاً ۱۲).", true);
+    firstError.focus();
+    return;
+  }
+  feedback("regMsg");
+  state.regManual = rows;
+  state.regConfirmed = true;
+  showReport();
+});
+
 async function readReportFile(file, type) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (!bytes.length) throw new Error("فایل خالی است.");
@@ -1576,12 +1672,12 @@ async function readReportFile(file, type) {
   return rows;
 }
 function showReport() {
-  if (state.step !== 5 || !state.recipient || !state.selected || !state.reqs.length || !state.paymentConfirmed || !state.tkts.length) return;
+  if (state.step !== 5 || !state.recipient || !state.selected || !state.reqs.length || !state.paymentConfirmed || !state.regConfirmed || !state.tkts.length) return;
   const d = reconcile(state.reqs, state.tkts);
   const { selected } = state;
   Object.assign(state, { disc: d, totals: d.totals, fundPerf: d.fundPerf, expertBranch: d.expertBranch,
     expertCrm: d.expertCrm, expertCompare: d.expertCompare, day: selected.day, days: [selected.day],
-    branches: [selected.branch], sites: [...new Set(state.tkts.map(t => t.site))] });
+    branches: [selected.branch], sites: [...new Set(state.tkts.map(t => t.site))], ticketBreakdown: ticketBreakdown(state.tkts) });
   render();
   buildManualReport();
   feedback("exportMsg");
@@ -1624,7 +1720,7 @@ async function handleUpload(input, type) {
       state.tkts = match;
       state.fileNames.crm = file.name;
       feedback(msg);
-      showReport();
+      buildRegForm();
     }
   } catch (e) {
     if (version !== uploadVersion) return;
@@ -1733,7 +1829,7 @@ $("dlBtn").onclick = () => {
 };
 showStep(1, false);
 
-window.App = { state, findBranchScopes, scopedTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows, fundOK, fundCanon, FUND_DIRECTORY };
+window.App = { state, findBranchScopes, scopedTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows, fundOK, fundCanon, FUND_DIRECTORY, ticketBreakdown, regBasisCounts };
 </script>
 </body>
 </html>

@@ -137,8 +137,32 @@ App.state.days = ["1405/09/19"]; App.state.sites = ["مشهد"]; App.state.branc
 App.state.manual = []; App.state.fundPerf = a.fundPerf; App.state.totals = a.totals;
 App.state.expertBranch = a.expertBranch; App.state.expertCrm = a.expertCrm; App.state.expertCompare = a.expertCompare;
 const ex = App.buildExportSheets();
-eq(ex.length, 10, "export sheet count");
+eq(ex.length, 13, "export sheet count");
 eq(ex[0].rows[0][0], "تاریخ گزارش", "export summary first cell");
+
+/* کارنامه تیکت: شمارش وضعیت/کانال/موضوع/SLA */
+const bd = App.ticketBreakdown([
+  { status: "حل شده", origin: "شعب", lvl1: "ثبت نام", sla: "موفقیت آمیز بوده است" },
+  { status: "حل شده", origin: "شعب", lvl1: "صدور", sla: "" },
+  { status: "لغو شده", origin: "تلفن", lvl1: "", sla: "" }
+]);
+eq(bd.status[0][0], "حل شده", "breakdown status key");
+eq(bd.status[0][1], 2, "breakdown status count");
+eq(bd.channel.find(x => x[0] === "تلفن")[1], 1, "breakdown channel count");
+eq(bd.sla.find(x => x[0] === "موفقیت آمیز بوده است")[1], 1, "breakdown sla count");
+eq(bd.total, 3, "breakdown total");
+
+/* شمارش ثبت‌نام و صدور از محل سود از تیکت‌های CRM */
+const regWb = App.writeXlsx([{ name: "s", rows: [["(تغییر ندهید) مورد", "سطح یک", "سطح دو", "سطح سه", "صندوق", "وضعیت", "کد ملی (مشتری) (شخص)", "مالک", "تاریخ ایجاد", "مشتری"],
+  ["R1", "ثبت نام", "ثبت نام حقیقی", "", "", "حل شده", "1111111111", "x", "1405/09/19 09:00:00 ق.ظ", "الف"],
+  ["R2", "ثبت نام", "ثبت نام حقیقی", "", "", "حل شده", "2222222222", "x", "1405/09/19 09:05:00 ق.ظ", "ب"],
+  ["R3", "ثبت نام", "ثبت نام حقوقی", "", "", "حل شده", "3333333333", "x", "1405/09/19 09:10:00 ق.ظ", "ج"],
+  ["R4", "صندوق", "صدور از محل سود", "", "گنجینه", "حل شده", "4444444444", "x", "1405/09/19 09:15:00 ق.ظ", "د"],
+  ["R5", "صندوق", "صدور / خرید", "صدور از محل سود", "تداوم", "حل شده", "5555555555", "x", "1405/09/19 09:20:00 ق.ظ", "ه"],
+  ["R6", "راهنمایی", "سود", "صدور از محل سود", "", "حل شده", "6666666666", "x", "1405/09/19 09:25:00 ق.ظ", "و"]
+]}]);
+App.state.tkts = App.parseTicketsWb(await App.parseXLSXBuffer(regWb));
+eq(JSON.stringify(App.regBasisCounts()), JSON.stringify({ real: 2, legal: 1, profit: 2 }), "registration/profit basis counts from real ticket shapes");
 
 /* نرم‌گیری: کد ملی با/بدون صفر ابتدا، نام با نیم‌فاصله/فاصله، صندوق با کلمه «صندوق» */
 eq(App.reconcile([{ no: "1", dir: "صدور", fund: "صندوق گنجینه", amount: 5, nid: "871234567", day: "1405/09/19", time: "10:00:00", created: "", pay: "", reg: "", branch: "", name: "x" }],
@@ -295,8 +319,16 @@ eq(App.state.tkts.length, 0, "mismatched tickets are not kept");
 phase(5);
 const validTickets = [tktHeader, ...tktRows.slice(1), ...wrongTickets.slice(1)];
 await upload("tktFile", "crm.xlsx", workbook(validTickets));
+phase(5);
+eq($("regForm").classList.contains("hidden"), false, "registration counts are asked after CRM upload");
+$("regReal").value = "1";
+$("regProfit").value = "0";
+submit("regForm");
 phase(6);
 eq($("tktFileName").textContent, "crm.xlsx", "selected CRM filename is displayed");
+eq($("sReg").textContent.includes("مغایرت دارد"), true, "registration count mismatch reported");
+eq($("sReg").textContent.includes("وارد نشده"), true, "blank registration count not marked as matched");
+eq($("sTkts").textContent.includes("حل شده"), true, "ticket breakdown section rendered");
 eq(App.state.tkts.length, 4, "only exact CRM branch/date rows reach report");
 eq($("scope").textContent.includes("وحید احمد بیگی"), true, "final report identifies confirmed recipient");
 eq($("manualReport").textContent.includes("مغایرت دارد"), true, "manual exception reported");
@@ -334,6 +366,9 @@ phase(5);
 eq(App.state.manual.every(r => r.entered === 0), true, "all-zero case records zero without producing report");
 const csvTickets = [tktHeader, changeScope(tktRows[1], "شعبه مشهد", "۱۴۰۵/۹/۱۹")].map(r => r.join(",")).join("\n");
 await upload("tktFile", "crm.csv", bytes(csvTickets));
+phase(5);
+eq($("regForm").classList.contains("hidden"), false, "reg form re-asked for the new CRM file");
+submit("regForm");
 phase(6);
 eq(App.state.tkts.length, 1, "CRM CSV supports Persian dates and a branch prefix");
 
