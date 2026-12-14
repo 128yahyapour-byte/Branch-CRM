@@ -362,7 +362,7 @@
           <div id="paymentFields"></div>
           <div class="correction">
             <p id="paymentNotice"></p>
-            <div id="addFundControls" class="actions hidden"><div><label class="field" for="fundChoice">صندوق برای اصلاح</label><select class="control" id="fundChoice" name="fund"></select></div><button class="secondary" type="button" id="addFund">افزودن صندوق</button></div>
+            <div id="addFundControls" class="actions hidden"><div><label class="field" for="fundChoice">صندوق برای اصلاح</label><select class="control" id="fundChoice" name="fund"></select></div><div><label class="field" for="fundTypeChoice">نوع صدور</label><select class="control" id="fundTypeChoice" name="fundType"><option value="both">هر دو</option><option value="pos">پوز</option><option value="bank">فیش بانکی و مجازی</option></select></div><button class="secondary" type="button" id="addFund">افزودن صندوق</button></div>
             <div id="paymentExtra"></div>
           </div>
           <div id="paymentMsg" class="feedback" aria-live="polite"></div>
@@ -1545,16 +1545,25 @@ $("scopeForm").addEventListener("submit", e => {
     clearScope();
     state.selected = { key, day, branch: detail.name };
     state.reqs = state.branchRows.filter(r => r.day === day && branchKey(r.branch) === key);
-    state.funds = paymentFunds(state.reqs);
+    state.funds = withDirectoryFunds(paymentFunds(state.reqs));
     buildPaymentForm();
   }
   showStep(4);
 });
 
+/* همه صندوق‌های رسمی در گام مبالغ باشند؛ حتی اگر فایل برنچ آن روز ردیفی برایشان نداشته باشد */
+function withDirectoryFunds(funds) {
+  const have = new Set(funds.map(f => f.key));
+  for (const f of FUND_DIRECTORY) if (!have.has(f.canon)) funds.push({ key: f.canon, name: f.canon, pos: 0, bank: 0 });
+  funds.sort((a, b) => a.name.localeCompare(b.name, "fa"));
+  return funds;
+}
+
 const payTypes = [["pos", "پوز"], ["bank", "فیش بانکی و مجازی"]];
 const payInputId = (kind, i) => "payment_" + kind + "_" + i;
-function paymentCard(fund, i, extra = false) {
-  const fields = payTypes.filter(([kind]) => extra ? fund[kind] === 0 : fund[kind] !== 0).map(([kind, label]) => {
+function paymentCard(fund, i, kinds) {
+  const wanted = Array.isArray(kinds) ? kinds : payTypes.filter(([kind]) => fund[kind] !== 0).map(([k]) => k);
+  const fields = payTypes.filter(([kind]) => wanted.includes(kind)).map(([kind, label]) => {
     const id = payInputId(kind, i);
     return '<div><label class="field" for="' + id + '">' + label + ' (ریال)</label><input type="text" class="mny num" id="' + id + '" name="' + id + '" inputmode="numeric" autocomplete="off" spellcheck="false" aria-describedby="paymentHint paymentMsg"></div>';
   }).join("");
@@ -1583,9 +1592,11 @@ $("addFund").onclick = () => {
   const i = Number($("fundChoice").value), fund = state.funds[i];
   if (!fund || state.addedFunds.has(i)) return;
   state.addedFunds.add(i);
-  $("paymentExtra").insertAdjacentHTML("beforeend", paymentCard(fund, i, true));
+  const mode = $("fundTypeChoice").value;
+  const kinds = mode === "both" ? ["pos", "bank"] : [mode];
+  $("paymentExtra").insertAdjacentHTML("beforeend", paymentCard(fund, i, kinds));
   fillCorrectionList();
-  $(payInputId(fund.pos === 0 ? "pos" : "bank", i)).focus();
+  $(payInputId(kinds[0], i)).focus();
 };
 function parseMoney(input) {
   const raw = asciiDigits(input).trim();
