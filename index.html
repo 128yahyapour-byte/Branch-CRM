@@ -1409,7 +1409,7 @@ function findBranchScopes(rows) {
 function scopedTickets(tickets, selected) {
   /* خروجی واقعی CRM ستون شعبه ندارد؛ فیلتر: همان تاریخ + (ستون شعبه اگر بود، وگرنه منشا «شعب») */
   return tickets.filter(t => t.day === selected.day &&
-    (branchKey(t.site) === selected.key || (!t.site && softKey(t.origin) === softKey("شعب"))));
+    ((t.site && branchKey(t.site) === selected.key) || (!t.site && softKey(t.origin) === softKey("شعب"))));
 }
 function clearReport() {
   state.tkts = [];
@@ -1633,6 +1633,13 @@ $("paymentForm").addEventListener("submit", e => {
 });
 
 /* گام پرسش ثبت‌نام و صدور از محل سود پس از بارگذاری CRM */
+function buildRegForm() {
+  state.regBasis = regBasisCounts();
+  for (const id of ["regReal", "regLegal", "regProfit"]) { const el = $(id); el.value = ""; el.removeAttribute("aria-invalid"); }
+  feedback("regMsg");
+  $("regForm").classList.remove("hidden");
+  $("regReal").focus();
+}
 $("regForm").addEventListener("submit", e => {
   e.preventDefault();
   if (state.step !== 5) return;
