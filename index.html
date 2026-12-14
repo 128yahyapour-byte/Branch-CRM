@@ -140,6 +140,14 @@
   .expert-legend i.done { background: var(--teal); }
   .expert-legend i.active { background: var(--gold); }
   .foot { text-align: center; color: var(--ink-2); font-size: 11.5px; margin-top: 26px; }
+  .archive-overlay { position: fixed; inset: 0; background: rgba(14,42,49,.55); display: grid; place-items: center; z-index: 40; padding: 20px; }
+  .archive-panel { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; width: min(560px, 100%); max-height: 80vh; overflow: auto; box-shadow: 0 12px 40px rgba(14,42,49,.25); }
+  .archive-panel h3 { margin: 0 0 10px; color: var(--teal-deep); }
+  .archive-panel ul { margin: 0; padding: 0; }
+  .archive-item { list-style: none; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .archive-item b { font-size: 13px; }
+  .archive-item .actions { margin: 0; }
+  .archive-item .muted { font-size: 12px; }
   @media (max-width: 640px) {
     body { font-size: 15px; }
     .masthead { padding: 18px 14px 22px; }
@@ -373,7 +381,7 @@
 
   <div id="reportView" class="hidden">
     <header class="report-head">
-      <div class="report-heading"><div><p class="step-counter">مرحله ۶ از ۶ · گزارش نهایی</p><h2 id="reportTitle" tabindex="-1">گزارش تطبیق روزانه</h2></div><div class="actions"><button type="button" class="secondary" data-back="5">بازگشت به فایل CRM</button><button type="button" class="secondary" id="pdfBtn">دانلود گزارش (PDF)</button><button type="button" id="dlBtn">دانلود گزارش (اکسل)</button></div></div>
+      <div class="report-heading"><div><p class="step-counter">مرحله ۶ از ۶ · گزارش نهایی</p><h2 id="reportTitle" tabindex="-1">گزارش تطبیق روزانه</h2></div><div class="actions"><button type="button" class="secondary" data-back="5">بازگشت به فایل CRM</button><button type="button" class="secondary hidden" id="archiveSaveBtn">ذخیره در آرشیو</button><button type="button" class="secondary hidden" id="archiveListBtn">آرشیو گزارش‌ها</button><button type="button" class="secondary" id="pdfBtn">دانلود گزارش (PDF)</button><button type="button" id="dlBtn">دانلود گزارش (اکسل)</button></div></div>
       <div class="scope" id="scope"></div>
       <p class="reportline" id="reportLine"></p>
       <div id="exportMsg" class="feedback" aria-live="polite"></div>
@@ -390,6 +398,9 @@
     </section>
     <div id="report"></div>
     <section class="card" id="final"><h2>تطبیق مبالغ اعلام‌شده</h2><div id="manualReport"></div></section>
+  </div>
+  <div id="archiveOverlay" class="archive-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="archiveTitle">
+    <div class="archive-panel"><h3 id="archiveTitle">آرشیو گزارش‌ها</h3><ul id="archiveList"></ul><div class="actions"><button type="button" class="secondary" id="archiveClose">بستن</button></div></div>
   </div>
   <div class="foot">دفتر کنترل عملیات · طراحی <a href="https://128y.ir" target="_blank" rel="noopener" translate="no">128Y</a></div>
 </main>
@@ -1621,6 +1632,52 @@ for (const button of document.querySelectorAll("[data-back]")) button.onclick = 
   }
   showStep(to);
 };
+/* ---------- آرشیو نرم‌افزار دسکتاپ (فقط در پوسته ویندوزی) ---------- */
+const desktop = window.desktop || null;
+if (desktop) {
+  const toBase64 = ab => {
+    const bytes = new Uint8Array(ab);
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  };
+  for (const id of ["archiveSaveBtn", "archiveListBtn"]) $(id).classList.remove("hidden");
+  $("archiveSaveBtn").onclick = async () => {
+    if (state.step !== 6) return;
+    try {
+      const d = state.disc || { reqAlone: [], tktAlone: [], tktDup: [], amtDiff: [] };
+      await desktop.archiveSave({
+        name: "گزارش تطبیق " + state.selected.branch + " " + state.selected.day.replace(/\//g, "-"),
+        branch: state.selected.branch, day: state.selected.day, recipient: state.recipient,
+        issues: d.reqAlone.length + d.tktAlone.length + d.tktDup.length + d.amtDiff.length,
+        xlsx: toBase64(writeXlsx(buildExportSheets()))
+      });
+      feedback("exportMsg", "گزارش در آرشیو نرم‌افزار ذخیره شد.");
+    } catch { feedback("exportMsg", "ذخیره در آرشیو ممکن نشد. دوباره تلاش کنید.", true); }
+  };
+  const openArchive = async () => {
+    const items = await desktop.archiveList();
+    $("archiveList").innerHTML = items.length ? items.map(i =>
+      '<li class="archive-item"><div><b>' + escHtml(i.name) + '</b><div class="muted">' +
+      escHtml(String(i.savedAt || "").slice(0, 10)) + " · " + escHtml(i.recipient || "—") + " · " +
+      (Number(i.issues) ? fa(i.issues) + " مغایرت" : "بدون مغایرت") +
+      '</div></div><div class="actions"><button type="button" data-export="' + i.id + '">فایل اکسل</button>' +
+      '<button type="button" class="secondary" data-del="' + i.id + '">حذف</button></div></li>').join("")
+      : '<li class="muted">هنوز گزارشی ذخیره نشده است.</li>';
+    $("archiveOverlay").classList.remove("hidden");
+  };
+  $("archiveListBtn").onclick = openArchive;
+  $("archiveClose").onclick = () => $("archiveOverlay").classList.add("hidden");
+  $("archiveList").onclick = async e => {
+    const t = e.target.closest("button");
+    if (!t) return;
+    if (t.dataset.export) {
+      const p = await desktop.archiveExport(t.dataset.export);
+      if (p) feedback("exportMsg", "فایل در «" + p + "» ذخیره شد.");
+    }
+    if (t.dataset.del) { await desktop.archiveDelete(t.dataset.del); openArchive(); }
+  };
+}
 $("pdfBtn").onclick = () => {
   if (state.step !== 6) return;
   const title = document.title;

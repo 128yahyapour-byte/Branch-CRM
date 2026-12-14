@@ -194,4 +194,8 @@ execFileSync("npx", ["--no-install", "javascript-obfuscator", appFile, gateFile,
   "--string-array-threshold", "1",
   "--unicode-escape-sequence", "true",
 ], { cwd: outDir, stdio: "inherit" });
+
+/* manifest برای به‌روزرسانی خودکار پوسته دسکتاپ: نام فایل‌های هش‌دار همین نسخه */
+const manifest = { generatedAt: new Date().toISOString(), files: { gate: gateFile, app: appFile } };
+writeFileSync(path.join(outDir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 console.log("BUILT:", outDir);

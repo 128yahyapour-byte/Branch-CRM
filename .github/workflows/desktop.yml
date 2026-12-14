@@ -1,0 +1,31 @@
+name: build-desktop
+# نصاب ویندوزی پوسته گزارش — گزارشِ درونش خودش از سایت به‌روز می‌شود
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build report bundle (bundled fallback copy)
+        run: |
+          npm install --no-audit --no-fund
+          node tools/build-site.mjs desktop/resources/site
+      - name: Install desktop dependencies
+        run: npm install --no-audit --no-fund
+        working-directory: desktop
+      - name: Build Windows installer
+        run: npx electron-builder --win nsis --publish never
+        working-directory: desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: desktop/dist/*.exe
+          if-no-files-found: error

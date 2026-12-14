@@ -1,0 +1,27 @@
+{
+  "name": "ibshop-report-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "پوسته دسکتاپ گزارش تطبیق برنچ و CRM — نصب یک‌بار، محتوا خودکار به‌روز می‌شود",
+  "main": "main.js",
+  "scripts": {
+    "dist": "electron-builder --win nsis --publish never"
+  },
+  "devDependencies": {
+    "electron": "33.2.0",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "ir.128y.report.desktop",
+    "productName": "IB Daily Report",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload.js"],
+    "extraResources": [{ "from": "resources/site", "to": "site" }],
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }] },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Gozareshgiri-Setup-${version}.exe"
+    }
+  }
+}
