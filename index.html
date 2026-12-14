@@ -155,6 +155,18 @@
   .hub-view { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
   .hub-user { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0; }
   .hub-note { color: var(--ink-2); font-size: 12.5px; margin: 10px 0 0; }
+  details.sec { padding: 0; }
+  details.sec > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 10px 6px; }
+  details.sec > summary::-webkit-details-marker { display: none; }
+  details.sec > summary h2 { margin: 0; font-size: clamp(16px, 2.2vw, 20px); display: block; }
+  details.sec > summary .chev { flex: none; color: var(--ink-2); font-size: 13px; }
+  details.sec > summary .chev::before { content: "◂"; }
+  details.sec[open] > summary .chev::before { content: "▾"; }
+  details.sec > summary:hover, details.sec > summary:focus-visible { background: #f2f7f7; }
+  details.sec[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+  details.sec.ok { border-inline-start: 5px solid var(--ok); }
+  details.sec.bad { border-inline-start: 5px solid var(--bad); }
+  details.sec.bad > summary h2 { color: var(--bad); }
   @media (max-width: 640px) {
     body { font-size: 15px; }
     .masthead { padding: 18px 14px 22px; }
@@ -428,18 +440,13 @@
       <p class="reportline" id="reportLine"></p>
       <div id="exportMsg" class="feedback" aria-live="polite"></div>
     </header>
-    <nav class="secnav" id="secnav" aria-label="بخش‌های گزارش"><div class="in"><a href="#sumSec">خلاصه</a><a href="#sCharts">نمودارها</a><a href="#sFunds">صندوق‌ها</a><a href="#sExpCmp">کارشناسان</a><a href="#sDisc">مغایرت‌ها</a><a href="#final">تطبیق اعداد</a></div></nav>
+    <nav class="secnav" id="secnav" aria-label="بخش‌های گزارش"><div class="in"><a href="#sumSec">خلاصه</a><a href="#sFunds">صندوق‌ها</a><a href="#sTkts">کارنامه تیکت</a><a href="#sReg">ثبت‌نام و سود</a><a href="#sExpCmp">مقایسه کارشناسان</a><a href="#sExpBr">کارشناسان برنچ</a><a href="#sExpCrm">کارشناسان CRM</a><a href="#sDisc">مغایرت‌ها</a><a href="#final">تطبیق مبالغ</a></div></nav>
     <section id="sumSec" aria-labelledby="summaryTitle"><h2 id="summaryTitle" class="sr-only">خلاصه گزارش</h2><div id="verdict"></div><div id="kpis"></div></section>
-    <section class="card charts-card" id="sCharts">
-      <h2>نمای کلی عملیات</h2>
-      <div class="charts">
-        <div class="chartbox wide"><h3>مبلغ صدور و ابطال هر صندوق (میلیارد ریال)</h3><div id="chartFunds"></div></div>
-        <div class="chartbox"><h3>وضعیت تیکت‌های CRM</h3><div id="chartStatus"></div></div>
-        <div class="chartbox"><h3>تیکت هر کارشناس CRM</h3><div id="chartExperts"></div></div>
-      </div>
-    </section>
     <div id="report"></div>
-    <section class="card" id="final"><h2>تطبیق مبالغ اعلام‌شده</h2><div id="manualReport"></div></section>
+    <details class="card sec ok" id="final">
+      <summary><h2>تطبیق مبالغ اعلام‌شده</h2><span class="chev" aria-hidden="true"></span></summary>
+      <div id="manualReport"></div>
+    </details>
   </div>
   <div id="archiveOverlay" class="archive-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="archiveTitle">
     <div class="archive-panel"><h3 id="archiveTitle">آرشیو گزارش‌ها</h3><ul id="archiveList"></ul><div class="actions"><button type="button" class="secondary" id="archiveClose">بستن</button></div></div>
@@ -1109,11 +1116,9 @@ function render() {
       kpi("مشتری یکتای برنچ", fa(uniBranch), "کد ملی یکتا در برنچ") +
       kpi("درخواست صدور/ابطال", fa(reqs.filter(r => r.dir).length), "ردیف فایل برنچ") +
       kpi("تیکت ثبت صدور/ابطال", fa(tkts.filter(t => t.isReg && t.dir).length), "ثبت‌شده در CRM"));
-  document.getElementById("chartFunds").innerHTML = fundChart();
-  document.getElementById("chartStatus").innerHTML = svgStatus();
-  $("chartExperts").innerHTML = svgExperts();
-
-  const sec = (id, title, body, note) => '<section class="card" id="' + id + '"><h2>' + title + "</h2>" + (note ? '<div class="muted note">' + note + "</div>" : "") + body + "</section>";
+  const sec = (id, title, body, note, tone) => '<details class="card sec ' + (tone || "ok") + '" id="' + id + '">' +
+    "<summary><h2>" + title + '</h2><span class="chev" aria-hidden="true"></span></summary>' +
+    (note ? '<div class="muted note">' + note + "</div>" : "") + body + "</details>";
   let h = "";
   const fundRows = state.fundPerf.map(f => [escHtml(f.fund), fa(f.buyN), money(f.buyA), fa(f.sellN), money(f.sellA),
     '<span class="' + (f.net >= 0 ? "tag-ok" : "tag-bad") + '">' + money(f.net) + "</span>", money(f.pos), fa(f.tBuy), fa(f.tSell)]);
@@ -1156,7 +1161,7 @@ function render() {
   const discSection = (title, rows, head, numCols) => '<details class="disc"' + (rows.length ? " open" : "") + "><summary>" + title + " — " +
     (rows.length ? '<span class="badge bad">' + fa(rows.length) + "</span>" : '<span class="badge">۰</span>') + "</summary>" +
     (rows.length ? table(head, rows, numCols) : '<div class="msg ok">موردی یافت نشد</div>') + "</details>";
-  h += '<section class="card" id="sDisc"><h2>مغایرت‌ها</h2>' +
+  h += '<details class="card sec bad" id="sDisc"><summary><h2>مغایرت‌ها</h2><span class="chev" aria-hidden="true"></span></summary>' +
     discSection("درخواست بدون تیکت (در برنچ ثبت، در CRM نیست)",
       d.reqAlone.map(r => [escHtml(r.no), r.dir, escHtml(r.name), r.nid, escHtml(r.fund), money(r.amount), escHtml(expertName(r.reg) || r.reg || "—"), escHtml(r.created)]),
       ["شماره درخواست", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس برنچ", "تاریخ ایجاد"], [0, 3, 5]) +
@@ -1172,7 +1177,7 @@ function render() {
     discSection("اختلاف مبلغ بین تیکت و درخواست",
       d.amtDiff.map(p => [escHtml(p.req.no), escHtml(p.req.name), p.req.nid, escHtml(p.req.fund), money(p.req.amount), money(p.tkt.amount), escHtml(expertName(p.req.reg) || p.tkt.owner || "—"), escHtml(p.tkt.id)]),
       ["شماره درخواست", "مشتری", "کد ملی", "صندوق", "مبلغ درخواست", "مبلغ تیکت", "کارشناس", "شناسه مورد"], [0, 2, 4, 5]) +
-    "</section>";
+    "</details>";
   document.getElementById("report").innerHTML = h;
 }
 
@@ -1449,7 +1454,7 @@ function clearReport() {
   state.regManual = [];
   state.regBasis = null;
   if (state.sourceFiles) delete state.sourceFiles.crm;
-  for (const id of ["scope", "reportLine", "verdict", "kpis", "chartFunds", "chartStatus", "chartExperts", "report", "manualReport"]) $(id).textContent = "";
+  for (const id of ["scope", "reportLine", "verdict", "kpis", "report", "manualReport"]) $(id).textContent = "";
   for (const key of ["disc", "totals", "fundPerf", "expertBranch", "expertCrm", "expertCompare", "days", "branches", "sites", "day", "ticketBreakdown"]) delete state[key];
   $("tktFile").value = "";
   setFileName("tktFileName");
@@ -1992,6 +1997,10 @@ $("hubLearn").onclick = () => {
     ]) + '<p class="hub-note">قاعده مغایرت‌گیری: پوز با برگه‌های فیزیکی شعبه، جمع فیش بانکی و مجازی با فیش‌های شعبه، هر مشتری در هر صندوق فقط یک تیکت صدور و یک ابطال؛ ثبت‌نام و صدور از محل سود با شمارش CRM؛ اینترنتی و ابطال‌ها مغایرت‌گیری نمی‌شوند.</p>';
 };
 if (desktop) startHub(); else showStep(1, false);
+for (const a of document.querySelectorAll("#secnav a")) a.addEventListener("click", () => {
+  const d = document.getElementById((a.getAttribute("href") || "").slice(1));
+  if (d && d.tagName === "DETAILS") d.open = true;
+});
 
 window.App = { state, findBranchScopes, scopedTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows, fundOK, fundCanon, FUND_DIRECTORY, ticketBreakdown, regBasisCounts };
 </script>
