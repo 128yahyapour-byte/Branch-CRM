@@ -1792,7 +1792,9 @@ if (desktop) {
     if (state.step !== 6) return;
     try {
       const d = state.disc || { reqAlone: [], tktAlone: [], tktDup: [], amtDiff: [] };
-      const pdf = await desktop.capturePdf();
+      /* پوسته‌های قدیمی capturePdf/فایل‌ها را ندارند؛ در نبودشان، آرشیو بدون خطا اما کامل‌تر نشده ذخیره می‌شود */
+      const fullShell = typeof desktop.capturePdf === "function";
+      const pdf = fullShell ? await desktop.capturePdf() : "";
       const sf = state.sourceFiles || {};
       await desktop.archiveSave({
         name: "گزارش تطبیق " + state.selected.branch + " " + state.selected.day.replace(/\//g, "-"),
@@ -1801,7 +1803,8 @@ if (desktop) {
         xlsx: toBase64(writeXlsx(buildExportSheets())), pdf,
         branchFile: sf.branch || null, crmFile: sf.crm || null
       });
-      feedback("exportMsg", "گزارش به‌همراه فایل‌ها و خروجی‌ها در آرشیو ذخیره شد.");
+      feedback("exportMsg", fullShell ? "گزارش به‌همراه فایل‌ها و خروجی‌ها در آرشیو ذخیره شد."
+        : "گزارش در آرشیو ذخیره شد. برای آرشیو کامل (فایل برنچ/CRM و PDF)، نصاب تازه پوسته را یک‌بار دیگر نصب کنید.");
     } catch { feedback("exportMsg", "ذخیره خودکار آرشیو ممکن نشد.", true); }
   };
   const openArchive = async () => {
