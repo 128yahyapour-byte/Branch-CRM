@@ -1454,7 +1454,8 @@ function paymentCard(fund, i, extra = false) {
   return '<fieldset class="payment-fund"><legend>' + escHtml(fund.name) + '</legend><div class="payment-fields">' + fields + '</div></fieldset>';
 }
 function fillCorrectionList() {
-  const options = state.funds.flatMap((f, i) => !state.addedFunds.has(i) && (!f.pos || !f.bank) ? [[String(i), f.name]] : []);
+  /* همه صندوق‌ها در فهرست اصلاح می‌آیند؛ جز صندوق‌هایی که همین حالا کارت و ورودی دارند */
+  const options = state.funds.flatMap((f, i) => !state.addedFunds.has(i) && !(f.pos || f.bank) ? [[String(i), f.name]] : []);
   setOptions($("fundChoice"), options, "انتخاب صندوق");
   $("addFundControls").classList.toggle("hidden", !options.length);
   $("addFund").disabled = $("fundChoice").value === "";
