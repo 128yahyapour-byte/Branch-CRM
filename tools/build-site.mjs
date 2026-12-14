@@ -36,7 +36,12 @@ const PHONE_NOTICE_HTML = '<main class="card">' + PHONE_NOTICE_INNER + "</main>"
 
 const appBundle = `"use strict";(()=>{document.title="تطبیق برنچ و CRM — گزارش روزانه";
 if (${PHONE_CHECK}) { document.body.innerHTML = ${JSON.stringify(PHONE_NOTICE_HTML)}; return; }
-document.body.innerHTML="<style>"+${JSON.stringify(styles)}+"</style>"+${JSON.stringify(markup)};\n${code}\n})();\n`;
+/* بازنشانی سبک‌های صفحه قفل: بدون این، کارت ۳۸۰px و چینش وسط‌چین body روی گزارش می‌ماند */
+document.body.innerHTML="<style>"+${JSON.stringify(
+  "body{display:block;place-items:initial;padding:0;min-height:0;background:#eef2f4;}" +
+  ".card{width:auto;text-align:start;}" +
+  "input,select,textarea{letter-spacing:normal;}"
+)}"</style><style>"+${JSON.stringify(styles)}+"</style>"+${JSON.stringify(markup)};\n${code}\n})();\n`;
 
 /* نام فایل‌ها بر پایه هش محتوا: کش مرورگر نسخه تازه را می‌گیرد و نام فایل، منطق را لو نمی‌دهد */
 const appFile = "app." + hashOf(appBundle) + ".js";
