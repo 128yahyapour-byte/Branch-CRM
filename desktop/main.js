@@ -87,13 +87,20 @@ app.whenReady().then(async () => {
 
   /* آرشیو گزارش‌ها: در پوشه داده خود نرم‌افزار (AppData) نگه‌داری می‌شود */
   ipcMain.handle("archive:list", async () => (await readJSON(archiveFile(), { items: [] })).items || []);
+  ipcMain.handle("archive:pdf", async e => {
+    const win = BrowserWindow.fromWebContents(e.sender);
+    if (!win) return null;
+    const buf = await win.webContents.printToPDF({ printBackground: true, preferCSSPageSize: true });
+    return buf.toString("base64");
+  });
   ipcMain.handle("archive:save", async (e, item) => {
     const data = await readJSON(archiveFile(), { items: [] });
     data.items = data.items || [];
     data.items.unshift({
       id: crypto.randomUUID(), savedAt: new Date().toISOString(),
       name: String(item?.name || "گزارش"), branch: String(item?.branch || ""), day: String(item?.day || ""),
-      recipient: String(item?.recipient || ""), issues: Number(item?.issues) || 0, xlsx: String(item?.xlsx || "")
+      recipient: String(item?.recipient || ""), issues: Number(item?.issues) || 0, xlsx: String(item?.xlsx || ""),
+      pdf: String(item?.pdf || ""), branchFile: item?.branchFile || null, crmFile: item?.crmFile || null
     });
     await fsp.writeFile(archiveFile(), JSON.stringify(data));
     return true;
@@ -104,15 +111,19 @@ app.whenReady().then(async () => {
     await fsp.writeFile(archiveFile(), JSON.stringify(data));
     return true;
   });
-  ipcMain.handle("archive:export", async (e, id) => {
+  const ARCHIVE_FIELDS = { xlsx: item => ["گزارش تطبیق", item.xlsx, ".xlsx"], pdf: item => [item.name, item.pdf, ".pdf"], branchFile: item => [item.branchFile?.name || "فایل برنچ", item.branchFile?.b64, ".csv"], crmFile: item => [item.crmFile?.name || "فایل CRM", item.crmFile?.b64, ".xlsx"] };
+  ipcMain.handle("archive:export-file", async (e, id, kind) => {
     const data = await readJSON(archiveFile(), { items: [] });
     const item = (data.items || []).find(x => x.id === id);
-    if (!item) return null;
+    const pick = ARCHIVE_FIELDS[kind];
+    if (!item || !pick) return null;
+    const [defaultName, b64, ext] = pick(item);
+    if (!b64) return null;
     const { canceled, filePath } = await dialog.showSaveDialog(BrowserWindow.fromWebContents(e.sender), {
-      defaultPath: item.name.replace(/[\\/:*?"<>|]/g, "-") + ".xlsx"
+      defaultPath: String(defaultName || item.name).replace(/[\\/:*?"<>|]/g, "-") + ext
     });
     if (canceled || !filePath) return null;
-    await fsp.writeFile(filePath, Buffer.from(item.xlsx, "base64"));
+    await fsp.writeFile(filePath, Buffer.from(b64, "base64"));
     return filePath;
   });
 

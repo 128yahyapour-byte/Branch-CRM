@@ -348,7 +348,7 @@ eq(window.document.querySelector("#chartExperts .expert-name").textContent, "ک�
 eq(window.document.querySelector("#sFunds th.num") !== null, true, "numeric table headers are left-aligned");
 eq(App.buildExportSheets()[0].rows.find(r => r[0] === "گزارش‌گیرنده")[1], App.state.recipient, "recipient exported by name");
 eq(window.document.querySelector("#pdfBtn") instanceof window.HTMLButtonElement, true, "PDF export button is in the report view");
-eq(window.document.querySelector("#archiveSaveBtn").classList.contains("hidden"), true, "archive UI hidden without desktop bridge");
+eq(window.document.querySelector("#archiveListBtn").classList.contains("hidden"), true, "archive UI hidden without desktop bridge");
 eq(window.document.querySelector("#archiveOverlay").classList.contains("hidden"), true, "archive overlay starts hidden");
 window.document.querySelector('[data-back="5"]').click();
 phase(5);
