@@ -167,6 +167,8 @@
   details.sec.ok { border-inline-start: 5px solid var(--ok); }
   details.sec.bad { border-inline-start: 5px solid var(--bad); }
   details.sec.bad > summary h2 { color: var(--bad); }
+  /* حروف فارسی راست‌چین و اعداد چپ‌چین — در آخرین شیوه‌نامه دوباره تأکید می‌شود */
+  td.num, th.num, .num, .kpi b, input.mny, input.num { direction: ltr; unicode-bidi: plaintext; text-align: left; font-variant-numeric: tabular-nums; }
   @media (max-width: 640px) {
     body { font-size: 15px; }
     .masthead { padding: 18px 14px 22px; }
