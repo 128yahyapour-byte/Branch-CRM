@@ -835,6 +835,7 @@ function parseTicketsWb(wb) {
       origin: c.origin >= 0 ? String(val(r, c.origin)).trim() : "",
       type: c.type >= 0 ? String(val(r, c.type)).trim() : "",
       lvl1: c.lvl1 >= 0 ? String(val(r, c.lvl1)).trim() : "",
+      lvl2: String(val(r, c.lvl2)).trim(), lvl3: String(val(r, c.lvl3)).trim(),
       sla: c.sla >= 0 ? String(val(r, c.sla)).trim() : "",
       created: String(val(r, c.created)), day: jDay(val(r, c.created)), time: jTime(val(r, c.created)),
       amount: c.amount >= 0 ? sheetAmount(val(r, c.amount)) : 0
