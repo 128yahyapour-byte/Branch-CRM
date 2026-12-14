@@ -158,6 +158,7 @@ eq(dirB.fundPerf.length, 1, "two spellings stay one fund");
 eq(App.fundOK("ثروت آفرین تمدن", "ثروت"), true, "ثروت is an alias of ثروت آفرین تمدن");
 eq(App.fundOK("گوهر نفیس تمدن", "گوهر"), true, "گوهر is an alias of گوهر نفیس تمدن");
 eq(App.fundOK("طلای تابش", "تابش"), true, "تابش is an alias of طلای تابش");
+eq(App.fundOK("طلای تابش", "طلا تابان تمدن"), true, "طلا تابان تمدن is the old name of طلای تابش");
 eq(App.fundOK("گنجینه زرین شهر", "نقرفام"), false, "unrelated fund names never match");
 const dirC = App.reconcile(
   [{ no: "1", dir: "صدور", fund: "دلتا", amount: 5, nid: "871234567", day: "1405/09/19", time: "10:00:00", created: "", pay: "", reg: "", branch: "", name: "x" }],
@@ -180,6 +181,22 @@ const dirE = App.reconcile(
    { id: "T2", isReg: true, dir: "ابطال", nid: "0871234567", fund: "گنجینه", amount: 3, day: "1405/09/19", time: "11:05:00", owner: "", status: "", cust: "", created: "" },
    { id: "T3", isReg: true, dir: "صدور", nid: "0912222333", fund: "گنجینه", amount: 9, day: "1405/09/19", time: "12:05:00", owner: "", status: "", cust: "", created: "" }]);
 eq(dirE.tktDup.length, 0, "one ticket per direction per fund is fine; another customer is separate");
+
+/* فایل واقعی CRM: شناسه در «(تغییر ندهید) مورد»، بدون ستون سایت/مبلغ؛ فیلتر با تاریخ + منشا «شعب» */
+const realHeader = ["(تغییر ندهید) مورد", "عنوان مورد", "سطح دو", "سطح سه", "صندوق", "وضعیت", "منشا", "کد ملی (مشتری) (شخص)", "مالک", "تاریخ ایجاد"];
+const realWb = App.writeXlsx([{ name: "همه تیکت ها", rows: [realHeader,
+  ["GUID-1", "مراجعه تست الف به کارشناس ۱", "صدور / خرید", "ثبت صدور", "گنجینه", "حل شده", "شعب", "0871234567", "کارشناس ۱", "1405/09/19 10:05:00 ق.ظ"],
+  ["GUID-2", "تماس تست الف", "صدور / خرید", "ثبت صدور", "گنجینه", "حل شده", "تلفن", "0871234567", "کارشناس ۱", "1405/09/19 10:06:00 ق.ظ"],
+  ["GUID-3", "مراجعه تست الف به کارشناس ۱", "ابطال / فروش", "ثبت  ابطال", "گنجینه", "لغو شده", "شعب", "0871234567", "کارشناس ۱", "1405/09/19 10:07:00 ق.ظ"]
+]}]);
+const realTkts = App.parseTicketsWb(await App.parseXLSXBuffer(realWb));
+eq(realTkts.length, 3, "real CRM export parses without شناسه مورد/سایت/مبلغ columns");
+eq(realTkts[0].id, "GUID-1", "ticket id comes from (تغییر ندهید) مورد");
+const realScoped = App.scopedTickets(realTkts, { key: "", day: "1405/09/19" });
+eq(realScoped.length, 2, "real file scopes by date + منشا شعب; phone channel excluded");
+const realRec = App.reconcile([{ no: "1", dir: "صدور", fund: "گنجینه زرین شهر", amount: 5, nid: "871234567", day: "1405/09/19", time: "10:00:00", created: "", pay: "", reg: "", branch: "", name: "x" }], realScoped);
+eq(realRec.pairs.length, 1, "real ticket pairs with branch request");
+eq(realRec.tktCanceled.length, 1, "canceled ticket is reported separately, not paired");
 eq(App.reconcile([], [{ id: "T1", isReg: true, dir: "صدور", nid: "1", fund: "گنجینه", amount: 0, day: "", time: "", owner: "علی  احمدی", status: "", cust: "", created: "" },
   { id: "T2", isReg: true, dir: "صدور", nid: "2", fund: "گنجینه", amount: 0, day: "", time: "", owner: "علی\u200cاحمدی", status: "", cust: "", created: "" }]).expertCrm.length, 1, "owner names with ZWNJ/space merge");
 

@@ -425,7 +425,7 @@ const FUND_DIRECTORY = [
   { canon: "تداوم اطمینان تمدن", aliases: ["تداوم", "تداوم اطمینان"] },
   { canon: "اندوخته توسعه صادرات آرمانی", aliases: ["اندوخته", "اندوخته آرمانی", "توسعه صادرات آرمانی"] },
   { canon: "پاداش اعتماد تمدن", aliases: ["پاداش", "اعتماد تمدن"] },
-  { canon: "طلای تابش", aliases: ["تابش"] },
+  { canon: "طلای تابش", aliases: ["تابش", "تابان", "طلا تابان", "طلای تابان تمدن"] },
   { canon: "نقرفام", aliases: [] },
   { canon: "ثروت آفرین تمدن", aliases: ["ثروت", "ثروت آفرین"] },
   { canon: "گوهر نفیس تمدن", aliases: ["گوهر", "گوهر نفیس"] },
@@ -781,11 +781,19 @@ function parseRequestsRows(rows) {
   return out;
 }
 
+/* شناسه تیکت در خروجی واقعی در ستون «(تغییر ندهید) مورد» است و در نمونه‌های قدیمی «شناسه مورد» */
+function findTicketRows(sheets) {
+  for (const marker of ["شناسه مورد", "(تغییر ندهید) مورد"]) {
+    try { return findRows(sheets, marker); } catch { /* برگه بعدی */ }
+  }
+  throw new Error("ستون شناسه تیکت («شناسه مورد» یا «(تغییر ندهید) مورد») در هیچ برگه‌ای پیدا نشد.");
+}
+
 function parseTicketsWb(wb) {
-  const rows = findRows(wb.sheets, "شناسه مورد");
+  const rows = findTicketRows(wb.sheets);
   const H = rows[0];
   const c = {
-    id: need(H, "شناسه مورد", true, "XLSX"),
+    id: findColumn(H, ["شناسه مورد", "(تغییر ندهید) مورد"]),
     cust: need(H, "مشتری", true, "XLSX"),
     nid: need(H, "کد ملی", false, "XLSX"),
     owner: need(H, "مالک", true, "XLSX"),
@@ -794,9 +802,11 @@ function parseTicketsWb(wb) {
     lvl3: need(H, "سطح سه", true, "XLSX"),
     status: need(H, "وضعیت", true, "XLSX"),
     site: findColumn(H, ["سایت", "نام شعبه", "شعبه"]),
+    origin: opt(H, "منشا", true),
     created: need(H, "تاریخ ایجاد", true, "XLSX"),
     amount: colOf(H, "مبلغ", true)
   };
+  if (c.id < 0) throw new Error("ستون شناسه تیکت («شناسه مورد» یا «(تغییر ندهید) مورد») پیدا نشد.");
   const out = [];
   for (let i = 1; i < rows.length; i++) {
     const r = rows[i];
@@ -809,6 +819,7 @@ function parseTicketsWb(wb) {
       id: String(val(r, c.id)), cust: String(val(r, c.cust)).trim(), nid: digits(val(r, c.nid)),
       owner: String(val(r, c.owner)).trim(), fund: String(val(r, c.fund)).trim(), dir, isReg,
       status: String(val(r, c.status)).trim(), site: c.site >= 0 ? String(val(r, c.site)).trim() : "",
+      origin: c.origin >= 0 ? String(val(r, c.origin)).trim() : "",
       created: String(val(r, c.created)), day: jDay(val(r, c.created)), time: jTime(val(r, c.created)),
       amount: c.amount >= 0 ? sheetAmount(val(r, c.amount)) : 0
     });
@@ -818,7 +829,9 @@ function parseTicketsWb(wb) {
 
 /* ---------- reconcile (نتیجه مستقل از ترتیب ردیف‌ها) ---------- */
 function reconcile(reqs, tkts) {
-  const reg = tkts.filter(t => t.isReg && t.dir);
+  /* تیکت‌های لغو‌شده از تطبیق بیرون می‌مانند و در بخش مغایرت‌ها جداگانه نشان داده می‌شوند */
+  const tktCanceled = tkts.filter(t => t.isReg && t.dir && t.status === "لغو شده").sort((a, b) => a.id.localeCompare(b.id));
+  const reg = tkts.filter(t => t.isReg && t.dir && t.status !== "لغو شده");
   /* قانون: برای هر مشتری (کد ملی) در هر صندوق، تنها یک تیکت ثبت صدور و یک تیکت ثبت ابطال مجاز است */
   const fkeyOf = x => fundCanon(x.fund).key || normName(x.fund) || "—";
   const gkey = x => nidKey(x.nid) + "|" + fkeyOf(x) + "|" + x.dir;
@@ -930,7 +943,7 @@ function reconcile(reqs, tkts) {
   }
   const expertCompare = Object.values(cmp).sort((a, b) => a.name.localeCompare(b.name, "fa"));
 
-  return { pairs, reqAlone, tktAlone, tktDup, amtDiff, fundPerf, totals, expertBranch, expertCrm, expertCompare };
+  return { pairs, reqAlone, tktAlone, tktDup, amtDiff, tktCanceled, fundPerf, totals, expertBranch, expertCrm, expertCompare };
 }
 
 /* ---------- تطبیق دستی مبالغ صدور ---------- */
@@ -1060,6 +1073,9 @@ function render() {
     discSection("تیکت تکراری (بیش از یک تیکت صدور/ابطال برای یک مشتری در یک صندوق)",
       d.tktDup.map(t => [escHtml(t.id), t.dir, escHtml(t.cust), t.nid, escHtml(t.fund), money(t.amount), escHtml(t.owner), escHtml(t.created)]),
       ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس CRM", "تاریخ ایجاد"], [3, 5]) +
+    discSection("تیکت‌های لغو شده (ثبت صدور/ابطالی که در CRM لغو شده‌اند)",
+      d.tktCanceled.map(t => [escHtml(t.id), t.dir, escHtml(t.cust), t.nid, escHtml(t.fund), escHtml(t.owner), escHtml(t.created)]),
+      ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "کارشناس CRM", "تاریخ ایجاد"], [3]) +
     discSection("اختلاف مبلغ بین تیکت و درخواست",
       d.amtDiff.map(p => [escHtml(p.req.no), escHtml(p.req.name), p.req.nid, escHtml(p.req.fund), money(p.req.amount), money(p.tkt.amount), escHtml(expertName(p.req.reg) || p.tkt.owner || "—"), escHtml(p.tkt.id)]),
       ["شماره درخواست", "مشتری", "کد ملی", "صندوق", "مبلغ درخواست", "مبلغ تیکت", "کارشناس", "شناسه مورد"], [0, 2, 4, 5]) +
@@ -1281,6 +1297,10 @@ function buildExportSheets() {
     ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس CRM", "تاریخ ایجاد"],
     ...d.tktDup.map(t => [t.id, t.dir, t.cust, t.nid, t.fund, t.amount, t.owner, t.created])
   ]});
+  sheets.push({ name: "تیکت لغو شده", rows: [
+    ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "کارشناس CRM", "تاریخ ایجاد"],
+    ...d.tktCanceled.map(t => [t.id, t.dir, t.cust, t.nid, t.fund, t.owner, t.created])
+  ]});
   sheets.push({ name: "اختلاف مبلغ", rows: [
     ["شماره درخواست", "مشتری", "کد ملی", "صندوق", "مبلغ درخواست", "مبلغ تیکت", "کارشناس", "شناسه مورد"],
     ...d.amtDiff.map(p => [p.req.no, p.req.name, p.req.nid, p.req.fund, p.req.amount, p.tkt.amount, expertName(p.req.reg) || p.tkt.owner || "", p.tkt.id])
@@ -1319,7 +1339,9 @@ function findBranchScopes(rows) {
   return branches;
 }
 function scopedTickets(tickets, selected) {
-  return tickets.filter(t => t.day === selected.day && branchKey(t.site) === selected.key);
+  /* خروجی واقعی CRM ستون شعبه ندارد؛ فیلتر: همان تاریخ + (ستون شعبه اگر بود، وگرنه منشا «شعب») */
+  return tickets.filter(t => t.day === selected.day &&
+    (branchKey(t.site) === selected.key || (!t.site && softKey(t.origin) === softKey("شعب"))));
 }
 function clearReport() {
   state.tkts = [];
@@ -1541,15 +1563,15 @@ async function readReportFile(file, type) {
   if (!bytes.length) throw new Error("فایل خالی است.");
   const workbook = bytes[0] === 0x50 && bytes[1] === 0x4b ? await parseXLSXBuffer(bytes) :
     { sheets: [{ rows: parseCSVText(new TextDecoder("utf-8").decode(bytes)) }] };
-  const marker = type === "branch" ? "شماره درخواست" : "شناسه مورد";
-  const other = type === "branch" ? "شناسه مورد" : "شماره درخواست";
-  const has = col => workbook.sheets.some(sh => findHeader(sh.rows, col) >= 0);
-  if (!has(marker) && has(other)) throw new Error(type === "branch" ? "این فایل CRM است، نه گزارش درخواست‌های برنچ." : "این فایل برنچ است، نه گزارش نظارت تیکت CRM.");
-  if (!has(marker)) {
+  const markers = type === "branch" ? ["شماره درخواست"] : ["شناسه مورد", "(تغییر ندهید) مورد"];
+  const otherMarkers = type === "branch" ? ["شناسه مورد", "(تغییر ندهید) مورد"] : ["شماره درخواست"];
+  const has = cols => cols.some(col => workbook.sheets.some(sh => findHeader(sh.rows, col) >= 0));
+  if (!has(markers) && has(otherMarkers)) throw new Error(type === "branch" ? "این فایل CRM است، نه گزارش درخواست‌های برنچ." : "این فایل برنچ است، نه گزارش نظارت تیکت CRM.");
+  if (!has(markers)) {
     const title = type === "branch" ? "گزارش درخواست‌های برنچ" : "گزارش نظارت تیکت CRM";
     throw new Error("ساختار فایل شناخته نشد. خروجی اصلی «" + title + "» را با فرمت CSV یا XLSX انتخاب کنید.");
   }
-  const rows = type === "branch" ? parseRequestsRows(findRows(workbook.sheets, marker)) : parseTicketsWb(workbook);
+  const rows = type === "branch" ? parseRequestsRows(findRows(workbook.sheets, markers[0])) : parseTicketsWb(workbook);
   if (!rows.length) throw new Error("فایل، ردیف گزارش قابل خواندن ندارد.");
   return rows;
 }
@@ -1592,10 +1614,12 @@ async function handleUpload(input, type) {
       const match = scopedTickets(rows, state.selected);
       if (!match.length) {
         const sites = [...new Set(rows.map(t => t.site).filter(Boolean))];
+        const origins = [...new Set(rows.map(t => t.origin).filter(Boolean))];
         const days = [...new Set(rows.map(t => t.day).filter(Boolean))].sort();
         const describe = (values, format) => values.slice(0, 6).map(format).join("، ") + (values.length > 6 ? " و «" + fa(values.length - 6) + " مورد دیگر»" : "");
-        throw new Error("مدارک بارگذاری‌شده همپوشانی ندارند. در CRM برای شعبه «" + state.selected.branch + "» در " + dayLabel(state.selected.day) + " ردیفی پیدا نشد. " +
-          "شعبه‌های CRM: " + (describe(sites, s => s) || "نامشخص") + "؛ تاریخ‌های CRM: " + (describe(days, dayLabel) || "نامشخص") + ". فایل‌ها را بررسی و دوباره بارگذاری کنید.");
+        throw new Error("مدارک بارگذاری‌شده همپوشانی ندارند. در CRM برای " + dayLabel(state.selected.day) + " ردیفی پیدا نشد (فیلتر: ستون شعبه در صورت وجود، وگرنه منشا «شعب»). " +
+          "شعبه‌های CRM: " + (describe(sites, s => s) || "ستون شعبه ندارد") + "؛ کانال‌های CRM: " + (describe(origins, s => s) || "نامشخص") +
+          "؛ تاریخ‌های CRM: " + (describe(days, dayLabel) || "نامشخص") + ". فایل‌ها را بررسی و دوباره بارگذاری کنید.");
       }
       state.tkts = match;
       state.fileNames.crm = file.name;
