@@ -155,6 +155,11 @@
   .hub-view { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
   .hub-user { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0; }
   .hub-note { color: var(--ink-2); font-size: 12.5px; margin: 10px 0 0; }
+  .kbox { display: flex; flex-wrap: wrap; gap: 10px; }
+  .kbox .stat { flex: 1 1 170px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; }
+  .kbox .stat small { color: var(--ink-2); font-size: 12px; display: block; }
+  .kbox .stat b { font-family: "B Koodak", "BKoodak", "B Nazanin", Tahoma, sans-serif; direction: ltr; unicode-bidi: plaintext; text-align: left; display: block; font-size: 17px; margin: 2px 0; }
+  td.num, th.num, .num, input.mny, input.num { font-family: "B Koodak", "BKoodak", "B Nazanin", Tahoma, sans-serif; }
   details.sec { padding: 0; }
   details.sec > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 10px 6px; }
   details.sec > summary::-webkit-details-marker { display: none; }
@@ -423,10 +428,11 @@
         <form id="regForm" class="correction hidden" novalidate>
           <p>تعداد ثبت‌نام‌ها و صدور از محل سود امروز را وارد کنید تا با تیکت‌های همین تاریخ در CRM مقایسه شود.</p>
           <div class="scope-fields">
-            <div><label class="field" for="regReal">تعداد ثبت‌نام حقیقی</label><input class="control num" id="regReal" name="regReal" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
-            <div><label class="field" for="regLegal">تعداد ثبت‌نام حقوقی</label><input class="control num" id="regLegal" name="regLegal" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
-            <div><label class="field" for="regProfit">تعداد صدور از محل سود</label><input class="control num" id="regProfit" name="regProfit" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
+            <div><label class="field" for="regReal">تعداد ثبت‌نام حقیقی</label><input class="mny num control" id="regReal" name="regReal" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
+            <div><label class="field" for="regLegal">تعداد ثبت‌نام حقوقی</label><input class="mny num control" id="regLegal" name="regLegal" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
+            <div><label class="field" for="regProfit">تعداد صدور از محل سود</label><input class="mny num control" id="regProfit" name="regProfit" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
           </div>
+          <div id="regHint" class="muted"></div>
           <div id="regMsg" class="feedback" aria-live="polite"></div>
           <div class="actions"><button type="submit">تأیید و گزارش نهایی</button></div>
         </form>
@@ -437,7 +443,7 @@
 
   <div id="reportView" class="hidden">
     <header class="report-head">
-      <div class="report-heading"><div><p class="step-counter">مرحله ۶ از ۶ · گزارش نهایی</p><h2 id="reportTitle" tabindex="-1">گزارش تطبیق روزانه</h2></div><div class="actions"><button type="button" class="secondary" data-back="5">بازگشت به فایل CRM</button><button type="button" class="secondary hidden" id="archiveListBtn">آرشیو گزارش‌ها</button><button type="button" class="secondary" id="pdfBtn">دانلود گزارش (PDF)</button><button type="button" id="dlBtn">دانلود گزارش (اکسل)</button></div></div>
+      <div class="report-heading"><div><p class="step-counter">مرحله ۶ از ۶ · گزارش نهایی</p><h2 id="reportTitle" tabindex="-1">گزارش تطبیق روزانه</h2></div><div class="actions"><button type="button" class="secondary" data-back="5">بازگشت به فایل CRM</button><button type="button" class="secondary" id="editAmountsBtn">ویرایش مبالغ</button><button type="button" class="secondary hidden" id="archiveListBtn">آرشیو گزارش‌ها</button><button type="button" class="secondary" id="pdfBtn">دانلود گزارش (PDF)</button><button type="button" id="dlBtn">دانلود گزارش (اکسل)</button></div></div>
       <div class="scope" id="scope"></div>
       <p class="reportline" id="reportLine"></p>
       <div id="exportMsg" class="feedback" aria-live="polite"></div>
@@ -1071,10 +1077,6 @@ function buildManualReport() {
 }
 
 /* ---------- render ---------- */
-function kpi(label, v, sub, tone) {
-  const cls = tone === "ok" || tone === "bad" ? tone : "";
-  return '<div class="kpi ' + (tone === "gold" ? "gold " : "") + cls + '"><small>' + label + '</small><b class="' + cls + '">' + v + "</b>" + (sub ? "<em>" + sub + "</em>" : "") + "</div>";
-}
 function table(head, rows, numCols) {
   const isNum = i => Array.isArray(numCols) ? numCols.includes(i) : i >= numCols;
   if (!rows.length) return '<p class="muted">موردی برای نمایش نیست.</p>';
@@ -1106,18 +1108,12 @@ function render() {
     ((state.regManual || []).some(r => r.ok !== true) ? '<p class="msg pending">مغایرت یا عدد واردنشده در <a href="#sReg">ثبت‌نام و صدور از محل سود</a></p>' : "");
   const grp = (title, cards) => '<h3 class="kgroup">' + title + '</h3><div class="kgrid">' + cards + "</div>";
   $("kpis").innerHTML =
-    grp("گردش صندوق‌ها", kpi("جمع صدور", money(T.buyA), fa(T.buyN) + " درخواست") +
-      kpi("جمع ابطال", money(T.sellA), fa(T.sellN) + " درخواست", "gold") +
-      kpi("صدور خالص", money(T.net), "صدور − ابطال", T.net >= 0 ? "ok" : "bad")) +
-    grp("کنترل تطبیق", kpi("جفت تطبیق‌شده", fa(d.pairs.length), "درخواست و تیکت یکسان", "ok") +
-      kpi("درخواست بدون تیکت", fa(d.reqAlone.length), "در برنچ ثبت شده، در CRM نیست", d.reqAlone.length ? "bad" : "ok") +
-      kpi("تیکت بدون درخواست", fa(d.tktAlone.length), "در CRM ثبت شده، در برنچ نیست", d.tktAlone.length ? "bad" : "ok") +
-      kpi("تیکت تکراری", fa(d.tktDup.length), "بیش از یک تیکت برای یک مشتری در یک صندوق", d.tktDup.length ? "bad" : "ok") +
-      kpi("اختلاف مبلغ", fa(d.amtDiff.length), "مبلغ تیکت با درخواست یکی نیست", d.amtDiff.length ? "bad" : "ok")) +
-    grp("مشتریان و ثبت‌ها", kpi("مشتری یکتای CRM", fa(uniCrm), "کد ملی یکتا در CRM") +
-      kpi("مشتری یکتای برنچ", fa(uniBranch), "کد ملی یکتا در برنچ") +
-      kpi("درخواست صدور/ابطال", fa(reqs.filter(r => r.dir).length), "ردیف فایل برنچ") +
-      kpi("تیکت ثبت صدور/ابطال", fa(tkts.filter(t => t.isReg && t.dir).length), "ثبت‌شده در CRM"));
+    '<div class="kbox">' +
+    '<div class="stat"><small>فایل برنچ</small><b>' + fa(reqs.filter(r => r.dir).length) + "</b><small>درخواست صدور/ابطال · مشتری یکتا: " + fa(uniBranch) + "</small></div>" +
+    '<div class="stat"><small>فایل CRM</small><b>' + fa(tkts.filter(t => t.isReg && t.dir).length) + "</b><small>تیکت ثبت · مشتری یکتا: " + fa(uniCrm) + "</small></div>" +
+    '<div class="stat"><small>گردش</small><b>' + money(T.buyA) + "</b><small>جمع صدور · ابطال: " + money(T.sellA) + "</small></div>" +
+    '<div class="stat"><small>تطبیق</small><b>' + fa(d.pairs.length) + "</b><small>جفت تطبیق‌شده · " + (issues ? "مغایرت: " + fa(issues) : "بدون مغایرت") + "</small></div>" +
+    "</div>";
   const sec = (id, title, body, note, tone) => '<details class="card sec ' + (tone || "ok") + '" id="' + id + '">' +
     "<summary><h2>" + title + '</h2><span class="chev" aria-hidden="true"></span></summary>' +
     (note ? '<div class="muted note">' + note + "</div>" : "") + body + "</details>";
@@ -1623,7 +1619,7 @@ function fillCorrectionList() {
   $("addFundControls").classList.toggle("hidden", !options.length);
   $("addFund").disabled = $("fundChoice").value === "";
 }
-function buildPaymentForm() {
+function buildPaymentForm(prefill) {
   const cards = state.funds.map((f, i) => f.pos || f.bank ? paymentCard(f, i) : "").join("");
   const missingPay = state.reqs.some(r => r.dir === "صدور" && !r.pay);
   $("paymentFields").innerHTML = cards || '<p class="msg ' + (missingPay ? 'pending">نوع پرداخت بعضی ردیف‌های صدور در برنچ مشخص نیست.' : 'ok">در برنچ برای این شعبه و تاریخ مبلغی بابت صدور با پوز یا فیش (بانکی/مجازی) ثبت نشده است؛ صدور اینترنتی و اینترنتی پیامکی مغایرت‌گیری نمی‌شوند.') + '</p>';
@@ -1631,6 +1627,19 @@ function buildPaymentForm() {
   $("paymentNotice").textContent = correctable ?
     (missingPay ? "بعضی ردیف‌های صدور نوع پرداخت ندارند؛ مبلغ صفر لزوماً به معنی نبود پرداخت نیست. " : "طبق فایل برنچ، یک یا هر دو مبلغ صدور با پوز یا فیش برای بعضی صندوق‌ها صفر است. ") +
     "اگر این اطلاعات درست نیست، صندوق موردنظر را انتخاب کنید و مبلغ را وارد کنید." : "برای همه صندوق‌ها هر دو مبلغ در بالا قابل ورود است.";
+  /* ویرایش: اعداد قبلی در ورودی‌ها برمی‌گردد */
+  if (prefill && state.manual?.length) {
+    for (const f of state.funds) {
+      const i = state.funds.indexOf(f);
+      const fundName = String(f.name || "").trim();
+      const fullFundName = /^صندوق(?:\s|\u200c|$)/.test(fundName) ? fundName : "صندوق " + fundName;
+      for (const [kind, label] of payTypes) {
+        const row = state.manual.find(r => r.label === label + " " + fullFundName);
+        const input = $(payInputId(kind, i));
+        if (input && row && row.entered !== null) input.value = row.entered.toLocaleString("en-US");
+      }
+    }
+  }
   fillCorrectionList();
 }
 $("fundChoice").onchange = () => { $("addFund").disabled = $("fundChoice").value === ""; };
@@ -1652,11 +1661,19 @@ function parseMoney(input) {
   const n = Number(raw.replace(/[,٬]/g, ""));
   return Number.isSafeInteger(n) ? n : NaN;
 }
-$("paymentForm").addEventListener("input", e => {
-  if (!e.target.classList.contains("mny")) return;
-  feedback("paymentMsg");
-  e.target.removeAttribute("aria-invalid");
-});
+function moneyLive(e) {
+  const el = e.target;
+  if (!el.classList || !(el.classList.contains("mny") || el.classList.contains("num"))) return;
+  el.removeAttribute("aria-invalid");
+  const digits0 = asciiDigits(el.value).replace(/[^0-9]/g, "");
+  const grouped = digits0 ? Number(digits0).toLocaleString("en-US") : "";
+  if (grouped === el.value) return;
+  const caretFromEnd = el.value.length - (el.selectionStart ?? el.value.length);
+  el.value = grouped;
+  try { const pos = Math.max(0, el.value.length - caretFromEnd); el.setSelectionRange(pos, pos); } catch { /* نادیده */ }
+}
+$("paymentForm").addEventListener("input", moneyLive);
+$("regForm").addEventListener("input", moneyLive);
 $("paymentForm").addEventListener("focusout", e => {
   if (!e.target.classList.contains("mny")) return;
   const n = parseMoney(e.target.value);
@@ -1693,10 +1710,17 @@ $("paymentForm").addEventListener("submit", e => {
 /* گام پرسش ثبت‌نام و صدور از محل سود پس از بارگذاری CRM */
 function buildRegForm() {
   state.regBasis = regBasisCounts();
-  for (const id of ["regReal", "regLegal", "regProfit"]) { const el = $(id); el.value = ""; el.removeAttribute("aria-invalid"); }
+  for (const id of ["regReal", "regLegal", "regProfit"]) { const el = $(id); el.removeAttribute("aria-invalid"); }
+  if (state.regManual?.length) {
+    const map = { "ثبت‌نام حقیقی": "regReal", "ثبت‌نام حقوقی": "regLegal", "صدور از محل سود": "regProfit" };
+    for (const r of state.regManual) { const el = $(map[r.label]); if (el) el.value = r.entered === null ? "" : String(r.entered); }
+  } else {
+    for (const id of ["regReal", "regLegal", "regProfit"]) $(id).value = "";
+  }
+  $("regHint").textContent = "شمارش CRM برای همین شعبه/تاریخ — ثبت‌نام حقیقی: " + fa(state.regBasis.real) +
+    " · ثبت‌نام حقوقی: " + fa(state.regBasis.legal) + " · صدور از محل سود: " + fa(state.regBasis.profit);
   feedback("regMsg");
   $("regForm").classList.remove("hidden");
-  $("regReal").focus();
 }
 $("regForm").addEventListener("submit", e => {
   e.preventDefault();
@@ -1841,22 +1865,34 @@ if (desktop) {
   /* ذخیره خودکار: بدون پرسش، همراه با فایل برنچ، فایل CRM، نمایش گزارش، PDF و اکسل؛ به نام گزارش‌گیرنده و با زمان ثبت */
   const autoSave = async () => {
     if (state.step !== 6) return;
-    try {
+    const base = () => {
       const d = state.disc || { reqAlone: [], tktAlone: [], tktDup: [], amtDiff: [] };
-      /* پوسته‌های قدیمی capturePdf/فایل‌ها را ندارند؛ در نبودشان، آرشیو بدون خطا اما کامل‌تر نشده ذخیره می‌شود */
-      const fullShell = typeof desktop.capturePdf === "function";
-      const pdf = fullShell ? await desktop.capturePdf() : "";
-      const sf = state.sourceFiles || {};
-      await desktop.archiveSave({
+      return {
         name: "گزارش تطبیق " + state.selected.branch + " " + state.selected.day.replace(/\//g, "-"),
         branch: state.selected.branch, day: state.selected.day, recipient: state.recipient,
-        issues: d.reqAlone.length + d.tktAlone.length + d.tktDup.length + d.amtDiff.length,
+        issues: d.reqAlone.length + d.tktAlone.length + d.tktDup.length + d.amtDiff.length
+      };
+    };
+    /* پوسته‌های قدیمی capturePdf/فایل‌ها را ندارند؛ در نبودشان، آرشیو بدون خطا اما کامل‌تر نشده ذخیره می‌شود */
+    const fullShell = typeof desktop.capturePdf === "function";
+    try {
+      const pdf = fullShell ? await desktop.capturePdf().catch(() => "") : "";
+      const sf = state.sourceFiles || {};
+      await desktop.archiveSave(Object.assign(base(), {
         xlsx: toBase64(writeXlsx(buildExportSheets())), pdf,
         branchFile: sf.branch || null, crmFile: sf.crm || null
-      });
+      }));
       feedback("exportMsg", fullShell ? "گزارش به‌همراه فایل‌ها و خروجی‌ها در آرشیو ذخیره شد."
         : "گزارش در آرشیو ذخیره شد. برای آرشیو کامل (فایل برنچ/CRM و PDF)، نصاب تازه پوسته را یک‌بار دیگر نصب کنید.");
-    } catch { feedback("exportMsg", "ذخیره خودکار آرشیو ممکن نشد.", true); }
+    } catch (e1) {
+      /* اگر ذخیره کامل (مثلاً به‌خاطر حجم فایل‌ها) نشد، حداقلِ گزارش حتماً ذخیره می‌شود */
+      try {
+        await desktop.archiveSave(Object.assign(base(), { xlsx: toBase64(writeXlsx(buildExportSheets())) }));
+        feedback("exportMsg", "گزارش در آرشیو ذخیره شد؛ اما فایل‌های ضمیمه ذخیره نشدند. جزئیات: " + (e1 && e1.message ? e1.message : e1), true);
+      } catch (e2) {
+        feedback("exportMsg", "ذخیره آرشیو ممکن نشد. جزئیات: " + (e2 && e2.message ? e2.message : e2), true);
+      }
+    }
   };
   $("archiveListBtn").onclick = openArchive;
   $("archiveClose").onclick = () => $("archiveOverlay").classList.add("hidden");
@@ -1999,8 +2035,22 @@ $("hubLearn").onclick = () => {
     ]) + '<p class="hub-note">قاعده مغایرت‌گیری: پوز با برگه‌های فیزیکی شعبه، جمع فیش بانکی و مجازی با فیش‌های شعبه، هر مشتری در هر صندوق فقط یک تیکت صدور و یک ابطال؛ ثبت‌نام و صدور از محل سود با شمارش CRM؛ اینترنتی و ابطال‌ها مغایرت‌گیری نمی‌شوند.</p>';
 };
 if (desktop) startHub(); else showStep(1, false);
-for (const a of document.querySelectorAll("#secnav a")) a.addEventListener("click", () => {
-  const d = document.getElementById((a.getAttribute("href") || "").slice(1));
+$("editAmountsBtn").onclick = () => {
+  if (state.step !== 6) return;
+  $("reportView").classList.add("hidden");
+  $("wizard").classList.remove("hidden");
+  buildPaymentForm(true);
+  if (state.regManual?.length) {
+    const map = { "ثبت‌نام حقیقی": "regReal", "ثبت‌نام حقوقی": "regLegal", "صدور از محل سود": "regProfit" };
+    for (const r of state.regManual) { const el = $(map[r.label]); if (el) el.value = r.entered === null ? "" : String(r.entered); }
+  }
+  $("regForm").classList.remove("hidden");
+  showStep(4);
+};
+document.addEventListener("click", e => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a) return;
+  const d = document.getElementById(a.getAttribute("href").slice(1));
   if (d && d.tagName === "DETAILS") d.open = true;
 });
 

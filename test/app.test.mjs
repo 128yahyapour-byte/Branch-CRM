@@ -338,6 +338,21 @@ eq($("tktFileName").textContent, "crm.xlsx", "selected CRM filename is displayed
 eq($("sReg").textContent.includes("مغایرت دارد"), true, "registration count mismatch reported");
 eq($("sReg").textContent.includes("وارد نشده"), true, "blank registration count not marked as matched");
 eq($("sTkts").textContent.includes("حل شده"), true, "ticket breakdown section rendered");
+
+/* ویرایش مبالغ پس از ساخت گزارش: بازگشت با پیش‌پر و ساخت دوباره گزارش */
+window.document.querySelector("#editAmountsBtn").click();
+phase(4);
+eq($("payment_pos_" + cashIdx).value, "12,345", "edit returns with previous amounts prefilled");
+eq($("regReal").value, "1", "edit returns with registration counts prefilled");
+const groupInput = window.document.querySelector("#paymentFields input");
+groupInput.value = "1250000";
+groupInput.dispatchEvent(new window.Event("input", { bubbles: true }));
+eq(groupInput.value, "1,250,000", "amount inputs group by thousands while typing");
+submit("paymentForm");
+phase(5);
+submit("regForm");
+phase(6);
+eq($("reportView").classList.contains("hidden"), false, "report re-renders after editing amounts");
 eq(App.state.tkts.length, 4, "only exact CRM branch/date rows reach report");
 eq($("scope").textContent.includes("وحید احمد بیگی"), true, "final report identifies confirmed recipient");
 eq($("manualReport").textContent.includes("مغایرت دارد"), true, "manual exception reported");
