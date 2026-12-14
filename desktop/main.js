@@ -87,6 +87,11 @@ app.whenReady().then(async () => {
 
   /* آرشیو گزارش‌ها: در پوشه داده خود نرم‌افزار (AppData) نگه‌داری می‌شود */
   ipcMain.handle("archive:list", async () => (await readJSON(archiveFile(), { items: [] })).items || []);
+  ipcMain.handle("app:version", () => app.getVersion());
+  ipcMain.handle("archive:clear", async () => {
+    await fsp.writeFile(archiveFile(), JSON.stringify({ items: [] }));
+    return true;
+  });
   ipcMain.handle("archive:pdf", async e => {
     const win = BrowserWindow.fromWebContents(e.sender);
     if (!win) return null;

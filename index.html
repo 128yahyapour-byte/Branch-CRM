@@ -148,6 +148,13 @@
   .archive-item b { font-size: 13px; }
   .archive-item .actions { margin: 0; }
   .archive-item .muted { font-size: 12px; }
+  #hub .hub-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: clamp(18px, 3vw, 30px); max-width: 860px; margin: 40px auto; box-shadow: 0 2px 12px rgba(14,42,49,.06); }
+  #hub h2 { font-size: clamp(20px, 3vw, 28px); margin: 0 0 10px; color: var(--teal-deep); }
+  .hub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 16px; }
+  .hub-tile { min-height: 96px; font-size: 16px; font-weight: bold; }
+  .hub-view { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+  .hub-user { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0; }
+  .hub-note { color: var(--ink-2); font-size: 12.5px; margin: 10px 0 0; }
   @media (max-width: 640px) {
     body { font-size: 15px; }
     .masthead { padding: 18px 14px 22px; }
@@ -312,6 +319,31 @@
 
 <main id="mainContent" tabindex="-1">
   <noscript><p class="msg err">برای بررسی فایل‌ها و تهیه گزارش، جاوااسکریپت مرورگر را فعال کنید.</p></noscript>
+  <section id="hub" class="hidden" aria-label="منوی اصلی نرم‌افزار">
+    <div class="hub-card">
+      <div id="hubLogin">
+        <h2>ورود به دفتر کنترل عملیات</h2>
+        <p class="lead">کد ملی خود را وارد کنید؛ نام شما ثبت و ورود و خروج‌تان در همین دستگاه ذخیره می‌شود.</p>
+        <form id="hubLoginForm" novalidate>
+          <label class="field" for="hubNid">کد ملی</label>
+          <input class="control num id-input" id="hubNid" name="hubNid" type="text" inputmode="numeric" autocomplete="off" spellcheck="false">
+          <div id="hubLoginMsg" class="feedback" aria-live="polite"></div>
+          <div class="actions"><button type="submit">ورود</button></div>
+        </form>
+      </div>
+      <div id="hubMenu" class="hidden">
+        <p class="hub-user"><span>کاربر: <b id="hubName"></b></span><button type="button" class="secondary" id="hubLogout">خروج</button></p>
+        <div class="hub-grid">
+          <button type="button" class="hub-tile" id="hubNew">گزارش جدید</button>
+          <button type="button" class="hub-tile" id="hubPast">گزارش‌های گذشته</button>
+          <button type="button" class="hub-tile" id="hubStats">عملکردها</button>
+          <button type="button" class="hub-tile" id="hubSettings">تنظیمات</button>
+          <button type="button" class="hub-tile" id="hubLearn">آموزش</button>
+        </div>
+        <div id="hubView" class="hub-view hidden"></div>
+      </div>
+    </div>
+  </section>
   <div class="wizard" id="wizard">
     <aside class="rail" aria-label="مسیر تهیه گزارش">
       <p class="rail-title">مسیر تهیه گزارش</p>
@@ -1784,8 +1816,20 @@ for (const button of document.querySelectorAll("[data-back]")) button.onclick = 
 };
 /* ---------- آرشیو نرم‌افزار دسکتاپ (فقط در پوسته ویندوزی) ---------- */
 const desktop = window.desktop || null;
+async function openArchive() {
+  const items = typeof desktop?.archiveList === "function" ? await desktop.archiveList() : [];
+  const kinds = [["xlsx", "فایل اکسل"], ["pdf", "فایل PDF"], ["branchFile", "فایل برنچ"], ["crmFile", "فایل CRM"]];
+  $("archiveList").innerHTML = items.length ? items.map(i =>
+    '<li class="archive-item"><div><b>' + escHtml(i.name) + '</b><div class="muted">' +
+    "توسط " + escHtml(i.recipient || "—") + " · " + escHtml(new Date(i.savedAt).toLocaleString("fa-IR")) + " · " +
+    (Number(i.issues) ? fa(i.issues) + " مغایرت" : "بدون مغایرت") +
+    '</div></div><div class="actions">' + kinds.filter(([k]) => i[k]).map(([k, label]) =>
+      '<button type="button" data-kind="' + k + '" data-id="' + i.id + '">' + label + "</button>").join("") +
+    '<button type="button" class="secondary" data-del="' + i.id + '">حذف</button></div></li>').join("")
+    : '<li class="muted">هنوز گزارشی ذخیره نشده است.</li>';
+  $("archiveOverlay").classList.remove("hidden");
+}
 if (desktop) {
-  const toBase64 = toBase64Bytes;
   for (const id of ["archiveListBtn"]) $(id).classList.remove("hidden");
   /* ذخیره خودکار: بدون پرسش، همراه با فایل برنچ، فایل CRM، نمایش گزارش، PDF و اکسل؛ به نام گزارش‌گیرنده و با زمان ثبت */
   const autoSave = async () => {
@@ -1806,19 +1850,6 @@ if (desktop) {
       feedback("exportMsg", fullShell ? "گزارش به‌همراه فایل‌ها و خروجی‌ها در آرشیو ذخیره شد."
         : "گزارش در آرشیو ذخیره شد. برای آرشیو کامل (فایل برنچ/CRM و PDF)، نصاب تازه پوسته را یک‌بار دیگر نصب کنید.");
     } catch { feedback("exportMsg", "ذخیره خودکار آرشیو ممکن نشد.", true); }
-  };
-  const openArchive = async () => {
-    const items = await desktop.archiveList();
-    const kinds = [["xlsx", "فایل اکسل"], ["pdf", "فایل PDF"], ["branchFile", "فایل برنچ"], ["crmFile", "فایل CRM"]];
-    $("archiveList").innerHTML = items.length ? items.map(i =>
-      '<li class="archive-item"><div><b>' + escHtml(i.name) + '</b><div class="muted">' +
-      "توسط " + escHtml(i.recipient || "—") + " · " + escHtml(new Date(i.savedAt).toLocaleString("fa-IR")) + " · " +
-      (Number(i.issues) ? fa(i.issues) + " مغایرت" : "بدون مغایرت") +
-      '</div></div><div class="actions">' + kinds.filter(([k]) => i[k]).map(([k, label]) =>
-        '<button type="button" data-kind="' + k + '" data-id="' + i.id + '">' + label + "</button>").join("") +
-      '<button type="button" class="secondary" data-del="' + i.id + '">حذف</button></div></li>').join("")
-      : '<li class="muted">هنوز گزارشی ذخیره نشده است.</li>';
-    $("archiveOverlay").classList.remove("hidden");
   };
   $("archiveListBtn").onclick = openArchive;
   $("archiveClose").onclick = () => $("archiveOverlay").classList.add("hidden");
@@ -1862,7 +1893,105 @@ $("dlBtn").onclick = () => {
     feedback("exportMsg", "فایل اکسل ساخته نشد. دوباره دکمه دانلود را بزنید.", true);
   }
 };
-showStep(1, false);
+/* ---------- منوی اصلی نرم‌افزار (پوسته ویندوزی): کد ملی، ورود/خروج، گزارش‌های گذشته، عملکردها، تنظیمات، آموزش ---------- */
+const SESSION_KEY = "gozareshgiri-sessions";
+const readSessions = () => { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "[]"); } catch { return []; } };
+const writeSessions = list => { try { localStorage.setItem(SESSION_KEY, JSON.stringify(list)); } catch { /* محدودیت حافظه نادیده گرفته می‌شود */ } };
+function startHub() {
+  $("wizard").classList.add("hidden");
+  $("reportView").classList.add("hidden");
+  $("hub").classList.remove("hidden");
+  $("hubMenu").classList.add("hidden");
+  $("hubLogin").classList.remove("hidden");
+  $("hubView").classList.add("hidden");
+  $("hubNid").value = "";
+  $("hubNid").focus();
+}
+const endHubSession = () => {
+  const list = readSessions();
+  const open = list.find(s => !s.out);
+  if (open) { open.out = new Date().toISOString(); writeSessions(list); }
+};
+$("hubLoginForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const nid = digits($("hubNid").value);
+  if (!nid) { feedback("hubLoginMsg", "کد ملی را وارد کنید.", true); return; }
+  const name = expertName(nid) || "کارشناس " + nid;
+  const list = readSessions();
+  list.unshift({ nid, name, in: new Date().toISOString(), out: null });
+  writeSessions(list);
+  $("hubName").textContent = name;
+  $("hubLogin").classList.add("hidden");
+  $("hubMenu").classList.remove("hidden");
+  $("hubView").classList.add("hidden");
+  feedback("hubLoginMsg");
+});
+$("hubLogout").onclick = () => { endHubSession(); startHub(); };
+$("hubNew").onclick = () => {
+  $("hub").classList.add("hidden");
+  $("wizard").classList.remove("hidden");
+  showStep(1);
+};
+$("hubPast").onclick = () => {
+  if (typeof desktop.archiveList !== "function") { $("hubView").classList.remove("hidden"); $("hubView").innerHTML = '<p class="muted">این بخش در نسخه نصب‌شده پوسته نیست؛ نصاب تازه (۱.۲.۰) را یک‌بار نصب کنید.</p>'; return; }
+  openArchive();
+};
+$("hubStats").onclick = async () => {
+  $("hubView").classList.remove("hidden");
+  let items = [];
+  try { items = typeof desktop.archiveList === "function" ? await desktop.archiveList() : []; } catch { items = []; }
+  const by = key => {
+    const counts = Object.create(null);
+    for (const i of items) { const k = String(i[key] || "").trim(); if (k) counts[k] = (counts[k] || 0) + 1; }
+    return Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  };
+  const who = by("recipient"), where = by("branch");
+  const badSum = items.reduce((a, i) => a + (Number(i.issues) || 0), 0);
+  const sessions = readSessions().slice(0, 10);
+  $("hubView").innerHTML =
+    "<h3>عملکرد ثبت‌شده</h3>" + table(["گزارش‌گیرنده", "تعداد گزارش"], who.map(([k, v]) => [escHtml(k), fa(v)]), [1]) +
+    (where.length ? table(["شعبه", "تعداد گزارش"], where.map(([k, v]) => [escHtml(k), fa(v)]), [1]) : "") +
+    '<div class="muted">جمع گزارش‌های ذخیره‌شده: ' + fa(items.length) + " · جمع مغایرت‌های ثبت‌شده: " + fa(badSum) + "</div>" +
+    "<h3>ورود و خروج‌های اخیر (همین دستگاه)</h3>" + table(["کاربر", "ورود", "خروج"], sessions.map(s => [
+      escHtml(s.name), escHtml(new Date(s["in"]).toLocaleString("fa-IR")), s.out ? escHtml(new Date(s.out).toLocaleString("fa-IR")) : "در حال کار"
+    ])) + '<p class="hub-note">فهرست‌ها از آرشیو و سوابق همین دستگاه خوانده می‌شود؛ هیچ داده‌ای به بیرون فرستاده نمی‌شود.</p>';
+};
+$("hubSettings").onclick = () => {
+  $("hubView").classList.remove("hidden");
+  const canClear = typeof desktop.archiveClear === "function";
+  $("hubView").innerHTML =
+    "<h3>تنظیمات</h3>" + table(["بخش", "وضعیت"], [
+      ["به‌روزرسانی گزارش", "خودکار — در باز شدن برنامه از سایت بررسی و نصب می‌شود"],
+      ["حالت آفلاین", "گزارش بدون اینترنت از حافظه خود برنامه باز می‌شود"],
+      ["آرشیو", "ذخیره خودکار: فایل برنچ، فایل CRM، نمایش گزارش، PDF و اکسل"],
+      ["نسخه پوسته", canClear ? "۱.۲.۰ یا تازه‌تر" : "۱.۱.۰ یا قدیمی‌تر (برای پاک‌سازی آرشیو، نصاب تازه را نصب کنید)"]
+    ] ) +
+    '<div class="actions"><button type="button" class="secondary" id="hubClearArchive"' + (canClear ? "" : " disabled") + ">پاک کردن کامل آرشیو</button></div>" +
+    '<p class="hub-note">پاک‌کردن آرشیو برگشت‌پذیر نیست؛ پیش از آن در «عملکردها» یا «گزارش‌های گذشته» خروجی فایل‌ها را بگیرید.</p>';
+  const clearBtn = $("hubClearArchive");
+  if (clearBtn && canClear) clearBtn.onclick = async () => {
+    if (!confirm("همه گزارش‌های ذخیره‌شده در آرشیو پاک شود؟ این کار برگشت‌پذیر نیست.")) return;
+    await desktop.archiveClear();
+    feedback("exportMsg");
+    clearBtn.disabled = true;
+    clearBtn.textContent = "آرشیو پاک شد";
+  };
+};
+$("hubLearn").onclick = () => {
+  $("hubView").classList.remove("hidden");
+  $("hubView").innerHTML =
+    "<h3>آموزش</h3>" + table(["مرحله", "کاری که انجام می‌شود"], [
+      ["۱. گزارش‌گیرنده", "کد ملی گزارش‌گیرنده را وارد و نامش را تأیید کنید."],
+      ["۲. فایل برنچ", "خروجی «گزارش درخواست‌ها» را بارگذاری کنید."],
+      ["۳. شعبه و تاریخ", "شعبه و تاریخ گزارش را از خود فایل انتخاب کنید."],
+      ["۴. پوز و فیش", "مبالغ پوز و فیش (بانکی و مجازی) را وارد کنید؛ صندوق‌های صفر را از «صندوق برای اصلاح» با انتخاب نوع صدور اضافه کنید."],
+      ["۵. فایل CRM", "خروجی «گزارش نظارت تیکت» را بارگذاری کنید؛ سپس تعداد ثبت‌نام حقیقی/حقوقی و صدور از محل سود را وارد کنید."],
+      ["۶. گزارش نهایی", "گزارش، نمودارها و مغایرت‌ها را ببینید و اکسل یا PDF بگیرید."],
+      ["آرشیو", "در پایان، همه‌چیز (فایل‌ها، PDF، اکسل، نام و زمان) خودکار ذخیره می‌شود."],
+      ["به‌روزرسانی", "نسخه تازه گزارش در باز شدن برنامه خودکار می‌آید؛ نصب مجدد لازم نیست."]
+    ]) + '<p class="hub-note">قاعده مغایرت‌گیری: پوز با برگه‌های فیزیکی شعبه، جمع فیش بانکی و مجازی با فیش‌های شعبه، هر مشتری در هر صندوق فقط یک تیکت صدور و یک ابطال؛ ثبت‌نام و صدور از محل سود با شمارش CRM؛ اینترنتی و ابطال‌ها مغایرت‌گیری نمی‌شوند.</p>';
+};
+if (desktop) startHub(); else showStep(1, false);
 
 window.App = { state, findBranchScopes, scopedTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows, fundOK, fundCanon, FUND_DIRECTORY, ticketBreakdown, regBasisCounts };
 </script>
