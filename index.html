@@ -2111,12 +2111,34 @@ $("hubSettings").onclick = async () => {
   const sendable = archiveItems.filter(i => i.branchFile && i.crmFile);
   const sf = state.sourceFiles || {};
   const currentOk = sf.branch && sf.crm;
+  /* راه سریع بدون توکن: یک فایل بسته عیب‌یابی روی دیسک ذخیره می‌شود تا به مخزن خصوصی پیوست شود */
+  const saveBundle = (label, branchFile, crmFile, branch, day, recipient) => {
+    try {
+      const meta = { kind: "ibshop-debug-bundle", createdAt: new Date().toISOString(), label, branch: branch || "", day: day || "", recipient: recipient || "", branchFile: { name: branchFile?.name || "branch", b64: branchFile?.b64 || "" }, crmFile: { name: crmFile?.name || "crm", b64: crmFile?.b64 || "" } };
+      const blob = new Blob([JSON.stringify(meta)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "بسته-عیب‌یابی-" + String(label || "").replace(/[\\/:*?"<>|]/g, "-") + ".json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      dbg("بسته عیب‌یابی ذخیره شد (پوشه Downloads). این فایل را در پوشه پروژه «Excel Analysis» پیوست کنید و اسمش را بگویید.");
+    } catch (e) { dbg("ذخیره بسته ممکن نشد: " + (e && e.message ? e.message : e), false); }
+  };
   $("debugSendArea").innerHTML =
-    (currentOk ? '<div class="actions"><button type="button" id="debugSendCurrent">ارسال گزارش جاری («' + escHtml(state.selected?.branch || "") + "» " + escHtml(state.selected?.day || "") + ")</button></div>" : "") +
-    (sendable.length ? table(["گزارش ذخیره‌شده", "ارسال"], sendable.map(i => [
+    '<div class="actions"><button type="button" id="debugSaveBundle">ذخیره بسته عیب‌یابی (یک فایل — بدون توکن)</button></div>' +
+    (currentOk ? '<div class="actions"><button type="button" id="debugSendCurrent">ارسال گزارش جاری («' + escHtml(state.selected?.branch || "") + "» " + escHtml(state.selected?.day || "") + ") به سرور</button></div>" : "") +
+    (sendable.length ? table(["گزارش ذخیره‌شده", "ارسال به سرور"], sendable.map(i => [
       '<b>' + escHtml(i.name) + "</b><div class=\"muted\">توسط " + escHtml(i.recipient || "—") + " · " + escHtml(new Date(i.savedAt).toLocaleString("fa-IR")) + "</div>",
-      '<button type="button" data-debug-id="' + i.id + '">ارسال برای عیب‌یابی</button>'
-    ])) : '<p class="hub-note">هنوز گزارشی با فایل‌های ضمیمه در آرشیو ذخیره نشده است؛ یک گزارش را کامل کنید تا خودکار در آرشیو ذخیره شود، سپس همین‌جا آن را بفرستید.</p>');
+      '<button type="button" data-debug-id="' + i.id + '">ارسال به سرور</button>'
+    ])) : '<p class="hub-note">هنوز گزارشی با فایل‌های ضمیمه در آرشیو ذخیره نشده است؛ یک گزارش را کامل کنید تا خودکار در آرشیو ذخیره شود.</p>');
+  $("debugSaveBundle").onclick = () => {
+    if (currentOk) return saveBundle(String(state.selected?.branch || "") + " " + String(state.selected?.day || "").replace(/\//g, "-"), sf.branch, sf.crm, state.selected?.branch, state.selected?.day, state.recipient);
+    const first = sendable[0];
+    if (first) return saveBundle(first.name, first.branchFile, first.crmFile, first.branch, first.day, first.recipient);
+    dbg("گزارشی برای ساخت بسته پیدا نشد؛ یک گزارش را کامل کنید.", false);
+  };
   if (currentOk) $("debugSendCurrent").onclick = () => sendDebug({ branchFile: sf.branch, crmFile: sf.crm, branch: state.selected?.branch || "", day: state.selected?.day || "", recipient: state.recipient });
   $("debugSendArea").onclick = async e => {
     const b = e.target.closest("button[data-debug-id]");
