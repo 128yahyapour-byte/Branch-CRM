@@ -232,7 +232,7 @@ const dirE = App.reconcile(
    { id: "T2", isReg: true, dir: "ابطال", nid: "0871234567", fund: "گنجینه", amount: 3, day: "1405/09/19", time: "11:05:00", owner: "", status: "", cust: "", created: "" },
    { id: "T3", isReg: true, dir: "صدور", nid: "0912222333", fund: "گنجینه", amount: 9, day: "1405/09/19", time: "12:05:00", owner: "", status: "", cust: "", created: "" }]);
 eq(dirE.tktDup.length, 0, "one ticket per direction per fund is fine; another customer is separate");
-eq(dirE.tktAlone.length, 1, "issuance ticket without any request is flagged");
+eq(dirE.tktAlone.length, 2, "tickets without any request are flagged for both directions");
 const dirI = App.reconcile([],
   [{ id: "T1", isReg: true, dir: "ابطال", nid: "0871234567", fund: "گنجینه", amount: 3, day: "1405/09/19", time: "11:05:00", owner: "", status: "", cust: "", created: "" }]);
 eq(dirI.tktAlone.length, 1, "redemption ticket without a request is flagged like صدور");
