@@ -2040,9 +2040,10 @@ $("hubSettings").onclick = async () => {
     clearBtn.disabled = true;
     clearBtn.textContent = "آرشیو پاک شد";
   };
-  if (!canDebug) return;
   const dbg = (text, ok) => { const el = $("debugMsg"); el.textContent = text; el.classList.toggle("err", ok === false); };
+  const canToken = typeof desktop.settingsSetToken === "function";
   $("debugSaveToken").onclick = async () => {
+    if (!canToken) { dbg("برای ذخیره توکن، ابتدا نصاب ۱.۳.۰ یا تازه‌تر را نصب کنید.", false); return; }
     const t = $("debugToken").value.trim();
     if (!t) { dbg("توکن را وارد کنید.", false); return; }
     await desktop.settingsSetToken(t);
@@ -2050,6 +2051,7 @@ $("hubSettings").onclick = async () => {
     $("debugToken").placeholder = "ذخیره شد ✓";
     dbg("توکن ذخیره شد (فقط روی همین دستگاه).");
   };
+  if (!canDebug) return;
   $("debugSendBtn").onclick = async () => {
     const sf = state.sourceFiles || {};
     if (!sf.branch || !sf.crm) { dbg("ابتدا گزارش را کامل کنید (هر دو فایل بارگذاری شده باشند).", false); return; }
