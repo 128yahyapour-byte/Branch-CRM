@@ -1966,6 +1966,7 @@ $("dlBtn").onclick = () => {
 /* ---------- منوی اصلی نرم‌افزار (پوسته ویندوزی): کد ملی، ورود/خروج، گزارش‌های گذشته، عملکردها، تنظیمات، آموزش ---------- */
 const SESSION_KEY = "gozareshgiri-sessions";
 const readSessions = () => { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "[]"); } catch { return []; } };
+const readToken = () => { try { return localStorage.getItem("gozareshgiri-gh-token") || ""; } catch { return ""; } };
 const writeSessions = list => { try { localStorage.setItem(SESSION_KEY, JSON.stringify(list)); } catch { /* محدودیت حافظه نادیده گرفته می‌شود */ } };
 function startHub() {
   $("wizard").classList.add("hidden");
@@ -2055,8 +2056,6 @@ $("hubSettings").onclick = async () => {
     clearBtn.textContent = "آرشیو پاک شد";
   };
   const canToken = typeof desktop.settingsSetToken === "function";
-  /* توکن در حافظه همین صفحه ذخیره می‌شود تا ارسال مستقیم از خود برنامه انجام شود (بدون نیاز به پوسته تازه) */
-  const readToken = () => { try { return localStorage.getItem("gozareshgiri-gh-token") || ""; } catch { return ""; } };
   $("debugSaveToken").onclick = async () => {
     const t = $("debugToken").value.trim();
     if (!t) { dbg("توکن را وارد کنید.", false); return; }
