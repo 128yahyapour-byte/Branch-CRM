@@ -944,6 +944,16 @@ function reconcile(reqs, tkts) {
       if (usable[0].amount && sum !== usable[0].amount) amtDiff.push({ req: R[0], tkt: usable[0], reqs: R });
     }
   }
+  /* تیکت‌هایی که صندوق‌شان در CRM ثبت نشده با تنها درخواستِ همان مشتری و همان جهت جفت می‌شوند */
+  for (let i = tktAlone.length - 1; i >= 0; i--) {
+    const t = tktAlone[i];
+    if (fkeyOf(t) !== "—") continue;
+    const cands = reqAlone.filter(r => nidKey(r.nid) === nidKey(t.nid) && r.dir === t.dir);
+    if (cands.length !== 1) continue;
+    pairs.push({ req: cands[0], tkt: t });
+    reqAlone.splice(reqAlone.indexOf(cands[0]), 1);
+    tktAlone.splice(i, 1);
+  }
   pairs.sort((a, b) => a.req.no.localeCompare(b.req.no));
   reqAlone.sort((a, b) => a.no.localeCompare(b.no));
   tktAlone.sort((a, b) => a.id.localeCompare(b.id));
