@@ -379,7 +379,7 @@
           <label class="field" for="recipientId">کد ملی</label>
           <input class="control num id-input" id="recipientId" name="recipientId" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" aria-describedby="recipientHint recipientMsg">
           <div id="recipientMsg" class="feedback" aria-live="polite"></div>
-          <div class="actions" id="recipientSearch"><button type="submit">جست‌وجوی نام</button></div>
+          <div class="actions" id="recipientSearch"><button type="submit">جست‌وجوی نام</button><button type="button" class="secondary hidden" id="homeBtn1">منوی اصلی</button></div>
         </form>
         <div id="recipientConfirm" class="confirmation hidden">
           <p id="recipientName"></p>
@@ -443,7 +443,7 @@
 
   <div id="reportView" class="hidden">
     <header class="report-head">
-      <div class="report-heading"><div><p class="step-counter">مرحله ۶ از ۶ · گزارش نهایی</p><h2 id="reportTitle" tabindex="-1">گزارش تطبیق روزانه</h2></div><div class="actions"><button type="button" class="secondary" data-back="5">بازگشت به فایل CRM</button><button type="button" class="secondary" id="editAmountsBtn">ویرایش مبالغ</button><button type="button" class="secondary hidden" id="archiveListBtn">آرشیو گزارش‌ها</button><button type="button" class="secondary" id="pdfBtn">دانلود گزارش (PDF)</button><button type="button" id="dlBtn">دانلود گزارش (اکسل)</button></div></div>
+      <div class="report-heading"><div><p class="step-counter">مرحله ۶ از ۶ · گزارش نهایی</p><h2 id="reportTitle" tabindex="-1">گزارش تطبیق روزانه</h2></div><div class="actions"><button type="button" class="secondary hidden" id="homeBtn">منوی اصلی</button><button type="button" class="secondary" data-back="5">بازگشت به فایل CRM</button><button type="button" class="secondary" id="editAmountsBtn">ویرایش مبالغ</button><button type="button" class="secondary hidden" id="archiveListBtn">آرشیو گزارش‌ها</button><button type="button" class="secondary" id="pdfBtn">دانلود گزارش (PDF)</button><button type="button" id="dlBtn">دانلود گزارش (اکسل)</button></div></div>
       <div class="scope" id="scope"></div>
       <p class="reportline" id="reportLine"></p>
       <div id="exportMsg" class="feedback" aria-live="polite"></div>
@@ -1919,6 +1919,20 @@ if (desktop) {
     if (t.dataset.del) { await desktop.archiveDelete(t.dataset.del); openArchive(); }
   };
   window.__archiveAutoSave = autoSave;
+  /* بازگشت به منوی اصلی از هر جای گزارش */
+  for (const id of ["homeBtn", "homeBtn1"]) $(id).classList.remove("hidden");
+  const goHome = () => {
+    $("reportView").classList.add("hidden");
+    $("wizard").classList.add("hidden");
+    $("hub").classList.remove("hidden");
+    $("hubLogin").classList.add("hidden");
+    $("hubMenu").classList.remove("hidden");
+    $("hubView").classList.add("hidden");
+    const open = readSessions().find(s => !s.out);
+    if (open) $("hubName").textContent = open.name;
+  };
+  $("homeBtn").onclick = goHome;
+  $("homeBtn1").onclick = goHome;
 }
 $("pdfBtn").onclick = () => {
   if (state.step !== 6) return;
@@ -2028,10 +2042,13 @@ $("hubSettings").onclick = async () => {
     "<h3>کنترل ایرادات سازنده</h3>" +
     '<p class="hub-note">گزارش جاری (فایل برنچ و CRM) با یک شماره به مخزن خصوصی فرستاده می‌شود تا سازنده آن را بررسی کند. یک‌بار توکن را وارد کنید: در GitHub → Settings → Developer settings → Fine-grained tokens، دسترسی Contents (Read/Write) فقط روی مخزن excel-analysis بدهید.</p>' +
     '<div class="scope-fields"><div><label class="field" for="debugToken">توکن دسترسی GitHub</label><input class="control" id="debugToken" type="password" autocomplete="off" spellcheck="false" placeholder="' + (tokenState.saved ? "ذخیره شده ✓ (برای تغییر دوباره وارد کنید)" : "توکن را اینجا بگذارید") + '"></div></div>' +
-    '<div class="actions"><button type="button" class="secondary" id="debugSaveToken">ذخیره توکن</button><button type="button" class="secondary" id="debugSendBtn"' + (canDebug ? "" : " disabled") + ">ارسال گزارش جاری به سرور</button></div>" +
+    '<div class="actions"><button type="button" class="secondary" id="debugSaveToken">ذخیره توکن</button></div>' +
     '<div id="debugMsg" class="feedback" aria-live="polite"></div>' +
+    '<h3>ارسال برای عیب‌یابی</h3>' +
+    '<div id="debugSendArea"></div>' +
     '<div class="actions"><button type="button" class="secondary" id="hubClearArchive"' + (canClear ? "" : " disabled") + ">پاک کردن کامل آرشیو</button></div>" +
     '<p class="hub-note">پاک‌کردن آرشیو برگشت‌پذیر نیست؛ پیش از آن در «عملکردها» یا «گزارش‌های گذشته» خروجی فایل‌ها را بگیرید.</p>';
+  const dbg = (text, ok) => { const el = $("debugMsg"); el.textContent = text; el.classList.toggle("err", ok === false); };
   const clearBtn = $("hubClearArchive");
   if (clearBtn && canClear) clearBtn.onclick = async () => {
     if (!confirm("همه گزارش‌های ذخیره‌شده در آرشیو پاک شود؟ این کار برگشت‌پذیر نیست.")) return;
@@ -2040,7 +2057,6 @@ $("hubSettings").onclick = async () => {
     clearBtn.disabled = true;
     clearBtn.textContent = "آرشیو پاک شد";
   };
-  const dbg = (text, ok) => { const el = $("debugMsg"); el.textContent = text; el.classList.toggle("err", ok === false); };
   const canToken = typeof desktop.settingsSetToken === "function";
   $("debugSaveToken").onclick = async () => {
     if (!canToken) { dbg("برای ذخیره توکن، ابتدا نصاب ۱.۳.۰ یا تازه‌تر را نصب کنید.", false); return; }
@@ -2051,15 +2067,35 @@ $("hubSettings").onclick = async () => {
     $("debugToken").placeholder = "ذخیره شد ✓";
     dbg("توکن ذخیره شد (فقط روی همین دستگاه).");
   };
-  if (!canDebug) return;
-  $("debugSendBtn").onclick = async () => {
-    const sf = state.sourceFiles || {};
-    if (!sf.branch || !sf.crm) { dbg("ابتدا گزارش را کامل کنید (هر دو فایل بارگذاری شده باشند).", false); return; }
+  const sendDebug = async payload => {
     dbg("در حال ارسال به سرور…");
     try {
-      const r = await desktop.debugSend({ branchFile: sf.branch, crmFile: sf.crm, branch: state.selected?.branch || "", day: state.selected?.day || "", recipient: state.recipient, note: $("debugToken").dataset.note || "" });
+      const r = await desktop.debugSend(payload);
       dbg("گزارش شماره " + r.number + " ارسال شد (" + r.files.join("، ") + "). این شماره را به سازنده بگویید.");
     } catch (e) { dbg("ارسال ناموفق: " + (e && e.message ? e.message : e), false); }
+  };
+  /* فهرست گزارش‌های ذخیره‌شده در آرشیو برای ارسال عیب‌یابی؛ اگر گزارش جاری کامل باشد، همان هم پیشنهاد می‌شود */
+  if (!canDebug) {
+    $("debugSendArea").innerHTML = '<p class="hub-note">این بخش در نسخه نصب‌شده پوسته نیست؛ نصاب ۱.۳.۰ یا تازه‌تر را یک‌بار نصب کنید.</p>';
+    return;
+  }
+  let archiveItems = [];
+  try { archiveItems = typeof desktop.archiveList === "function" ? await desktop.archiveList() : []; } catch { archiveItems = []; }
+  const sendable = archiveItems.filter(i => i.branchFile && i.crmFile);
+  const sf = state.sourceFiles || {};
+  const currentOk = sf.branch && sf.crm;
+  $("debugSendArea").innerHTML =
+    (currentOk ? '<div class="actions"><button type="button" id="debugSendCurrent">ارسال گزارش جاری («' + escHtml(state.selected?.branch || "") + "» " + escHtml(state.selected?.day || "") + ")</button></div>" : "") +
+    (sendable.length ? table(["گزارش ذخیره‌شده", "ارسال"], sendable.map(i => [
+      '<b>' + escHtml(i.name) + "</b><div class=\"muted\">توسط " + escHtml(i.recipient || "—") + " · " + escHtml(new Date(i.savedAt).toLocaleString("fa-IR")) + "</div>",
+      '<button type="button" data-debug-id="' + i.id + '">ارسال برای عیب‌یابی</button>'
+    ])) : '<p class="hub-note">هنوز گزارشی با فایل‌های ضمیمه در آرشیو ذخیره نشده است؛ یک گزارش را کامل کنید تا خودکار در آرشیو ذخیره شود، سپس همین‌جا آن را بفرستید.</p>');
+  if (currentOk) $("debugSendCurrent").onclick = () => sendDebug({ branchFile: sf.branch, crmFile: sf.crm, branch: state.selected?.branch || "", day: state.selected?.day || "", recipient: state.recipient });
+  $("debugSendArea").onclick = async e => {
+    const b = e.target.closest("button[data-debug-id]");
+    if (!b) return;
+    const item = sendable.find(i => i.id === b.dataset.debugId);
+    if (item) await sendDebug({ branchFile: item.branchFile, crmFile: item.crmFile, branch: item.branch, day: item.day, recipient: item.recipient });
   };
 };
 $("hubLearn").onclick = () => {

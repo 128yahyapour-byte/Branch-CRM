@@ -371,6 +371,7 @@ eq(App.buildExportSheets()[0].rows.find(r => r[0] === "گزارش‌گیرنده
 eq(window.document.querySelector("#pdfBtn") instanceof window.HTMLButtonElement, true, "PDF export button is in the report view");
 eq(window.document.querySelector("#archiveListBtn").classList.contains("hidden"), true, "archive UI hidden without desktop bridge");
 eq(window.document.querySelector("#hub").classList.contains("hidden"), true, "hub shown only in desktop shell");
+eq(window.document.querySelector("#homeBtn").classList.contains("hidden"), true, "home button only in desktop shell");
 eq(window.document.querySelector("#archiveOverlay").classList.contains("hidden"), true, "archive overlay starts hidden");
 window.document.querySelector('[data-back="5"]').click();
 phase(5);
