@@ -2029,9 +2029,6 @@ $("hubStats").onclick = async () => {
 $("hubSettings").onclick = async () => {
   $("hubView").classList.remove("hidden");
   const canClear = typeof desktop.archiveClear === "function";
-  const canDebug = typeof desktop.debugSend === "function";
-  let tokenState = { saved: false };
-  try { tokenState = typeof desktop.settingsGetToken === "function" ? await desktop.settingsGetToken() : tokenState; } catch { tokenState = { saved: false }; }
   $("hubView").innerHTML =
     "<h3>تنظیمات</h3>" + table(["بخش", "وضعیت"], [
       ["به‌روزرسانی گزارش", "خودکار — در باز شدن برنامه از سایت بررسی و نصب می‌شود"],
@@ -2041,7 +2038,7 @@ $("hubSettings").onclick = async () => {
     ]) +
     "<h3>کنترل ایرادات سازنده</h3>" +
     '<p class="hub-note">گزارش جاری (فایل برنچ و CRM) با یک شماره به مخزن خصوصی فرستاده می‌شود تا سازنده آن را بررسی کند. یک‌بار توکن را وارد کنید: در GitHub → Settings → Developer settings → Fine-grained tokens، دسترسی Contents (Read/Write) فقط روی مخزن excel-analysis بدهید.</p>' +
-    '<div class="scope-fields"><div><label class="field" for="debugToken">توکن دسترسی GitHub</label><input class="control" id="debugToken" type="password" autocomplete="off" spellcheck="false" placeholder="' + (tokenState.saved ? "ذخیره شده ✓ (برای تغییر دوباره وارد کنید)" : "توکن را اینجا بگذارید") + '"></div></div>' +
+    '<div class="scope-fields"><div><label class="field" for="debugToken">توکن دسترسی GitHub</label><input class="control" id="debugToken" type="password" autocomplete="off" spellcheck="false" placeholder="' + (readToken() ? "ذخیره شده ✓ (برای تغییر دوباره وارد کنید)" : "توکن را اینجا بگذارید") + '"></div></div>' +
     '<div class="actions"><button type="button" class="secondary" id="debugSaveToken">ذخیره توکن</button></div>' +
     '<div id="debugMsg" class="feedback" aria-live="polite"></div>' +
     '<h3>ارسال برای عیب‌یابی</h3>' +
@@ -2058,27 +2055,54 @@ $("hubSettings").onclick = async () => {
     clearBtn.textContent = "آرشیو پاک شد";
   };
   const canToken = typeof desktop.settingsSetToken === "function";
+  /* توکن در حافظه همین صفحه ذخیره می‌شود تا ارسال مستقیم از خود برنامه انجام شود (بدون نیاز به پوسته تازه) */
+  const readToken = () => { try { return localStorage.getItem("gozareshgiri-gh-token") || ""; } catch { return ""; } };
   $("debugSaveToken").onclick = async () => {
-    if (!canToken) { dbg("برای ذخیره توکن، ابتدا نصاب ۱.۳.۰ یا تازه‌تر را نصب کنید.", false); return; }
     const t = $("debugToken").value.trim();
     if (!t) { dbg("توکن را وارد کنید.", false); return; }
-    await desktop.settingsSetToken(t);
+    try { localStorage.setItem("gozareshgiri-gh-token", t); } catch { dbg("ذخیره محلی ممکن نشد.", false); return; }
+    if (canToken) { try { await desktop.settingsSetToken(t); } catch { /* نسخه‌های قدیمی نادیده گرفته می‌شوند */ } }
     $("debugToken").value = "";
     $("debugToken").placeholder = "ذخیره شد ✓";
     dbg("توکن ذخیره شد (فقط روی همین دستگاه).");
   };
   const sendDebug = async payload => {
     dbg("در حال ارسال به سرور…");
+    const token = readToken();
+    if (!token) { dbg("ابتدا توکن را در همین صفحه ذخیره کنید.", false); return; }
     try {
-      const r = await desktop.debugSend(payload);
-      dbg("گزارش شماره " + r.number + " ارسال شد (" + r.files.join("، ") + "). این شماره را به سازنده بگویید.");
+      const API = "https://api.github.com/repos/128yahyapour-byte/excel-analysis";
+      const call = async (url, method = "GET", body = null) => {
+        const r = await fetch(url, { method, headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+        let j = null; try { j = await r.json(); } catch { j = null; }
+        if (!r.ok) throw new Error("HTTP " + r.status + (j && j.message ? ": " + j.message : "") + (r.status === 403 || r.status === 404 ? " — در توکن، دسترسی Contents (Read/Write) روی مخزن excel-analysis را چک کنید" : ""));
+        return j;
+      };
+      let numbers = [];
+      try {
+        const entries = await call(API + "/contents/debug-reports");
+        numbers = (Array.isArray(entries) ? entries : []).map(x => /^report-(\d+)$/.exec(x.name || "")).filter(Boolean).map(m => Number(m[1]));
+      } catch (e) { if (!String(e.message || e).includes("404")) throw e; }
+      const n = numbers.length ? Math.max(...numbers) + 1 : 1;
+      const files = [["branchFile", payload.branchFile], ["crmFile", payload.crmFile]].filter(([, f]) => f && f.b64);
+      if (!files.length) throw new Error("فایلی برای ارسال پیدا نشد.");
+      const ref = await call(API + "/git/ref/heads/main");
+      const baseCommit = await call(API + "/git/commits/" + ref.object.sha);
+      const tree = [];
+      for (const [kind, f] of files) {
+        const blob = await call(API + "/git/blobs", "POST", { content: String(f.b64 || ""), encoding: "base64" });
+        tree.push({ path: "debug-reports/report-" + n + "/" + String(f.name || kind), mode: "100644", type: "blob", sha: blob.sha });
+      }
+      const meta = { number: n, savedAt: new Date().toISOString(), branch: payload.branch || "", day: payload.day || "", recipient: payload.recipient || "", files: files.map(([, f]) => f.name) };
+      const metaBlob = await call(API + "/git/blobs", "POST", { content: btoa(unescape(encodeURIComponent(JSON.stringify(meta, null, 2)))), encoding: "base64" });
+      tree.push({ path: "debug-reports/report-" + n + "/meta.json", mode: "100644", type: "blob", sha: metaBlob.sha });
+      const newTree = await call(API + "/git/trees", "POST", { base_tree: baseCommit.tree.sha, tree });
+      const commit = await call(API + "/git/commits", "POST", { message: "گزارش شماره " + n + " برای عیب‌یابی", tree: newTree.sha, parents: [baseCommit.sha] });
+      await call(API + "/git/refs/heads/main", "PATCH", { sha: commit.sha });
+      dbg("گزارش شماره " + n + " ارسال شد (" + meta.files.join("، ") + "). این شماره را به سازنده بگویید.");
     } catch (e) { dbg("ارسال ناموفق: " + (e && e.message ? e.message : e), false); }
   };
-  /* فهرست گزارش‌های ذخیره‌شده در آرشیو برای ارسال عیب‌یابی؛ اگر گزارش جاری کامل باشد، همان هم پیشنهاد می‌شود */
-  if (!canDebug) {
-    $("debugSendArea").innerHTML = '<p class="hub-note">این بخش در نسخه نصب‌شده پوسته نیست؛ نصاب ۱.۳.۰ یا تازه‌تر را یک‌بار نصب کنید.</p>';
-    return;
-  }
+  /* فهرست گزارش‌های ذخیره‌شده در آرکیو برای ارسال عیب‌یابی؛ ارسال مستقیم از خود صفحه انجام می‌شود */
   let archiveItems = [];
   try { archiveItems = typeof desktop.archiveList === "function" ? await desktop.archiveList() : []; } catch { archiveItems = []; }
   const sendable = archiveItems.filter(i => i.branchFile && i.crmFile);
