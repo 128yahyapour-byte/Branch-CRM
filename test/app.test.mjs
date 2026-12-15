@@ -211,6 +211,21 @@ const dirH = App.reconcile(
   [{ no: "1", dir: "ابطال", fund: "گنجینه زرین شهر", amount: 5, nid: "871234567", day: "1405/09/19", time: "10:00:00", created: "", pay: "", reg: "", branch: "", name: "x" }],
   []);
 eq(dirH.reqAlone.length, 0, "redemption requests are never flagged");
+const dirJ = App.reconcile(
+  [{ no: "1", dir: "صدور", fund: "گنجینه زرین شهر", amount: 50000000, nid: "871234567", day: "1405/09/19", time: "10:00:00", created: "", pay: "فیش کارت‌ خوان", reg: "", branch: "", name: "x" },
+   { no: "2", dir: "صدور", fund: "گنجینه زرین شهر", amount: 55000000, nid: "871234567", day: "1405/09/19", time: "10:01:00", created: "", pay: "فیش کارت‌ خوان", reg: "", branch: "", name: "x" }],
+  [{ id: "T1", isReg: true, dir: "صدور", nid: "0871234567", fund: "گنجینه", amount: 105000000, day: "1405/09/19", time: "10:05:00", owner: "", status: "", cust: "", created: "" }]);
+eq(dirJ.amtDiff.length, 0, "grouped requests sum to the single ticket amount");
+const dirK = App.reconcile(
+  [{ no: "1", dir: "صدور", fund: "گنجینه زرین شهر", amount: 50000000, nid: "871234567", day: "1405/09/19", time: "10:00:00", created: "", pay: "فیش کارت‌ خوان", reg: "", branch: "", name: "x" },
+   { no: "2", dir: "صدور", fund: "گنجینه زرین شهر", amount: 55000000, nid: "871234567", day: "1405/09/19", time: "10:01:00", created: "", pay: "فیش کارت‌ خوان", reg: "", branch: "", name: "x" }],
+  [{ id: "T1", isReg: true, dir: "صدور", nid: "0871234567", fund: "گنجینه", amount: 100000000, day: "1405/09/19", time: "10:05:00", owner: "", status: "", cust: "", created: "" }]);
+eq(dirK.amtDiff.length, 1, "group amount mismatch flagged once per visit");
+eq(dirK.amtDiff[0].reqs.length, 2, "the flagged entry carries all visit requests");
+const dirL = App.reconcile(
+  [{ no: "1", dir: "ابطال", fund: "گنجینه زرین شهر", amount: 50000000, nid: "871234567", day: "1405/09/19", time: "10:00:00", created: "", pay: "", reg: "", branch: "", name: "x" }],
+  [{ id: "T1", isReg: true, dir: "ابطال", nid: "0871234567", fund: "گنجینه", amount: 40000000, day: "1405/09/19", time: "10:05:00", owner: "", status: "", cust: "", created: "" }]);
+eq(dirL.amtDiff.length, 0, "redemption amounts are never flagged");
 const dirE = App.reconcile(
   [{ no: "1", dir: "صدور", fund: "گنجینه زرین شهر", amount: 5, nid: "871234567", day: "1405/09/19", time: "10:00:00", created: "", pay: "", reg: "", branch: "", name: "x" }],
   [{ id: "T1", isReg: true, dir: "صدور", nid: "0871234567", fund: "گنجینه", amount: 5, day: "1405/09/19", time: "10:05:00", owner: "", status: "", cust: "", created: "" },

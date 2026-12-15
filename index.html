@@ -934,9 +934,11 @@ function reconcile(reqs, tkts) {
       else if (needsTicket(r)) reqAlone.push(r);
     }
     if (!R.length && usable.length && usable[0].dir === "صدور") tktAlone.push(usable[0]);
-  }
-  for (const p of pairs) {
-    if (p.tkt.amount && p.req.amount && p.tkt.amount !== p.req.amount) amtDiff.push(p);
+    /* اختلاف مبلغ در سطح گروه: جمع مبالغ درخواست‌های همان مراجعه در برابر مبلغ تیکت (فقط صدور) */
+    if (R.length && usable.length && usable[0].dir === "صدور") {
+      const sum = R.reduce((a, r) => a + (r.amount || 0), 0);
+      if (usable[0].amount && sum !== usable[0].amount) amtDiff.push({ req: R[0], tkt: usable[0], reqs: R });
+    }
   }
   pairs.sort((a, b) => a.req.no.localeCompare(b.req.no));
   reqAlone.sort((a, b) => a.no.localeCompare(b.no));
@@ -1176,7 +1178,11 @@ function render() {
       d.tktCanceled.map(t => [escHtml(t.id), t.dir, escHtml(t.cust), t.nid, escHtml(t.fund), escHtml(t.owner), escHtml(t.created)]),
       ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "کارشناس CRM", "تاریخ ایجاد"], [3]) +
     discSection("اختلاف مبلغ بین تیکت و درخواست",
-      d.amtDiff.map(p => [escHtml(p.req.no), escHtml(p.req.name), p.req.nid, escHtml(p.req.fund), money(p.req.amount), money(p.tkt.amount), escHtml(expertName(p.req.reg) || p.tkt.owner || "—"), escHtml(p.tkt.id)]),
+      d.amtDiff.map(p => {
+        const nos = p.reqs && p.reqs.length > 1 ? p.reqs.map(r => r.no).join(" + ") : p.req.no;
+        const sum = p.reqs && p.reqs.length > 1 ? p.reqs.reduce((a, r) => a + (r.amount || 0), 0) : p.req.amount;
+        return [escHtml(nos), escHtml(p.req.name), p.req.nid, escHtml(p.req.fund), money(sum), money(p.tkt.amount), escHtml(expertName(p.req.reg) || p.tkt.owner || "—"), escHtml(p.tkt.id)];
+      }),
       ["شماره درخواست", "مشتری", "کد ملی", "صندوق", "مبلغ درخواست", "مبلغ تیکت", "کارشناس", "شناسه مورد"], [0, 2, 4, 5]) +
     "</details>";
   document.getElementById("report").innerHTML = h;
@@ -1409,7 +1415,11 @@ function buildExportSheets() {
   ]});
   sheets.push({ name: "اختلاف مبلغ", rows: [
     ["شماره درخواست", "مشتری", "کد ملی", "صندوق", "مبلغ درخواست", "مبلغ تیکت", "کارشناس", "شناسه مورد"],
-    ...d.amtDiff.map(p => [p.req.no, p.req.name, p.req.nid, p.req.fund, p.req.amount, p.tkt.amount, expertName(p.req.reg) || p.tkt.owner || "", p.tkt.id])
+    ...d.amtDiff.map(p => {
+      const nos = p.reqs && p.reqs.length > 1 ? p.reqs.map(r => r.no).join(" + ") : p.req.no;
+      const sum = p.reqs && p.reqs.length > 1 ? p.reqs.reduce((a, r) => a + (r.amount || 0), 0) : p.req.amount;
+      return [nos, p.req.name, p.req.nid, p.req.fund, sum, p.tkt.amount, expertName(p.req.reg) || p.tkt.owner || "", p.tkt.id];
+    })
   ]});
   return sheets;
 }
