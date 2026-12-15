@@ -898,11 +898,13 @@ function reconcile(reqs, tkts) {
   /* تیکت‌های لغو‌شده از تطبیق بیرون می‌مانند و در بخش مغایرت‌ها جداگانه نشان داده می‌شوند */
   /* تیکت‌های «لغو» (لغو شده یا لغو ابطال) از ثبت صدور/ابطال بیرون می‌مانند و جداگانه گزارش می‌شوند */
   const isCancelWord = t => (t.lvl2 || "").includes("لغو") || (t.lvl3 || "").includes("لغو");
-  const tktCanceled = tkts.filter(t => t.isReg && t.dir && (t.status === "لغو شده" || isCancelWord(t))).sort((a, b) => a.id.localeCompare(b.id));
+  /* تیکت‌های «راهنمایی» و مشاوره موضوعی جدا هستند و در مغایرت‌گیری ثبت درخواست‌ها شرکت نمی‌کنند */
+  const isGuidance = t => (t.lvl1 || "").includes("راهنمایی") || (t.type || "").includes("راهنمایی");
+  const tktCanceled = tkts.filter(t => t.isReg && t.dir && !isGuidance(t) && (t.status === "لغو شده" || isCancelWord(t))).sort((a, b) => a.id.localeCompare(b.id));
   /* صدور: تیکت‌های «ثبت صدور»؛ ابطال: هر تیکت ابطال (سطح دو ابطال، حتی اگر سطح سه خالی باشد) */
-  const regSodor = tkts.filter(t => t.isReg && t.dir === "صدور" && t.status !== "لغو شده" && !isCancelWord(t));
-  const regEbtal = tkts.filter(t => t.dir === "ابطال" && t.status !== "لغو شده" && !isCancelWord(t));
-  const reg = tkts.filter(t => t.isReg && t.dir && t.status !== "لغو شده" && !isCancelWord(t));
+  const regSodor = tkts.filter(t => t.isReg && t.dir === "صدور" && !isGuidance(t) && t.status !== "لغو شده" && !isCancelWord(t));
+  const regEbtal = tkts.filter(t => t.dir === "ابطال" && !isGuidance(t) && t.status !== "لغو شده" && !isCancelWord(t));
+  const reg = tkts.filter(t => t.isReg && t.dir && !isGuidance(t) && t.status !== "لغو شده" && !isCancelWord(t));
   /* قانون: برای هر مشتری (کد ملی) در هر صندوق، تنها یک تیکت ثبت صدور و یک تیکت ثبت ابطال مجاز است */
   const fkeyOf = x => fundCanon(x.fund).key || normName(x.fund) || "—";
   const gkey = x => nidKey(x.nid) + "|" + fkeyOf(x) + "|" + x.dir;

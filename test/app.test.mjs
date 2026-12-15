@@ -231,6 +231,11 @@ const dirM = App.reconcile(
   [{ id: "T1", isReg: false, dir: "ابطال", nid: "0871234567", fund: "", amount: 50000000, day: "1405/09/19", time: "10:05:00", owner: "", status: "", cust: "", created: "" }]);
 eq(dirM.pairs.length, 1, "ticket with unrecorded fund pairs with the same customer's single request");
 eq(dirM.reqAlone.length + dirM.tktAlone.length, 0, "no false mismatches for the unrecorded-fund ticket");
+const dirN = App.reconcile([],
+  [{ id: "T1", isReg: true, dir: "صدور", lvl1: "راهنمایی", lvl2: "صدور / خرید", lvl3: "ثبت صدور", fund: "گنجینه", amount: 5, nid: "871234567", day: "1405/09/19", time: "10:05:00", owner: "", status: "حل شده", cust: "", created: "" },
+   { id: "T2", isReg: true, dir: "صدور", lvl1: "صندوق", lvl2: "صدور / خرید", lvl3: "ثبت صدور", fund: "گنجینه", amount: 5, nid: "0912222333", day: "1405/09/19", time: "10:06:00", owner: "", status: "حل شده", cust: "", created: "" }]);
+eq(dirN.tktAlone.length, 1, "guidance-category tickets never enter mismatch reconciliation");
+eq(dirN.tktAlone[0].id, "T2", "only the non-guidance ticket is reconciled");
 const dirE = App.reconcile(
   [{ no: "1", dir: "صدور", fund: "گنجینه زرین شهر", amount: 5, nid: "871234567", day: "1405/09/19", time: "10:00:00", created: "", pay: "", reg: "", branch: "", name: "x" }],
   [{ id: "T1", isReg: true, dir: "صدور", nid: "0871234567", fund: "گنجینه", amount: 5, day: "1405/09/19", time: "10:05:00", owner: "", status: "", cust: "", created: "" },
