@@ -899,22 +899,26 @@ function reconcile(reqs, tkts) {
   /* تیکت‌های «لغو» (لغو شده یا لغو ابطال) از ثبت صدور/ابطال بیرون می‌مانند و جداگانه گزارش می‌شوند */
   const isCancelWord = t => (t.lvl2 || "").includes("لغو") || (t.lvl3 || "").includes("لغو");
   const tktCanceled = tkts.filter(t => t.isReg && t.dir && (t.status === "لغو شده" || isCancelWord(t))).sort((a, b) => a.id.localeCompare(b.id));
+  /* صدور: تیکت‌های «ثبت صدور»؛ ابطال: هر تیکت ابطال (سطح دو ابطال، حتی اگر سطح سه خالی باشد) */
+  const regSodor = tkts.filter(t => t.isReg && t.dir === "صدور" && t.status !== "لغو شده" && !isCancelWord(t));
+  const regEbtal = tkts.filter(t => t.dir === "ابطال" && t.status !== "لغو شده" && !isCancelWord(t));
   const reg = tkts.filter(t => t.isReg && t.dir && t.status !== "لغو شده" && !isCancelWord(t));
   /* قانون: برای هر مشتری (کد ملی) در هر صندوق، تنها یک تیکت ثبت صدور و یک تیکت ثبت ابطال مجاز است */
   const fkeyOf = x => fundCanon(x.fund).key || normName(x.fund) || "—";
   const gkey = x => nidKey(x.nid) + "|" + fkeyOf(x) + "|" + x.dir;
-  const keys = [...new Set(reqs.concat(reg).map(gkey))].filter(k => !k.startsWith("|")).sort();
+  const keys = [...new Set(reqs.concat(regSodor, regEbtal).map(gkey))].filter(k => !k.startsWith("|")).sort();
   const groups = Object.create(null);
   for (const key of keys) {
+    const dir = key.split("|").pop();
     groups[key] = {
       reqs: reqs.filter(r => gkey(r) === key).sort((a, b) => a.no.localeCompare(b.no) || a.created.localeCompare(b.created)),
-      tkts: reg.filter(t => gkey(t) === key).sort((a, b) => a.created.localeCompare(b.created) || a.id.localeCompare(b.id))
+      tkts: (dir === "ابطال" ? regEbtal : regSodor).filter(t => gkey(t) === key).sort((a, b) => a.created.localeCompare(b.created) || a.id.localeCompare(b.id))
     };
   }
   const pairs = [], reqAlone = [], tktAlone = [], tktDup = [], amtDiff = [];
-  /* قواعد مغایرت‌گیری: تنها صدور حضوری (پوز/کارت یا فیش بانکی و مجازی) تیکت لازم دارد؛
-     صدور اینترنتی و همهٔ ابطال‌ها مغایرت‌گیری نمی‌شوند. چند درخواستِ یک مراجعه با همان یک تیکت جفت می‌شوند. */
-  const needsTicket = r => r.dir === "صدور" && (isPosPayment(r.pay) || isBankPayment(r.pay));
+  /* قواعد مغایرت‌گیری: صدور حضوری (پوز/کارت یا فیش بانکی و مجازی) و ابطال‌ها تیکت لازم دارند؛
+     صدور اینترنتی مغایرت‌گیری نمی‌شود. چند درخواستِ یک مراجعه با همان یک تیکت جفت می‌شوند. */
+  const needsTicket = r => r.dir === "صدور" ? (isPosPayment(r.pay) || isBankPayment(r.pay)) : r.dir === "ابطال";
   for (const key in groups) {
     const R = groups[key].reqs, T = groups[key].tkts;
     /* تیکت‌های دوم به بعد برای یک مشتری/صندوق/جهت، مغایرت‌اند — حتی اگر برای هر کدام درخواست جدا باشد */
@@ -933,9 +937,9 @@ function reconcile(reqs, tkts) {
       if (best) pairs.push({ req: r, tkt: best });
       else if (needsTicket(r)) reqAlone.push(r);
     }
-    if (!R.length && usable.length && usable[0].dir === "صدور") tktAlone.push(usable[0]);
-    /* اختلاف مبلغ در سطح گروه: جمع مبالغ درخواست‌های همان مراجعه در برابر مبلغ تیکت (فقط صدور) */
-    if (R.length && usable.length && usable[0].dir === "صدور") {
+    if (!R.length && usable.length) tktAlone.push(usable[0]);
+    /* اختلاف مبلغ در سطح گروه: جمع مبالغ درخواست‌های همان مراجعه در برابر مبلغ تیکت */
+    if (R.length && usable.length) {
       const sum = R.reduce((a, r) => a + (r.amount || 0), 0);
       if (usable[0].amount && sum !== usable[0].amount) amtDiff.push({ req: R[0], tkt: usable[0], reqs: R });
     }
