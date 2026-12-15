@@ -197,14 +197,29 @@ const dirD = App.reconcile(
   [{ id: "T1", isReg: true, dir: "صدور", nid: "0871234567", fund: "گنجینه", amount: 5, day: "1405/09/19", time: "10:05:00", owner: "", status: "", cust: "", created: "" },
    { id: "T2", isReg: true, dir: "صدور", nid: "0871234567", fund: "گنجینه زرین شهر", amount: 7, day: "1405/09/19", time: "11:05:00", owner: "", status: "", cust: "", created: "" }]);
 eq(dirD.tktDup.length, 1, "second ticket for same customer+fund+direction is flagged");
-eq(dirD.pairs.length, 1, "only the first ticket pairs per customer/fund/direction");
-eq(dirD.reqAlone.length, 1, "extra request stays without a ticket");
+eq(dirD.pairs.length, 2, "all requests of one visit pair with the single ticket");
+eq(dirD.reqAlone.length, 0, "a covered request is not flagged");
+const dirF = App.reconcile(
+  [{ no: "1", dir: "صدور", fund: "گنجینه زرین شهر", amount: 5, nid: "871234567", day: "1405/09/19", time: "10:00:00", created: "", pay: "اینترنتی", reg: "", branch: "", name: "x" }],
+  []);
+eq(dirF.reqAlone.length, 0, "online issuance is never flagged without a ticket");
+const dirG = App.reconcile(
+  [{ no: "1", dir: "صدور", fund: "گنجینه زرین شهر", amount: 5, nid: "871234567", day: "1405/09/19", time: "10:00:00", created: "", pay: "فیش کارت‌ خوان", reg: "", branch: "", name: "x" }],
+  []);
+eq(dirG.reqAlone.length, 1, "POS issuance without a ticket is flagged");
+const dirH = App.reconcile(
+  [{ no: "1", dir: "ابطال", fund: "گنجینه زرین شهر", amount: 5, nid: "871234567", day: "1405/09/19", time: "10:00:00", created: "", pay: "", reg: "", branch: "", name: "x" }],
+  []);
+eq(dirH.reqAlone.length, 0, "redemption requests are never flagged");
 const dirE = App.reconcile(
   [{ no: "1", dir: "صدور", fund: "گنجینه زرین شهر", amount: 5, nid: "871234567", day: "1405/09/19", time: "10:00:00", created: "", pay: "", reg: "", branch: "", name: "x" }],
   [{ id: "T1", isReg: true, dir: "صدور", nid: "0871234567", fund: "گنجینه", amount: 5, day: "1405/09/19", time: "10:05:00", owner: "", status: "", cust: "", created: "" },
    { id: "T2", isReg: true, dir: "ابطال", nid: "0871234567", fund: "گنجینه", amount: 3, day: "1405/09/19", time: "11:05:00", owner: "", status: "", cust: "", created: "" },
    { id: "T3", isReg: true, dir: "صدور", nid: "0912222333", fund: "گنجینه", amount: 9, day: "1405/09/19", time: "12:05:00", owner: "", status: "", cust: "", created: "" }]);
 eq(dirE.tktDup.length, 0, "one ticket per direction per fund is fine; another customer is separate");
+const dirI = App.reconcile([],
+  [{ id: "T1", isReg: true, dir: "ابطال", nid: "0871234567", fund: "گنجینه", amount: 3, day: "1405/09/19", time: "11:05:00", owner: "", status: "", cust: "", created: "" }]);
+eq(dirI.tktAlone.length, 0, "redemption tickets are never flagged");
 
 /* فایل واقعی CRM: شناسه در «(تغییر ندهید) مورد»، بدون ستون سایت/مبلغ؛ فیلتر با تاریخ + منشا «شعب» */
 const realHeader = ["(تغییر ندهید) مورد", "عنوان مورد", "سطح دو", "سطح سه", "صندوق", "وضعیت", "منشا", "ایجاد شده توسط", "کد ملی (مشتری) (شخص)", "مالک", "تاریخ ایجاد", "مشتری"];

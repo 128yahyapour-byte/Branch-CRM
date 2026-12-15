@@ -912,16 +912,17 @@ function reconcile(reqs, tkts) {
     };
   }
   const pairs = [], reqAlone = [], tktAlone = [], tktDup = [], amtDiff = [];
+  /* قواعد مغایرت‌گیری: تنها صدور حضوری (پوز/کارت یا فیش بانکی و مجازی) تیکت لازم دارد؛
+     صدور اینترنتی و همهٔ ابطال‌ها مغایرت‌گیری نمی‌شوند. چند درخواستِ یک مراجعه با همان یک تیکت جفت می‌شوند. */
+  const needsTicket = r => r.dir === "صدور" && (isPosPayment(r.pay) || isBankPayment(r.pay));
   for (const key in groups) {
     const R = groups[key].reqs, T = groups[key].tkts;
     /* تیکت‌های دوم به بعد برای یک مشتری/صندوق/جهت، مغایرت‌اند — حتی اگر برای هر کدام درخواست جدا باشد */
     for (let i = 1; i < T.length; i++) tktDup.push(T[i]);
     const usable = T.slice(0, 1);
-    const used = new Set();
     for (const r of R) {
       let best = null, bestScore = Infinity;
       for (const t of usable) {
-        if (used.has(t.id)) continue;
         let score = 0;
         if (!fundOK(t.fund, r.fund)) score += 1000;
         if (t.day !== r.day) score += 500;
@@ -929,12 +930,10 @@ function reconcile(reqs, tkts) {
         score += Math.abs(secs(t.time) - secs(r.time)) / 1e6;
         if (score < bestScore || (score === bestScore && best && t.id < best.id)) { bestScore = score; best = t; }
       }
-      if (best) { used.add(best.id); pairs.push({ req: r, tkt: best }); }
-      else reqAlone.push(r);
+      if (best) pairs.push({ req: r, tkt: best });
+      else if (needsTicket(r)) reqAlone.push(r);
     }
-    for (const t of usable) if (!used.has(t.id)) {
-      if (R.length > 0) tktDup.push(t); else tktAlone.push(t);
-    }
+    if (!R.length && usable.length && usable[0].dir === "صدور") tktAlone.push(usable[0]);
   }
   for (const p of pairs) {
     if (p.tkt.amount && p.req.amount && p.tkt.amount !== p.req.amount) amtDiff.push(p);
