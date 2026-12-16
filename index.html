@@ -377,6 +377,7 @@
   <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.5-3.2 2.7-5 5.5-5s5 1.8 5.5 5"/><path d="M15.8 5.6a3.2 3.2 0 0 1 0 5.9"/><path d="M17.3 14.8c1.6.7 2.7 2.1 3.2 4.2"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.2 2.9 19.3h18.2L12 4.2Z"/><path d="M12 10v4.2"/><path d="M12 16.9v.01"/></symbol>
   <symbol id="i-compare" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.3"/><path d="M8.6 10h6.8M8.6 14h6.8"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M6.5 14.5h4"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></symbol>
   <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M8.5 20h7M5 7h14"/><path d="M7 7 4.9 11.6a2.5 2.5 0 0 0 4.2 0L7 7Z"/><path d="m17 7-2.1 4.6a2.5 2.5 0 0 0 4.2 0L17 7Z"/></symbol>
 </svg>
@@ -411,6 +412,7 @@
           <button type="button" class="hub-tile" id="hubStats"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-chart"/></svg></span>عملکردها</button>
           <button type="button" class="hub-tile" id="hubSettings"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-sliders"/></svg></span>تنظیمات</button>
           <button type="button" class="hub-tile" id="hubLearn"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-book"/></svg></span>آموزش</button>
+          <button type="button" class="hub-tile" id="hubConvert"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-card"/></svg></span>تبدیل کارت و شبا</button>
         </div>
         <div id="hubView" class="hub-view hidden"></div>
       </div>
@@ -2142,6 +2144,9 @@ $("hubSettings").onclick = async () => {
   if (canSaveDir) { try { dirNow = (await desktop.settingsGetSaveDir())?.saveDir || ""; } catch { dirNow = ""; } }
   let lanInfo = null;
   if (typeof desktop.lanGet === "function") { try { lanInfo = await desktop.lanGet(); } catch { lanInfo = null; } }
+  const canFin = typeof desktop.settingsSetFin === "function";
+  let finSaved = false, finMask = "";
+  if (canFin) { try { const f = await desktop.settingsGetFin(); finSaved = !!f.saved; finMask = f.clientIdMask || ""; } catch { /* نسخه‌های قدیمی */ } }
   const lanOk = lanInfo && Array.isArray(lanInfo.urls) && lanInfo.urls.length;
   $("hubView").innerHTML =
     "<h3>تنظیمات</h3>" + table(["بخش", "وضعیت"], [
@@ -2163,6 +2168,17 @@ $("hubSettings").onclick = async () => {
       '<div class="lan-urls">' + lanInfo.urls.map(u => '<code dir="ltr">' + escHtml(u) + "</code>").join("") + "</div>" +
       '<p class="hub-note">بار اول ویندوز ممکن است در «فایروال» اجازه بخواهد — گزینه Allow access را بزنید. رمز دسترسی گزارش همان رمز سایت است. آرشیو و مسیر ذخیره فقط روی همین رایانه اصلی ثبت می‌شود؛ گزارش‌گیری در هر مرورگر جدا کار می‌کند.</p>' :
       '<p class="hub-note">برای این قابلیت، نصاب تازه پوسته (نسخه ۱.۵.۰) را یک‌بار نصب کنید و اجازه دسترسی فایروال ویندوز را بدهید.</p>') +
+    "<h3>سرویس تبدیل (فینوتک سندباکس — رایگان)</h3>" +
+    '<p class="hub-note">برای تبدیل کارت به حساب/شبا، یک‌بار در console.finnotech.ir (رایگان) ثبت‌نام کنید، یک اپلیکیشن سندباکس با اسکوپ‌های «facility:card-to-iban:get» و «facility:cc-deposit-iban:get» بسازید و سه مقدار را همین‌جا ذخیره کنید. کلیدها فقط روی همین رایانه می‌مانند.</p>' +
+    (canFin ?
+      '<div class="scope-fields">' +
+      '<div><label class="field" for="finClientId">شناسه کلاینت (Client ID)</label><input class="control" id="finClientId" type="text" autocomplete="off" spellcheck="false" placeholder="' + (finMask ? "ذخیره شده (" + escHtml(finMask) + ") — برای تغییر دوباره وارد کنید" : "از کنسول فینوتک") + '"></div>' +
+      '<div><label class="field" for="finClientSecret">رمز کلاینت (Client Secret)</label><input class="control" id="finClientSecret" type="password" autocomplete="off" spellcheck="false" placeholder="' + (finSaved ? "ذخیره شده ✓" : "از کنسول فینوتک") + '"></div>' +
+      '<div><label class="field" for="finNid">کد ملی فراخوان‌کننده</label><input class="control num id-input" id="finNid" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>' +
+      "</div>" +
+      '<div class="actions"><button type="button" id="finSave">ذخیره کلیدها</button></div>' +
+      '<div id="finMsg" class="feedback" aria-live="polite"></div>' :
+      '<p class="hub-note">برای این قابلیت، نصاب تازه پوسته (نسخه ۱.۶.۰) را یک‌بار نصب کنید.</p>') +
     '<div class="actions"><button type="button" class="secondary" id="hubClearArchive"' + (canClear ? "" : " disabled") + ">پاک کردن کامل آرشیو</button></div>" +
     '<p class="hub-note">پاک‌کردن آرشیو برگشت‌پذیر نیست؛ پیش از آن در «عملکردها» یا «گزارش‌های گذشته» خروجی فایل‌ها را بگیرید.</p>';
   const clearBtn = $("hubClearArchive");
@@ -2187,6 +2203,19 @@ $("hubSettings").onclick = async () => {
     };
     $("openSaveDir").onclick = async () => { try { await desktop.settingsOpenSaveDir(); } catch { /* نسخه‌های قدیمی نادیده گرفته می‌شوند */ } };
   }
+  if (canFin) {
+    $("finSave").onclick = async () => {
+      const f = { clientId: $("finClientId").value.trim(), clientSecret: $("finClientSecret").value.trim(), nid: digits($("finNid").value) };
+      if (!f.clientId || !f.clientSecret || !f.nid) { feedback("finMsg", "هر سه مقدار را کامل وارد کنید.", true); return; }
+      try {
+        await desktop.settingsSetFin(f);
+        $("finClientId").value = ""; $("finClientSecret").value = ""; $("finNid").value = "";
+        $("finClientId").placeholder = "ذخیره شد ✓ — برای تغییر دوباره وارد کنید";
+        $("finClientSecret").placeholder = "ذخیره شد ✓";
+        feedback("finMsg", "کلیدهای فینوتک ذخیره شد؛ ابزار «تبدیل کارت و شبا» فعال است.");
+      } catch (e) { feedback("finMsg", "ذخیره ممکن نشد: " + (e && e.message ? e.message : e), true); }
+    };
+  }
 };
 $("hubLearn").onclick = () => {
   $("hubView").classList.remove("hidden");
@@ -2201,6 +2230,53 @@ $("hubLearn").onclick = () => {
       ["آرشیو", "در پایان، همه‌چیز (فایل‌ها، PDF، اکسل، نام و زمان) خودکار ذخیره می‌شود."],
       ["به‌روزرسانی", "نسخه تازه گزارش در باز شدن برنامه خودکار می‌آید؛ نصب مجدد لازم نیست."]
     ]) + '<p class="hub-note">قاعده مغایرت‌گیری: پوز با برگه‌های فیزیکی شعبه، جمع فیش بانکی و مجازی با فیش‌های شعبه، هر مشتری در هر صندوق فقط یک تیکت صدور و یک ابطال؛ ثبت‌نام و صدور از محل سود با شمارش CRM؛ اینترنتی و ابطال‌ها مغایرت‌گیری نمی‌شوند.</p>';
+};
+/* تبدیل کارت به حساب/شبا و حساب به شبا — از سرویس‌بان (فینوتک سندباکس)، رایگان */
+$("hubConvert").onclick = () => {
+  $("hubView").classList.remove("hidden");
+  const canConvert = typeof desktop.convertCardToIban === "function";
+  $("hubView").innerHTML =
+    "<h3>تبدیل کارت به حساب و شبا</h3>" +
+    '<p class="hub-note">تبدیل رایگان از سرویس‌بان (سندباکس فینوتک). شماره کارت را وارد کنید تا شماره حساب و شبا برگردد؛ یا شماره حساب را وارد کنید تا شبا ساخته شود.' + (canConvert ? "" : " برای اجرای این ابزار، نصاب تازه پوسته (نسخه ۱.۶.۰) را یک‌بار نصب کنید.") + "</p>" +
+    '<div class="actions"><button type="button" class="secondary" id="cvModeCard">کارت ← حساب و شبا</button><button type="button" class="secondary" id="cvModeAcc">حساب ← شبا</button></div>' +
+    '<div class="scope-fields">' +
+    '<div id="cvFieldCard"><label class="field" for="cvCard">شماره کارت</label><input class="control num" id="cvCard" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="۶۰۳۷…"></div>' +
+    '<div id="cvFieldAcc" class="hidden"><label class="field" for="cvAccount">شماره حساب</label><input class="control num" id="cvAccount" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="۱۰ تا ۲۰ رقم"></div>' +
+    '<div id="cvFieldBank" class="hidden"><label class="field" for="cvBank">کد بانک (سه‌رقمی — اختیاری)</label><input class="control num" id="cvBank" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>' +
+    "</div>" +
+    '<div class="actions"><button type="button" id="cvGo" ' + (canConvert ? "" : " disabled") + ">تبدیل</button></div>" +
+    '<div id="cvResult" aria-live="polite"></div>';
+  let mode = "card";
+  const setMode = m => {
+    mode = m;
+    $("cvFieldCard").classList.toggle("hidden", m !== "card");
+    $("cvFieldAcc").classList.toggle("hidden", m !== "acc");
+    $("cvFieldBank").classList.toggle("hidden", m !== "acc");
+  };
+  $("cvModeCard").onclick = () => setMode("card");
+  $("cvModeAcc").onclick = () => setMode("acc");
+  const showConvert = r => {
+    if (!r || !r.success) { feedback("cvResult", r && r.message ? r.message : "تبدیل ناموفق بود.", true); return; }
+    const d = r.data || {};
+    const acc = d.depositNumber || d.deposit || d.accountNumber || "";
+    const iban = d.iban || d.sheba || "";
+    const row = (label, value) => value ? '<div class="stat" style="flex:1 1 230px"><small>' + label + '</small><b dir="ltr">' + escHtml(String(value).trim()) + "</b></div>" : "";
+    $("cvResult").innerHTML = '<div class="kbox">' + row("شماره حساب", acc) + row("شماره شبا", iban) + row("وضعیت حساب", d.depositStatusMeaning || "") + "</div>";
+  };
+  $("cvGo").onclick = async () => {
+    feedback("cvResult", "در حال تبدیل…");
+    try {
+      let r;
+      if (desktop.convertCardToIban) {
+        r = mode === "card" ? await desktop.convertCardToIban($("cvCard").value) : await desktop.convertAccountToIban($("cvAccount").value, $("cvBank").value);
+      } else {
+        const body = mode === "card" ? { card: $("cvCard").value } : { account: $("cvAccount").value, bank: $("cvBank").value };
+        const resp = await fetch("api/" + (mode === "card" ? "card-to-iban" : "account-to-iban"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+        try { r = await resp.json(); } catch { r = { success: false, message: "این ابزار در پوسته دسکتاپ (نصاب ۱.۶.۰ یا تازه‌تر) یا شبکه داخلی شعبه فعال است." }; }
+      }
+      showConvert(r);
+    } catch (e) { feedback("cvResult", "تبدیل ممکن نشد: " + (e && e.message ? e.message : e), true); }
+  };
 };
 if (desktop) startHub(); else showStep(1, false);
 $("editAmountsBtn").onclick = () => {

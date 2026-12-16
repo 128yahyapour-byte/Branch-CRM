@@ -115,6 +115,107 @@ app.whenReady().then(async () => {
     if (saveDir && fs.existsSync(saveDir)) { shell.openPath(saveDir); return true; }
     return false;
   });
+
+  /* تبدیل کارت به حساب/شبا و حساب به شبا — آداپتور سندباکس فینوتک (استاندارد سرویس‌بان) */
+  const FIN_BASE = "https://sandboxapi.finnotech.ir";
+  const FIN_TIMEOUT = 10000;
+  const FIN_OPS = {
+    "card-to-iban": { path: "/facility/v2/clients/{clientId}/cardToIban", scope: "facility:card-to-iban:get", params: i => ({ cardNumber: i.card }) },
+    "account-to-iban": { path: "/facility/v2/clients/{clientId}/depositToIban", scope: "facility:cc-deposit-iban:get", params: i => ({ deposit: i.account, bank: i.bank }) }
+  };
+  const FIN_ACCOUNT_STATUS = {
+    "01": "حساب بسته شده است", "02": "حساب فعال است", "03": "حساب مسدود با قابلیت واریز",
+    "04": "حساب مسدود بدون قابلیت واریز", "05": "حساب راکد است", "06": "خطا در پاسخ‌دهی سامانه شبا",
+    "07": "خطای نامشخص سامانه شبا", "08": "متقاضی فاقد حساب است"
+  };
+  const luhnOk = n => {
+    const s = String(n || "").replace(/\D/g, "");
+    if (s.length !== 16) return false;
+    let sum = 0;
+    for (let i = 0; i < 16; i++) {
+      let d = Number(s[i]);
+      if (i % 2 === 0) { d *= 2; if (d > 9) d -= 9; }
+      sum += d;
+    }
+    return sum % 10 === 0;
+  };
+  const finTokenCache = new Map();
+  const finToken = async (cred, scope) => {
+    const cached = finTokenCache.get(scope);
+    if (cached && cached.expiresAt > Date.now() + 60000) return cached.token;
+    const basic = Buffer.from(cred.clientId + ":" + cred.clientSecret).toString("base64");
+    const r = await net.fetch(FIN_BASE + "/dev/v2/oauth2/token", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: "Basic " + basic },
+      body: JSON.stringify({ nid: cred.nid, grant_type: "client_credentials", scopes: scope }),
+      signal: AbortSignal.timeout(FIN_TIMEOUT)
+    });
+    const p = await r.json().catch(() => ({}));
+    const value = p && p.result && p.result.value;
+    const lifeTime = p && p.result && p.result.lifeTime;
+    if (!value) throw new Error((p && p.error && p.error.message) || "گرفتن توکن فینوتک ناموفق بود.");
+    finTokenCache.set(scope, { token: value, expiresAt: Date.now() + (Number(lifeTime) || 600000) });
+    return value;
+  };
+  const finCall = async (serviceId, input) => {
+    const s = await readSettings();
+    const cred = {
+      clientId: s.finClientId || process.env.FINOTECH_CLIENT_ID || "",
+      clientSecret: s.finClientSecret || process.env.FINOTECH_CLIENT_SECRET || "",
+      nid: s.finNid || process.env.FINOTECH_NID || ""
+    };
+    if (!cred.clientId || !cred.clientSecret || !cred.nid) {
+      return { success: false, code: "fin-not-configured", message: "کلیدهای فینوتک سندباکس در «تنظیمات» وارد نشده‌اند. از console.finnotech.ir (رایگان) شناسه و رمز کلاینت و کد ملی را بگیرید و در تنظیمات ذخیره کنید." };
+    }
+    const op = FIN_OPS[serviceId];
+    if (!op) return { success: false, code: "unknown-service", message: "سرویس ناشناخته." };
+    if (serviceId === "card-to-iban" && !luhnOk(input.card)) return { success: false, code: "invalid-card", message: "شماره کارت نامعتبر است (۱۶ رقم با رقم کنترل درست)." };
+    if (serviceId === "account-to-iban" && !/^\d{10,20}$/.test(String(input.account || ""))) return { success: false, code: "invalid-account", message: "شماره حساب نامعتبر است (۱۰ تا ۲۰ رقم، بدون خط تیره)." };
+    const p = op.path.replace("{clientId}", encodeURIComponent(cred.clientId));
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(op.params(input))) if (v !== undefined && v !== null && String(v).trim() !== "") q.set(k, String(v));
+    const trackId = "kb-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10);
+    try {
+      const token = await finToken(cred, op.scope);
+      const r = await net.fetch(FIN_BASE + p + "?" + q.toString() + "&trackId=" + trackId, {
+        headers: { authorization: "Bearer " + token },
+        signal: AbortSignal.timeout(FIN_TIMEOUT)
+      });
+      const payload = await r.json().catch(() => ({}));
+      const ok = String((payload && payload.responseCode) || "").slice(-5) === "00000";
+      if (ok) {
+        const data = Object.assign({}, (payload && payload.result) || {});
+        const st = data.depositStatus || data.status;
+        if (st && FIN_ACCOUNT_STATUS[String(st)]) data.depositStatusMeaning = FIN_ACCOUNT_STATUS[String(st)];
+        return { success: true, data };
+      }
+      const err = (payload && payload.error) || {};
+      return { success: false, code: err.code || "finnotech-error", message: err.message || "خطای فینوتک (responseCode: " + ((payload && payload.responseCode) || "؟") + ")" };
+    } catch (e) {
+      return { success: false, code: "finnotech-unreachable", message: "دسترسی به فینوتک ممکن نشد: " + (e && e.message ? e.message : e) };
+    }
+  };
+  ipcMain.handle("convert:card-to-iban", (e, card) => finCall("card-to-iban", { card }));
+  ipcMain.handle("convert:account-to-iban", (e, account, bank) => finCall("account-to-iban", { account, bank }));
+  ipcMain.handle("settings:set-fin", async (e, f) => {
+    const s = await readSettings();
+    await fsp.writeFile(settingsFile(), JSON.stringify(Object.assign(s, {
+      finClientId: String(f?.clientId || "").trim(),
+      finClientSecret: String(f?.clientSecret || "").trim(),
+      finNid: String(f?.nid || "").trim()
+    })));
+    finTokenCache.clear();
+    return true;
+  });
+  ipcMain.handle("settings:get-fin", async () => {
+    const s = await readSettings();
+    const envOk = process.env.FINOTECH_CLIENT_ID && process.env.FINOTECH_CLIENT_SECRET && process.env.FINOTECH_NID;
+    return {
+      saved: Boolean((s.finClientId && s.finClientSecret && s.finNid) || envOk),
+      fromEnv: Boolean(envOk),
+      clientIdMask: (s.finClientId || process.env.FINOTECH_CLIENT_ID || "") ? String(s.finClientId || process.env.FINOTECH_CLIENT_ID).slice(0, 4) + "…" : ""
+    };
+  });
   const safeName = s => String(s ?? "").replace(/[\\/:*?"<>|]/g, "-").replace(/\u200c/g, " ").trim() || "بدون نام";
   /* دسترسی شعبه: همان گزارش به‌صورت صفحه شبکه (LAN) سرو می‌شود تا در سایر سیستم‌های شعبه هم باز شود */
   const lan = { server: null, port: 0 };
@@ -126,7 +227,27 @@ app.whenReady().then(async () => {
       const srv = http.createServer((req, res) => {
         try {
           const u = new URL(req.url, "http://lan");
-          const rel = decodeURIComponent(u.pathname).replace(/^\/+/, "") || "index.html";
+          const pathname = u.pathname;
+          /* API تبدیل برای سایر سیستم‌های شعبه (همان مبدأ، بدون CORS) */
+          if (req.method === "POST" && (pathname === "/api/card-to-iban" || pathname === "/api/account-to-iban")) {
+            let raw = "";
+            req.on("data", c => { raw += c; if (raw.length > 65536) req.destroy(); });
+            req.on("end", async () => {
+              try {
+                const body = JSON.parse(raw || "{}");
+                const out = pathname === "/api/card-to-iban"
+                  ? await finCall("card-to-iban", { card: body.card })
+                  : await finCall("account-to-iban", { account: body.account, bank: body.bank });
+                res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+                res.end(JSON.stringify(out));
+              } catch (e) {
+                res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+                res.end(JSON.stringify({ success: false, code: "bad-request", message: "درخواست نامعتبر است." }));
+              }
+            });
+            return;
+          }
+          const rel = decodeURIComponent(pathname).replace(/^\/+/, "") || "index.html";
           const file = path.resolve(cacheDir(), rel);
           if (!file.startsWith(cacheDir() + path.sep)) { res.writeHead(403); res.end(); return; }
           if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end("not found"); return; }

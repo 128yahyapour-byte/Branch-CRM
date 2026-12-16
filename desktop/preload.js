@@ -11,5 +11,9 @@ contextBridge.exposeInMainWorld("desktop", {
   settingsGetSaveDir: () => ipcRenderer.invoke("settings:get-save-dir"),
   settingsChooseSaveDir: () => ipcRenderer.invoke("settings:choose-save-dir"),
   settingsOpenSaveDir: () => ipcRenderer.invoke("settings:open-save-dir"),
-  lanGet: () => ipcRenderer.invoke("lan:get")
+  lanGet: () => ipcRenderer.invoke("lan:get"),
+  convertCardToIban: card => ipcRenderer.invoke("convert:card-to-iban", card),
+  convertAccountToIban: (account, bank) => ipcRenderer.invoke("convert:account-to-iban", account, bank),
+  settingsSetFin: f => ipcRenderer.invoke("settings:set-fin", f),
+  settingsGetFin: () => ipcRenderer.invoke("settings:get-fin")
 });
