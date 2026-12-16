@@ -10,5 +10,6 @@ contextBridge.exposeInMainWorld("desktop", {
   archiveExportFile: (id, kind) => ipcRenderer.invoke("archive:export-file", id, kind),
   settingsGetSaveDir: () => ipcRenderer.invoke("settings:get-save-dir"),
   settingsChooseSaveDir: () => ipcRenderer.invoke("settings:choose-save-dir"),
-  settingsOpenSaveDir: () => ipcRenderer.invoke("settings:open-save-dir")
+  settingsOpenSaveDir: () => ipcRenderer.invoke("settings:open-save-dir"),
+  lanGet: () => ipcRenderer.invoke("lan:get")
 });

@@ -159,6 +159,8 @@
   .hub-view { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
   .hub-user { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0; }
   .hub-note { color: var(--ink-2); font-size: 12.5px; margin: 10px 0 0; }
+  .lan-urls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .lan-urls code { display: inline-block; border: 1px solid var(--line); background: #f4f9f9; border-radius: 8px; padding: 6px 12px; font-size: 13px; direction: ltr; unicode-bidi: plaintext; user-select: all; }
   .kbox { display: flex; flex-wrap: wrap; gap: 10px; }
   .kbox .stat { flex: 1 1 170px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; }
   .kbox .stat small { color: var(--ink-2); font-size: 12px; display: block; }
@@ -2124,12 +2126,15 @@ $("hubSettings").onclick = async () => {
   const canSaveDir = typeof desktop.settingsChooseSaveDir === "function";
   let dirNow = "";
   if (canSaveDir) { try { dirNow = (await desktop.settingsGetSaveDir())?.saveDir || ""; } catch { dirNow = ""; } }
+  let lanInfo = null;
+  if (typeof desktop.lanGet === "function") { try { lanInfo = await desktop.lanGet(); } catch { lanInfo = null; } }
+  const lanOk = lanInfo && Array.isArray(lanInfo.urls) && lanInfo.urls.length;
   $("hubView").innerHTML =
     "<h3>تنظیمات</h3>" + table(["بخش", "وضعیت"], [
       ["به‌روزرسانی گزارش", "خودکار — در باز شدن برنامه از سایت بررسی و نصب می‌شود"],
       ["حالت آفلاین", "گزارش بدون اینترنت از حافظه خود برنامه باز می‌شود"],
       ["آرشیو", "ذخیره خودکار: فایل برنچ، فایل CRM، نمایش گزارش، PDF و اکسل"],
-      ["نسخه پوسته", canClear ? "۱.۳.۰ یا تازه‌تر" : "۱.۲.۰ یا قدیمی‌تر (برای «کنترل ایرادات» و پاک‌سازی آرشیو، نصاب تازه را نصب کنید)"]
+      ["دسترسی شبکه", lanOk ? "فعال — نشانی‌ها در پایین همین صفحه" : (typeof desktop.lanGet === "function" ? "در انتظار اتصال شبکه" : "نیازمند نصاب تازه پوسته")]
     ]) +
     "<h3>مسیر ذخیره گزارش‌ها</h3>" +
     '<p class="hub-note">در این مسیر برای هر گزارش این ساختار ساخته می‌شود: «گزارشات روزانه ← شعبه ← سال ← ماه ← ساعت و شماره گزارش» و فایل‌های همان گزارش (اکسل، PDF، فایل برنچ و فایل CRM) در آن ذخیره می‌شود.</p>' +
@@ -2137,7 +2142,13 @@ $("hubSettings").onclick = async () => {
       '<div class="muted" id="saveDirNow">مسیر فعلی: ' + (dirNow ? escHtml(dirNow) : "تنظیم نشده") + "</div>" +
       '<div id="saveDirMsg" class="feedback" aria-live="polite"></div>' +
       '<div class="actions"><button type="button" id="chooseSaveDir">انتخاب پوشه ذخیره</button><button type="button" class="secondary" id="openSaveDir"' + (dirNow ? "" : " disabled") + ">باز کردن پوشه</button></div>" :
-      '<p class="hub-note">برای این قابلیت، نصاب تازه پوسته (نسخه ۱.۴.۰) را یک‌بار نصب کنید.</p>') +
+      '<p class="hub-note">برای این قابلیت، نصاب تازه پوسته را یک‌بار نصب کنید.</p>') +
+    "<h3>دسترسی از رایانه‌های دیگر شعبه</h3>" +
+    (lanOk ?
+      '<p class="hub-note">نرم‌افزار روی همین رایانه به‌صورت صفحه شبکه (LAN) هم باز می‌شود. در سایر سیستم‌های شعبه یکی از این نشانی‌ها را در مرورگر باز کنید (هر دو رایانه به یک مودم/سوئیچ وصل باشند):</p>' +
+      '<div class="lan-urls">' + lanInfo.urls.map(u => '<code dir="ltr">' + escHtml(u) + "</code>").join("") + "</div>" +
+      '<p class="hub-note">بار اول ویندوز ممکن است در «فایروال» اجازه بخواهد — گزینه Allow access را بزنید. رمز دسترسی گزارش همان رمز سایت است. آرشیو و مسیر ذخیره فقط روی همین رایانه اصلی ثبت می‌شود؛ گزارش‌گیری در هر مرورگر جدا کار می‌کند.</p>' :
+      '<p class="hub-note">برای این قابلیت، نصاب تازه پوسته (نسخه ۱.۵.۰) را یک‌بار نصب کنید و اجازه دسترسی فایروال ویندوز را بدهید.</p>') +
     '<div class="actions"><button type="button" class="secondary" id="hubClearArchive"' + (canClear ? "" : " disabled") + ">پاک کردن کامل آرشیو</button></div>" +
     '<p class="hub-note">پاک‌کردن آرشیو برگشت‌پذیر نیست؛ پیش از آن در «عملکردها» یا «گزارش‌های گذشته» خروجی فایل‌ها را بگیرید.</p>';
   const clearBtn = $("hubClearArchive");

@@ -7,6 +7,8 @@ const { pathToFileURL } = require("node:url");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const fsp = require("node:fs/promises");
+const http = require("node:http");
+const os = require("node:os");
 const path = require("node:path");
 
 const SOURCE = "https://128yahyapour-byte.github.io/Branch-CRM/";
@@ -61,7 +63,7 @@ async function createWindow() {
   try { await updateFromWeb(); } catch (e) { console.log("update skipped:", e.message); }
   const hasApp = fs.existsSync(path.join(cacheDir(), "index.html"));
   const win = new BrowserWindow({
-    width: 1280, height: 860, minWidth: 980, minHeight: 640,
+    width: 1024, height: 690, minWidth: 880, minHeight: 600,
     autoHideMenuBar: true, backgroundColor: "#eef2f4",
     title: "گزارش نظارت روزانه",
     webPreferences: {
@@ -114,6 +116,38 @@ app.whenReady().then(async () => {
     return false;
   });
   const safeName = s => String(s ?? "").replace(/[\\/:*?"<>|]/g, "-").replace(/\u200c/g, " ").trim() || "بدون نام";
+  /* دسترسی شعبه: همان گزارش به‌صورت صفحه شبکه (LAN) سرو می‌شود تا در سایر سیستم‌های شعبه هم باز شود */
+  const lan = { server: null, port: 0 };
+  const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".css": "text/css; charset=utf-8" };
+  function startLanServer() {
+    const ports = [8089, 8090, 8091, 8092];
+    const tryListen = i => {
+      if (i >= ports.length) return;
+      const srv = http.createServer((req, res) => {
+        try {
+          const u = new URL(req.url, "http://lan");
+          const rel = decodeURIComponent(u.pathname).replace(/^\/+/, "") || "index.html";
+          const file = path.resolve(cacheDir(), rel);
+          if (!file.startsWith(cacheDir() + path.sep)) { res.writeHead(403); res.end(); return; }
+          if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end("not found"); return; }
+          res.writeHead(200, { "Content-Type": MIME[path.extname(file).toLowerCase()] || "application/octet-stream" });
+          res.end(fs.readFileSync(file));
+        } catch { try { res.writeHead(500); res.end(); } catch { /* پاسخ بسته شده */ } }
+      });
+      srv.on("error", () => tryListen(i + 1));
+      srv.listen(ports[i], "0.0.0.0", () => { lan.server = srv; lan.port = ports[i]; });
+    };
+    tryListen(0);
+  }
+  const lanUrls = () => {
+    if (!lan.port) return [];
+    const out = [];
+    for (const list of Object.values(os.networkInterfaces()))
+      for (const ni of list || [])
+        if (ni && ni.family === "IPv4" && !ni.internal) out.push("http://" + ni.address + ":" + lan.port);
+    return out;
+  };
+  ipcMain.handle("lan:get", async () => ({ port: lan.port, urls: lanUrls() }));
   /* همراه با آرشیو داخلی، فایل‌های گزارش در پوشه انتخابی با ساختار روزانه ذخیره می‌شود */
   async function writeReportFiles(item) {
     const s = await readSettings();
@@ -184,6 +218,7 @@ app.whenReady().then(async () => {
   });
 
   await createWindow();
+  startLanServer();
   app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
