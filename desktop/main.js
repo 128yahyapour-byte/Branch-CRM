@@ -2,7 +2,7 @@
    ۱) در اجرای هر برنامه، نسخه تازه گزارش (manifest + فایل‌های هش‌دار) از GitHub Pages گرفته می‌شود
    ۲) اگر اینترنت نبود، نسخه ذخیره‌شده قبلی در AppData باز می‌شود
    ۳) آرشیو گزارش‌ها در پوشه داده خود نرم‌افزار ذخیره می‌شود */
-const { app, BrowserWindow, Menu, ipcMain, protocol, net, dialog } = require("electron");
+const { app, BrowserWindow, Menu, ipcMain, protocol, net, dialog, shell } = require("electron");
 const { pathToFileURL } = require("node:url");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
@@ -10,8 +10,6 @@ const fsp = require("node:fs/promises");
 const path = require("node:path");
 
 const SOURCE = "https://128yahyapour-byte.github.io/Branch-CRM/";
-const GITHUB_REPO = "128yahyapour-byte/excel-analysis";
-const DEBUG_DIR = "debug-reports";
 
 protocol.registerSchemesAsPrivileged([
   { scheme: "report", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }
@@ -95,59 +93,55 @@ app.whenReady().then(async () => {
     return true;
   });
 
-  /* کنترل ایرادات سازنده: ارسال گزارش شماره‌دار به مخزن خصوصی تا سازنده آن را بررسی کند */
+  /* تنظیمات: پوشه ذخیره گزارش‌ها روی دیسک کاربر (ساختار: گزارشات روزانه/شعبه/سال/ماه/ساعت و شماره گزارش) */
   const settingsFile = () => path.join(app.getPath("userData"), "settings.json");
-  ipcMain.handle("settings:set-token", async (e, token) => {
-    await fsp.writeFile(settingsFile(), JSON.stringify({ token: String(token || "").trim() }));
-    return true;
+  const readSettings = async () => readJSON(settingsFile(), {});
+  ipcMain.handle("settings:get-save-dir", async () => ({ saveDir: (await readSettings()).saveDir || "" }));
+  ipcMain.handle("settings:choose-save-dir", async e => {
+    const res = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), {
+      title: "پوشه ذخیره گزارش‌ها",
+      properties: ["openDirectory", "createDirectory"]
+    });
+    if (res.canceled || !res.filePaths.length) return { canceled: true };
+    const saveDir = res.filePaths[0];
+    const s = await readSettings();
+    await fsp.writeFile(settingsFile(), JSON.stringify(Object.assign(s, { saveDir })));
+    return { path: saveDir };
   });
-  ipcMain.handle("settings:get-token", async () => {
-    const s = await readJSON(settingsFile(), {});
-    return { saved: !!s.token };
+  ipcMain.handle("settings:open-save-dir", async () => {
+    const { saveDir } = await readSettings();
+    if (saveDir && fs.existsSync(saveDir)) { shell.openPath(saveDir); return true; }
+    return false;
   });
-  const gh = (token, url, method = "GET", body = null) => net.fetch(url, {
-    method,
-    headers: {
-      Authorization: "Bearer " + token, Accept: "application/vnd.github+json",
-      "Content-Type": "application/json", "User-Agent": "ibshop-report-desktop"
-    },
-    body: body ? JSON.stringify(body) : undefined
-  });
-  ipcMain.handle("debug:send", async (e, payload) => {
-    const s = await readJSON(settingsFile(), {});
-    const token = s.token;
-    if (!token) throw new Error("توکن دسترسی GitHub ذخیره نشده است.");
-    const listRes = await gh(token, "https://api.github.com/repos/" + GITHUB_REPO + "/contents/" + DEBUG_DIR);
-    let next = 1;
-    if (listRes.ok) {
-      const entries = await listRes.json();
-      const numbers = (Array.isArray(entries) ? entries : [])
-        .map(x => /^report-(\d+)$/.exec(x.name || "")).filter(Boolean).map(m => Number(m[1]));
-      next = numbers.length ? Math.max(...numbers) + 1 : 1;
-    } else if (listRes.status !== 404) {
-      throw new Error("دسترسی به مخزن ممکن نشد (HTTP " + listRes.status + ")");
+  const safeName = s => String(s ?? "").replace(/[\\/:*?"<>|]/g, "-").replace(/\u200c/g, " ").trim() || "بدون نام";
+  /* همراه با آرشیو داخلی، فایل‌های گزارش در پوشه انتخابی با ساختار روزانه ذخیره می‌شود */
+  async function writeReportFiles(item) {
+    const s = await readSettings();
+    const baseDir = s.saveDir;
+    if (!baseDir || !fs.existsSync(baseDir)) return;
+    const [year, month] = String(item?.day || "").split("/");
+    if (!year || !month) return;
+    const monthDir = path.join(baseDir, "گزارشات روزانه", safeName(item?.branch), "سال " + safeName(year), "ماه " + safeName(month));
+    let n = 1;
+    try { n = (await fsp.readdir(monthDir)).filter(x => /^گزارش /.test(x)).length + 1; } catch { /* پوشه ماه هنوز ساخته نشده */ }
+    const now = new Date();
+    const dir = path.join(monthDir, "گزارش " + n + " - ساعت " + String(now.getHours()).padStart(2, "0") + "-" + String(now.getMinutes()).padStart(2, "0"));
+    await fsp.mkdir(dir, { recursive: true });
+    const files = [
+      [safeName(item?.name || "گزارش") + ".xlsx", item?.xlsx],
+      [safeName(item?.name || "گزارش") + ".pdf", item?.pdf],
+      [safeName(String(item?.branchFile?.name || "فایل برنچ").replace(/\.csv$/i, "")) + ".csv", item?.branchFile?.b64],
+      [safeName(String(item?.crmFile?.name || "فایل CRM").replace(/\.xlsx$/i, "")) + ".xlsx", item?.crmFile?.b64]
+    ];
+    for (const [name, b64] of files) {
+      if (!b64) continue;
+      await fsp.writeFile(path.join(dir, name), Buffer.from(String(b64), "base64"));
     }
-    const files = [["branchFile", payload?.branchFile], ["crmFile", payload?.crmFile]].filter(([, f]) => f && f.b64);
-    if (!files.length) throw new Error("فایلی برای ارسال پیدا نشد؛ ابتدا گزارش را کامل کنید.");
-    const n = next, base = "https://api.github.com/repos/" + GITHUB_REPO + "/contents/" + DEBUG_DIR + "/report-" + n + "/";
-    for (const [kind, f] of files) {
-      const put = await gh(token, base + encodeURIComponent(String(f.name || kind)), "PUT", {
-        message: "debug report " + n + ": " + kind,
-        content: String(f.b64 || "")
-      });
-      if (!put.ok) throw new Error("بارگذاری «" + kind + "» ناموفق بود (HTTP " + put.status + ")");
-    }
-    const meta = { number: n, savedAt: new Date().toISOString(), branch: payload?.branch || "", day: payload?.day || "", recipient: payload?.recipient || "", note: String(payload?.note || ""), files: files.map(([, f]) => f.name) };
-    const putMeta = await gh(token, base + "meta.json", "PUT", { message: "debug report " + n + ": meta", content: Buffer.from(JSON.stringify(meta, null, 2)).toString("base64") });
-    if (!putMeta.ok) throw new Error("بارگذاری شناسنامه ناموفق بود (HTTP " + putMeta.status + ")");
-    return { number: n, files: meta.files };
-  });
-  ipcMain.handle("archive:pdf", async e => {
-    const win = BrowserWindow.fromWebContents(e.sender);
-    if (!win) return null;
-    const buf = await win.webContents.printToPDF({ printBackground: true, preferCSSPageSize: true });
-    return buf.toString("base64");
-  });
+    await fsp.writeFile(path.join(dir, "شناسنامه.txt"),
+      "گزارش: " + (item?.name || "") + "\nشعبه: " + (item?.branch || "") + "\nروز: " + (item?.day || "") +
+      "\nگزارش‌گیرنده: " + (item?.recipient || "") + "\nتعداد مغایرت‌ها: " + (Number(item?.issues) || 0) +
+      "\nزمان ذخیره: " + now.toLocaleString("fa-IR") + "\n");
+  }
   ipcMain.handle("archive:save", async (e, item) => {
     const data = await readJSON(archiveFile(), { items: [] });
     data.items = data.items || [];
@@ -158,7 +152,14 @@ app.whenReady().then(async () => {
       pdf: String(item?.pdf || ""), branchFile: item?.branchFile || null, crmFile: item?.crmFile || null
     });
     await fsp.writeFile(archiveFile(), JSON.stringify(data));
+    try { await writeReportFiles(item); } catch (err) { console.log("structured save skipped:", err.message); }
     return true;
+  });
+  ipcMain.handle("archive:pdf", async e => {
+    const win = BrowserWindow.fromWebContents(e.sender);
+    if (!win) return null;
+    const buf = await win.webContents.printToPDF({ printBackground: true, preferCSSPageSize: true });
+    return buf.toString("base64");
   });
   ipcMain.handle("archive:delete", async (e, id) => {
     const data = await readJSON(archiveFile(), { items: [] });

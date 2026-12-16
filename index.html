@@ -238,6 +238,9 @@
   button { border-radius:8px; }
   button.secondary { background:#edf3f4; color:var(--ink); }
   button.secondary:hover { background:#dfecee; }
+  button.iconbtn { padding:8px; display:inline-flex; align-items:center; }
+  button.iconbtn[hidden] { display:none; }
+  button.iconbtn svg { width:20px; height:20px; display:block; }
   button:disabled { cursor:default; opacity:.55; }
   .field, .up label { display:block; font-weight:bold; margin-bottom:4px; }
   .control, input.mny { display:block; border:1px solid #859ca4; border-radius:8px; background-color:#fff; color:var(--ink); font:inherit; font-size:16px; padding:7px 12px; max-width:100%; }
@@ -443,7 +446,7 @@
 
   <div id="reportView" class="hidden">
     <header class="report-head">
-      <div class="report-heading"><div><p class="step-counter">مرحله ۶ از ۶ · گزارش نهایی</p><h2 id="reportTitle" tabindex="-1">گزارش تطبیق روزانه</h2></div><div class="actions"><button type="button" class="secondary hidden" id="homeBtn">منوی اصلی</button><button type="button" class="secondary" data-back="5">بازگشت به فایل CRM</button><button type="button" class="secondary" id="editAmountsBtn">ویرایش مبالغ</button><button type="button" class="secondary hidden" id="archiveListBtn">آرشیو گزارش‌ها</button><button type="button" class="secondary" id="pdfBtn">دانلود گزارش (PDF)</button><button type="button" id="dlBtn">دانلود گزارش (اکسل)</button></div></div>
+      <div class="report-heading"><div><p class="step-counter">مرحله ۶ از ۶ · گزارش نهایی</p><h2 id="reportTitle" tabindex="-1">گزارش تطبیق روزانه</h2></div><div class="actions"><button type="button" class="secondary hidden" id="homeBtn">منوی اصلی</button><button type="button" class="secondary" data-back="5">بازگشت به فایل CRM</button><button type="button" class="secondary" id="editAmountsBtn">ویرایش مبالغ</button><button type="button" class="secondary hidden" id="archiveListBtn">آرشیو گزارش‌ها</button><button type="button" class="secondary" id="pdfBtn">دانلود گزارش (PDF)</button><button type="button" id="dlBtn">دانلود گزارش (اکسل)</button><button type="button" class="secondary iconbtn" id="debugSaveBtn" title="ذخیره بسته عیب‌یابی (دانلود یک فایل)" aria-label="ذخیره بسته عیب‌یابی" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="7" width="8" height="12" rx="4"/><path d="M9.5 7a2.5 2.5 0 0 1 5 0"/><path d="M8 11H4m16 0h-4M7.5 15.5 4 17.5m12.5-2 3.5 2M9 19l-2 2.5M15 19l2 2.5M12 7v12"/></svg></button></div></div>
       <div class="scope" id="scope"></div>
       <p class="reportline" id="reportLine"></p>
       <div id="exportMsg" class="feedback" aria-live="polite"></div>
@@ -1809,6 +1812,8 @@ function showReport() {
   buildManualReport();
   feedback("exportMsg");
   showStep(6);
+  const dbgBtn = $("debugSaveBtn");
+  if (dbgBtn) dbgBtn.hidden = !(state.sourceFiles?.branch && state.sourceFiles?.crm);
   if (window.__archiveAutoSave) window.__archiveAutoSave();
 }
 async function handleUpload(input, type) {
@@ -1959,6 +1964,25 @@ if (desktop) {
   $("homeBtn").onclick = goHome;
   $("homeBtn1").onclick = goHome;
 }
+/* بسته عیب‌یابی: از خود صفحه گزارش با آیکن ذخیره، به‌صورت یک فایل JSON دانلود می‌شود (بدون توکن و بدون ارسال به سرور) */
+const saveDebugBundle = () => {
+  const sf = state.sourceFiles || {};
+  if (!sf.branch || !sf.crm) { feedback("exportMsg", "برای بسته عیب‌یابی، فایل برنچ و CRM همین گزارش لازم است.", true); return; }
+  const label = String(state.selected?.branch || "") + " " + String(state.selected?.day || "").replace(/\//g, "-");
+  try {
+    const meta = { kind: "ibshop-debug-bundle", createdAt: new Date().toISOString(), label, branch: state.selected?.branch || "", day: state.selected?.day || "", recipient: state.recipient || "", branchFile: { name: sf.branch?.name || "branch", b64: sf.branch?.b64 || "" }, crmFile: { name: sf.crm?.name || "crm", b64: sf.crm?.b64 || "" } };
+    const blob = new Blob([JSON.stringify(meta)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "بسته-عیب‌یابی-" + label.replace(/[\\/:*?"<>|]/g, "-") + ".json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    feedback("exportMsg", "بسته عیب‌یابی دانلود شد (پوشه Downloads). این فایل را برای سازنده بفرستید.");
+  } catch (e) { feedback("exportMsg", "ذخیره بسته ممکن نشد: " + (e && e.message ? e.message : e), true); }
+};
+$("debugSaveBtn").onclick = saveDebugBundle;
 $("pdfBtn").onclick = () => {
   if (state.step !== 6) return;
   const title = document.title;
@@ -1991,7 +2015,6 @@ $("dlBtn").onclick = () => {
 /* ---------- منوی اصلی نرم‌افزار (پوسته ویندوزی): کد ملی، ورود/خروج، گزارش‌های گذشته، عملکردها، تنظیمات، آموزش ---------- */
 const SESSION_KEY = "gozareshgiri-sessions";
 const readSessions = () => { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "[]"); } catch { return []; } };
-const readToken = () => { try { return localStorage.getItem("gozareshgiri-gh-token") || ""; } catch { return ""; } };
 const writeSessions = list => { try { localStorage.setItem(SESSION_KEY, JSON.stringify(list)); } catch { /* محدودیت حافظه نادیده گرفته می‌شود */ } };
 function startHub() {
   $("wizard").classList.add("hidden");
@@ -2055,6 +2078,9 @@ $("hubStats").onclick = async () => {
 $("hubSettings").onclick = async () => {
   $("hubView").classList.remove("hidden");
   const canClear = typeof desktop.archiveClear === "function";
+  const canSaveDir = typeof desktop.settingsChooseSaveDir === "function";
+  let dirNow = "";
+  if (canSaveDir) { try { dirNow = (await desktop.settingsGetSaveDir())?.saveDir || ""; } catch { dirNow = ""; } }
   $("hubView").innerHTML =
     "<h3>تنظیمات</h3>" + table(["بخش", "وضعیت"], [
       ["به‌روزرسانی گزارش", "خودکار — در باز شدن برنامه از سایت بررسی و نصب می‌شود"],
@@ -2062,16 +2088,15 @@ $("hubSettings").onclick = async () => {
       ["آرشیو", "ذخیره خودکار: فایل برنچ، فایل CRM، نمایش گزارش، PDF و اکسل"],
       ["نسخه پوسته", canClear ? "۱.۳.۰ یا تازه‌تر" : "۱.۲.۰ یا قدیمی‌تر (برای «کنترل ایرادات» و پاک‌سازی آرشیو، نصاب تازه را نصب کنید)"]
     ]) +
-    "<h3>کنترل ایرادات سازنده</h3>" +
-    '<p class="hub-note">گزارش جاری (فایل برنچ و CRM) با یک شماره به مخزن خصوصی فرستاده می‌شود تا سازنده آن را بررسی کند. یک‌بار توکن را وارد کنید: در GitHub → Settings → Developer settings → Fine-grained tokens، دسترسی Contents (Read/Write) فقط روی مخزن excel-analysis بدهید.</p>' +
-    '<div class="scope-fields"><div><label class="field" for="debugToken">توکن دسترسی GitHub</label><input class="control" id="debugToken" type="password" autocomplete="off" spellcheck="false" placeholder="' + (readToken() ? "ذخیره شده ✓ (برای تغییر دوباره وارد کنید)" : "توکن را اینجا بگذارید") + '"></div></div>' +
-    '<div class="actions"><button type="button" class="secondary" id="debugSaveToken">ذخیره توکن</button></div>' +
-    '<div id="debugMsg" class="feedback" aria-live="polite"></div>' +
-    '<h3>ارسال برای عیب‌یابی</h3>' +
-    '<div id="debugSendArea"></div>' +
+    "<h3>مسیر ذخیره گزارش‌ها</h3>" +
+    '<p class="hub-note">در این مسیر برای هر گزارش این ساختار ساخته می‌شود: «گزارشات روزانه ← شعبه ← سال ← ماه ← ساعت و شماره گزارش» و فایل‌های همان گزارش (اکسل، PDF، فایل برنچ و فایل CRM) در آن ذخیره می‌شود.</p>' +
+    (canSaveDir ?
+      '<div class="muted" id="saveDirNow">مسیر فعلی: ' + (dirNow ? escHtml(dirNow) : "تنظیم نشده") + "</div>" +
+      '<div id="saveDirMsg" class="feedback" aria-live="polite"></div>' +
+      '<div class="actions"><button type="button" id="chooseSaveDir">انتخاب پوشه ذخیره</button><button type="button" class="secondary" id="openSaveDir"' + (dirNow ? "" : " disabled") + ">باز کردن پوشه</button></div>" :
+      '<p class="hub-note">برای این قابلیت، نصاب تازه پوسته (نسخه ۱.۴.۰) را یک‌بار نصب کنید.</p>') +
     '<div class="actions"><button type="button" class="secondary" id="hubClearArchive"' + (canClear ? "" : " disabled") + ">پاک کردن کامل آرشیو</button></div>" +
     '<p class="hub-note">پاک‌کردن آرشیو برگشت‌پذیر نیست؛ پیش از آن در «عملکردها» یا «گزارش‌های گذشته» خروجی فایل‌ها را بگیرید.</p>';
-  const dbg = (text, ok) => { const el = $("debugMsg"); el.textContent = text; el.classList.toggle("err", ok === false); };
   const clearBtn = $("hubClearArchive");
   if (clearBtn && canClear) clearBtn.onclick = async () => {
     if (!confirm("همه گزارش‌های ذخیره‌شده در آرشیو پاک شود؟ این کار برگشت‌پذیر نیست.")) return;
@@ -2080,97 +2105,20 @@ $("hubSettings").onclick = async () => {
     clearBtn.disabled = true;
     clearBtn.textContent = "آرشیو پاک شد";
   };
-  const canToken = typeof desktop.settingsSetToken === "function";
-  $("debugSaveToken").onclick = async () => {
-    const t = $("debugToken").value.trim();
-    if (!t) { dbg("توکن را وارد کنید.", false); return; }
-    try { localStorage.setItem("gozareshgiri-gh-token", t); } catch { dbg("ذخیره محلی ممکن نشد.", false); return; }
-    if (canToken) { try { await desktop.settingsSetToken(t); } catch { /* نسخه‌های قدیمی نادیده گرفته می‌شوند */ } }
-    $("debugToken").value = "";
-    $("debugToken").placeholder = "ذخیره شد ✓";
-    dbg("توکن ذخیره شد (فقط روی همین دستگاه).");
-  };
-  const sendDebug = async payload => {
-    dbg("در حال ارسال به سرور…");
-    const token = readToken();
-    if (!token) { dbg("ابتدا توکن را در همین صفحه ذخیره کنید.", false); return; }
-    try {
-      const API = "https://api.github.com/repos/128yahyapour-byte/excel-analysis";
-      const call = async (url, method = "GET", body = null) => {
-        const r = await fetch(url, { method, headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
-        let j = null; try { j = await r.json(); } catch { j = null; }
-        if (!r.ok) throw new Error("GitHub (HTTP " + r.status + (j && j.message ? ": " + j.message : "") + ")");
-        return j;
-      };
-      /* اول مطمئن شویم توکن اصلاً مخزن خصوصی را می‌بیند؛ ۴۰۴ اینجا یعنی توکن به مخزن دسترسی ندارد */
-      try { await call(API); } catch {
-        throw new Error("توکن به مخزن excel-analysis دسترسی ندارد. توکن را ویرایش کنید: Repository access → فقط مخزن «excel-analysis»، و Permissions → Contents → Read and write. (یا توکن تازه بسازید)");
-      }
-      let numbers = [];
+  if (canSaveDir) {
+    $("chooseSaveDir").onclick = async () => {
       try {
-        const entries = await call(API + "/contents/debug-reports");
-        numbers = (Array.isArray(entries) ? entries : []).map(x => /^report-(\d+)$/.exec(x.name || "")).filter(Boolean).map(m => Number(m[1]));
-      } catch (e) { if (!String(e.message || e).includes("404")) throw e; }
-      const n = numbers.length ? Math.max(...numbers) + 1 : 1;
-      const files = [["branchFile", payload.branchFile], ["crmFile", payload.crmFile]].filter(([, f]) => f && f.b64);
-      if (!files.length) throw new Error("فایلی برای ارسال پیدا نشد.");
-      const ref = await call(API + "/git/ref/heads/main");
-      const baseCommit = await call(API + "/git/commits/" + ref.object.sha);
-      const tree = [];
-      for (const [kind, f] of files) {
-        const blob = await call(API + "/git/blobs", "POST", { content: String(f.b64 || ""), encoding: "base64" });
-        tree.push({ path: "debug-reports/report-" + n + "/" + String(f.name || kind), mode: "100644", type: "blob", sha: blob.sha });
-      }
-      const meta = { number: n, savedAt: new Date().toISOString(), branch: payload.branch || "", day: payload.day || "", recipient: payload.recipient || "", files: files.map(([, f]) => f.name) };
-      const metaBlob = await call(API + "/git/blobs", "POST", { content: btoa(unescape(encodeURIComponent(JSON.stringify(meta, null, 2)))), encoding: "base64" });
-      tree.push({ path: "debug-reports/report-" + n + "/meta.json", mode: "100644", type: "blob", sha: metaBlob.sha });
-      const newTree = await call(API + "/git/trees", "POST", { base_tree: baseCommit.tree.sha, tree });
-      const commit = await call(API + "/git/commits", "POST", { message: "گزارش شماره " + n + " برای عیب‌یابی", tree: newTree.sha, parents: [baseCommit.sha] });
-      await call(API + "/git/refs/heads/main", "PATCH", { sha: commit.sha });
-      dbg("گزارش شماره " + n + " ارسال شد (" + meta.files.join("، ") + "). این شماره را به سازنده بگویید.");
-    } catch (e) { dbg("ارسال ناموفق: " + (e && e.message ? e.message : e), false); }
-  };
-  /* فهرست گزارش‌های ذخیره‌شده در آرکیو برای ارسال عیب‌یابی؛ ارسال مستقیم از خود صفحه انجام می‌شود */
-  let archiveItems = [];
-  try { archiveItems = typeof desktop.archiveList === "function" ? await desktop.archiveList() : []; } catch { archiveItems = []; }
-  const sendable = archiveItems.filter(i => i.branchFile && i.crmFile);
-  const sf = state.sourceFiles || {};
-  const currentOk = sf.branch && sf.crm;
-  /* راه سریع بدون توکن: یک فایل بسته عیب‌یابی روی دیسک ذخیره می‌شود تا به مخزن خصوصی پیوست شود */
-  const saveBundle = (label, branchFile, crmFile, branch, day, recipient) => {
-    try {
-      const meta = { kind: "ibshop-debug-bundle", createdAt: new Date().toISOString(), label, branch: branch || "", day: day || "", recipient: recipient || "", branchFile: { name: branchFile?.name || "branch", b64: branchFile?.b64 || "" }, crmFile: { name: crmFile?.name || "crm", b64: crmFile?.b64 || "" } };
-      const blob = new Blob([JSON.stringify(meta)], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "بسته-عیب‌یابی-" + String(label || "").replace(/[\\/:*?"<>|]/g, "-") + ".json";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-      dbg("بسته عیب‌یابی ذخیره شد (پوشه Downloads). این فایل را در پوشه پروژه «Excel Analysis» پیوست کنید و اسمش را بگویید.");
-    } catch (e) { dbg("ذخیره بسته ممکن نشد: " + (e && e.message ? e.message : e), false); }
-  };
-  $("debugSendArea").innerHTML =
-    '<div class="actions"><button type="button" id="debugSaveBundle">ذخیره بسته عیب‌یابی (یک فایل — بدون توکن)</button></div>' +
-    (currentOk ? '<div class="actions"><button type="button" id="debugSendCurrent">ارسال گزارش جاری («' + escHtml(state.selected?.branch || "") + "» " + escHtml(state.selected?.day || "") + ") به سرور</button></div>" : "") +
-    (sendable.length ? table(["گزارش ذخیره‌شده", "ارسال به سرور"], sendable.map(i => [
-      '<b>' + escHtml(i.name) + "</b><div class=\"muted\">توسط " + escHtml(i.recipient || "—") + " · " + escHtml(new Date(i.savedAt).toLocaleString("fa-IR")) + "</div>",
-      '<button type="button" data-debug-id="' + i.id + '">ارسال به سرور</button>'
-    ])) : '<p class="hub-note">هنوز گزارشی با فایل‌های ضمیمه در آرشیو ذخیره نشده است؛ یک گزارش را کامل کنید تا خودکار در آرشیو ذخیره شود.</p>');
-  $("debugSaveBundle").onclick = () => {
-    if (currentOk) return saveBundle(String(state.selected?.branch || "") + " " + String(state.selected?.day || "").replace(/\//g, "-"), sf.branch, sf.crm, state.selected?.branch, state.selected?.day, state.recipient);
-    const first = sendable[0];
-    if (first) return saveBundle(first.name, first.branchFile, first.crmFile, first.branch, first.day, first.recipient);
-    dbg("گزارشی برای ساخت بسته پیدا نشد؛ یک گزارش را کامل کنید.", false);
-  };
-  if (currentOk) $("debugSendCurrent").onclick = () => sendDebug({ branchFile: sf.branch, crmFile: sf.crm, branch: state.selected?.branch || "", day: state.selected?.day || "", recipient: state.recipient });
-  $("debugSendArea").onclick = async e => {
-    const b = e.target.closest("button[data-debug-id]");
-    if (!b) return;
-    const item = sendable.find(i => i.id === b.dataset.debugId);
-    if (item) await sendDebug({ branchFile: item.branchFile, crmFile: item.crmFile, branch: item.branch, day: item.day, recipient: item.recipient });
-  };
+        const r = await desktop.settingsChooseSaveDir();
+        if (r && r.path) {
+          dirNow = r.path;
+          $("saveDirNow").textContent = "مسیر فعلی: " + r.path;
+          $("openSaveDir").disabled = false;
+          feedback("saveDirMsg", "پوشه ذخیره گزارش‌ها ثبت شد؛ از گزارش بعدی به‌کار می‌رود.");
+        }
+      } catch (e) { feedback("saveDirMsg", "انتخاب پوشه ممکن نشد: " + (e && e.message ? e.message : e), true); }
+    };
+    $("openSaveDir").onclick = async () => { try { await desktop.settingsOpenSaveDir(); } catch { /* نسخه‌های قدیمی نادیده گرفته می‌شوند */ } };
+  }
 };
 $("hubLearn").onclick = () => {
   $("hubView").classList.remove("hidden");

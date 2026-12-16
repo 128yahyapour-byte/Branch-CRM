@@ -8,7 +8,7 @@ contextBridge.exposeInMainWorld("desktop", {
   archiveDelete: id => ipcRenderer.invoke("archive:delete", id),
   archiveClear: () => ipcRenderer.invoke("archive:clear"),
   archiveExportFile: (id, kind) => ipcRenderer.invoke("archive:export-file", id, kind),
-  settingsSetToken: token => ipcRenderer.invoke("settings:set-token", token),
-  settingsGetToken: () => ipcRenderer.invoke("settings:get-token"),
-  debugSend: payload => ipcRenderer.invoke("debug:send", payload)
+  settingsGetSaveDir: () => ipcRenderer.invoke("settings:get-save-dir"),
+  settingsChooseSaveDir: () => ipcRenderer.invoke("settings:choose-save-dir"),
+  settingsOpenSaveDir: () => ipcRenderer.invoke("settings:open-save-dir")
 });
