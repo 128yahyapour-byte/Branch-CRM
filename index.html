@@ -101,7 +101,7 @@
   .frow label { min-width: 250px; flex: 1 1 250px; font-weight: bold; color: var(--teal-deep); }
   input.mny { direction: ltr; text-align: left; font-family: "Segoe UI", Tahoma, sans-serif; font-size: 16px; font-weight: bold; padding: 10px 12px; border: 2px solid var(--teal); border-radius: 10px; width: 240px; max-width: 60vw; background: #fbfdfc; color: var(--teal-deep); box-shadow: inset 0 1px 3px rgba(14,42,49,.08); }
   input.mny:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201,138,45,.25); background: #fff; }
-  button { font-family: inherit; font-size: 14px; font-weight: bold; padding: 9px 20px; border: none; background: var(--teal); color: #fff; border-radius: 10px; cursor: pointer; }
+  button { font-family: inherit; font-size: 14px; font-weight: bold; padding: 9px 20px; border: none; background: linear-gradient(180deg, #1a727b, #155f62); color: #fff; border-radius: 10px; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 1px 2px rgba(14,42,49,.18); }
   button:hover { background: #1d7a83; }
   button.link { background: none; color: var(--ink-2); text-decoration: underline; padding: 9px 8px; font-weight: normal; }
   .charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
@@ -150,8 +150,12 @@
   .archive-item .muted { font-size: 12px; }
   #hub .hub-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: clamp(18px, 3vw, 30px); max-width: 860px; margin: 40px auto; box-shadow: 0 2px 12px rgba(14,42,49,.06); }
   #hub h2 { font-size: clamp(20px, 3vw, 28px); margin: 0 0 10px; color: var(--teal-deep); }
-  .hub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 16px; }
-  .hub-tile { min-height: 96px; font-size: 16px; font-weight: bold; }
+  .hub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(138px, 1fr)); gap: 10px; margin-top: 16px; }
+  .hub-tile { min-height: 0; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 10px; padding: 14px 14px 13px; font-size: 14.5px; text-align: right; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 3px rgba(14,42,49,.05); }
+  .hub-tile:hover { border-color: #9cc3c8; background: #f4fafa; box-shadow: 0 3px 12px rgba(14,42,49,.09); }
+  .hub-tile .ticon { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: #e9f2f3; color: var(--teal); transition: background .15s, color .15s; }
+  .hub-tile .ticon .ic { width: 21px; height: 21px; }
+  .hub-tile:hover .ticon { background: var(--teal); color: #fff; }
   .hub-view { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
   .hub-user { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0; }
   .hub-note { color: var(--ink-2); font-size: 12.5px; margin: 10px 0 0; }
@@ -163,7 +167,9 @@
   details.sec { padding: 0; }
   details.sec > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 10px 6px; }
   details.sec > summary::-webkit-details-marker { display: none; }
-  details.sec > summary h2 { margin: 0; font-size: clamp(16px, 2.2vw, 20px); display: block; }
+  details.sec > summary h2 { margin: 0; font-size: clamp(16px, 2.2vw, 20px); display: flex; align-items: center; gap: 9px; }
+  details.sec > summary h2 .ic { width: 18px; height: 18px; color: var(--teal); }
+  details.sec.bad > summary h2 .ic { color: var(--bad); }
   details.sec > summary .chev { flex: none; color: var(--ink-2); font-size: 13px; }
   details.sec > summary .chev::before { content: "◂"; }
   details.sec[open] > summary .chev::before { content: "▾"; }
@@ -202,7 +208,7 @@
   body { font-size:15px; line-height:1.8; }
   h1, h2, h3 { text-wrap:balance; }
   button, .control, a { touch-action:manipulation; }
-  .masthead { padding:24px max(16px, env(safe-area-inset-right)) 64px max(16px, env(safe-area-inset-left)); background:#153642; border-bottom:3px solid #42777a; }
+  .masthead { padding:24px max(16px, env(safe-area-inset-right)) 64px max(16px, env(safe-area-inset-left)); background: radial-gradient(rgba(255,255,255,.05) 1px, transparent 1.3px) 0 0/18px 18px, linear-gradient(135deg, #0b2029 0%, #0e2a31 55%, #155059 100%); border-bottom:3px solid #42777a; }
   .mast-grid { display:grid; grid-template-columns:1fr auto; gap:20px; }
   .brand { display:flex; align-items:center; gap:10px; line-height:1.4; font-weight:700; }
   .brand small { color:#c4d7dc; font-weight:400; }
@@ -238,9 +244,14 @@
   button { border-radius:8px; }
   button.secondary { background:#edf3f4; color:var(--ink); }
   button.secondary:hover { background:#dfecee; }
-  button.iconbtn { padding:8px; display:inline-flex; align-items:center; }
+  button.iconbtn { padding:9px; }
   button.iconbtn[hidden] { display:none; }
-  button.iconbtn svg { width:20px; height:20px; display:block; }
+  /* آیکن‌های وکتور: اسپرایت SVG داخل صفحه — اندازه و رنگ یکسان در کل نرم‌افزار */
+  .ic { flex:none; width:18px; height:18px; display:inline-block; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  button { display:inline-flex; align-items:center; justify-content:center; gap:8px; transition:background .15s, border-color .15s, box-shadow .15s; }
+  .file-select .file-action .ic { width:16px; height:16px; }
+  .crest { width:44px; height:44px; border-radius:12px; display:grid; place-items:center; background:#e9f2f3; color:var(--teal); margin-bottom:10px; }
+  .crest .ic { width:22px; height:22px; }
   button:disabled { cursor:default; opacity:.55; }
   .field, .up label { display:block; font-weight:bold; margin-bottom:4px; }
   .control, input.mny { display:block; border:1px solid #859ca4; border-radius:8px; background-color:#fff; color:var(--ink); font:inherit; font-size:16px; padding:7px 12px; max-width:100%; }
@@ -271,6 +282,10 @@
   .report-head { border-block-start:4px solid var(--teal); }
   .report-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 18px; }
   .report-heading .actions { margin-top:0; }
+  .report-heading .actions button { min-height:38px; padding:7px 12px; font-size:13.5px; gap:6px; }
+  .report-heading .actions button.secondary { background:#f3f8f9; border:1px solid #d6e2e5; }
+  .report-heading .actions button.secondary:hover { background:#e7f1f3; }
+  .report-heading .actions .ic { width:15px; height:15px; }
   .scope span { background:#e8f1f3; border-color:var(--line); color:var(--ink); overflow-wrap:anywhere; }
   .scope b, .reportline b { color:inherit; }
   .reportline { background:none; padding:0; margin:10px 0 0; border:0; color:var(--ink-2); overflow-wrap:anywhere; }
@@ -280,6 +295,7 @@
   section.card, #sumSec { scroll-margin-top:72px; }
   .msg.pending { background:#fff2d8; color:#735015; }
   .verdict { border-inline-start:5px solid var(--teal); }
+  .verdict .vi .ic { width:20px; height:20px; }
   .verdict.ok { border-inline-start-color:var(--ok); }
   .verdict.bad { border-inline-start-color:var(--bad); }
   .kpi { min-width:0; }
@@ -331,6 +347,32 @@
 </head>
 <body>
 <a class="skip" href="#mainContent">رفتن به محتوای اصلی</a>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <!-- اسپرایت آیکن‌های وکتور (خطی، ۲۴ شبکه، همه‌جا با currentColor) -->
+  <symbol id="i-new" viewBox="0 0 24 24"><path d="M13.5 3H7.2A1.7 1.7 0 0 0 5.5 4.7v14.6A1.7 1.7 0 0 0 7.2 21h9.6a1.7 1.7 0 0 0 1.7-1.7V8L13.5 3Z"/><path d="M13.5 3v5h5"/><path d="M12 11.2v5.6M9.2 14h5.6"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="5" rx="1.2"/><path d="M5.3 9v9.3A1.7 1.7 0 0 0 7 20h10a1.7 1.7 0 0 0 1.7-1.7V9"/><path d="M10 12.8h4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16.5V12M12 16.5v-9M17 16.5V9"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M21 5h-7M10 5H3M21 12h-9M8 12H3M21 19h-5M12 19H3"/><path d="M14 3v4M8 10v4M16 17v4"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5h5.5A3.5 3.5 0 0 1 12 8.5V20a3 3 0 0 0-3-3H3V5Z"/><path d="M21 5h-5.5A3.5 3.5 0 0 0 12 8.5V20a3 3 0 0 1 3-3h6V5Z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"/><path d="M6 9.7V20h12V9.7"/><path d="M10 20v-5.5h4V20"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="m4.5 19.5.8-3.2L16.6 5a2.05 2.05 0 0 1 2.9 2.9L8.2 19.2l-3.7.3Z"/><path d="m14.5 7 2.9 2.9"/></symbol>
+  <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M13.5 3H7.2A1.7 1.7 0 0 0 5.5 4.7v14.6A1.7 1.7 0 0 0 7.2 21h9.6a1.7 1.7 0 0 0 1.7-1.7V8L13.5 3Z"/><path d="M13.5 3v5h5"/><path d="M12 11.5v5M9.8 14.5l2.2 2 2.2-2"/></symbol>
+  <symbol id="i-xlsx" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="9.5" rx="1.5"/><path d="M3.5 8h17M9.2 4v9.5"/><path d="M16.5 14.5v5M14.3 17.3l2.2 2.2 2.2-2.2"/></symbol>
+  <symbol id="i-bug" viewBox="0 0 24 24"><rect x="8" y="7" width="8" height="12" rx="4"/><path d="M9.5 7a2.5 2.5 0 0 1 5 0"/><path d="M8 11H4m16 0h-4M7.5 15.5 4 17.5m12.5-2 3.5 2M9 19l-2 2.5M15 19l2 2.5M12 7v12"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h4.2l2 2.4H19a1.5 1.5 0 0 1 1.5 1.5v8.6A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5V6.5Z"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.5v-10M8.2 8.8 12 5l3.8 3.8"/><path d="M5 19h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8.5 6.5H20M8.5 12H20M8.5 17.5H20"/><path d="M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/></symbol>
+  <symbol id="i-vault" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="12" cy="12" r="3.2"/><path d="M12 6.2v2.6M12 15.2v2.6M6.2 12h2.6M15.2 12h2.6"/></symbol>
+  <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2.5 9.3a2.7 2.7 0 0 1 0 5.4v2.1A2.2 2.2 0 0 0 4.7 19h14.6a2.2 2.2 0 0 0 2.2-2.2v-2.1a2.7 2.7 0 0 1 0-5.4V7.2A2.2 2.2 0 0 0 19.3 5H4.7a2.2 2.2 0 0 0-2.2 2.2v2.1Z"/><path d="M13.5 5.5v2M13.5 16.5v2M13.5 11v2"/></symbol>
+  <symbol id="i-userplus" viewBox="0 0 24 24"><circle cx="9.5" cy="8" r="3.4"/><path d="M4 20c.5-3.4 3-5.4 5.5-5.4s5 2 5.5 5.4"/><path d="M18.5 8v6M15.5 11h6"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 20c.6-3.6 3.2-5.6 6.5-5.6s5.9 2 6.5 5.6"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.5-3.2 2.7-5 5.5-5s5 1.8 5.5 5"/><path d="M15.8 5.6a3.2 3.2 0 0 1 0 5.9"/><path d="M17.3 14.8c1.6.7 2.7 2.1 3.2 4.2"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.2 2.9 19.3h18.2L12 4.2Z"/><path d="M12 10v4.2"/><path d="M12 16.9v.01"/></symbol>
+  <symbol id="i-compare" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.3"/><path d="M8.6 10h6.8M8.6 14h6.8"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M8.5 20h7M5 7h14"/><path d="M7 7 4.9 11.6a2.5 2.5 0 0 0 4.2 0L7 7Z"/><path d="m17 7-2.1 4.6a2.5 2.5 0 0 0 4.2 0L17 7Z"/></symbol>
+</svg>
 <header class="masthead">
   <div class="inner mast-grid">
     <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M6 23V9h9m2 0h9v14H6Zm5-8h10m-10 4h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>دفتر کنترل عملیات<br><small>نظارت روزانه صندوق‌ها</small></span></div>
@@ -344,6 +386,7 @@
   <section id="hub" class="hidden" aria-label="منوی اصلی نرم‌افزار">
     <div class="hub-card">
       <div id="hubLogin">
+        <span class="crest" aria-hidden="true"><svg class="ic"><use href="#i-vault"/></svg></span>
         <h2>ورود به دفتر کنترل عملیات</h2>
         <p class="lead">کد ملی خود را وارد کنید؛ نام شما ثبت و ورود و خروج‌تان در همین دستگاه ذخیره می‌شود.</p>
         <form id="hubLoginForm" novalidate>
@@ -356,11 +399,11 @@
       <div id="hubMenu" class="hidden">
         <p class="hub-user"><span>کاربر: <b id="hubName"></b></span><button type="button" class="secondary" id="hubLogout">خروج</button></p>
         <div class="hub-grid">
-          <button type="button" class="hub-tile" id="hubNew">گزارش جدید</button>
-          <button type="button" class="hub-tile" id="hubPast">گزارش‌های گذشته</button>
-          <button type="button" class="hub-tile" id="hubStats">عملکردها</button>
-          <button type="button" class="hub-tile" id="hubSettings">تنظیمات</button>
-          <button type="button" class="hub-tile" id="hubLearn">آموزش</button>
+          <button type="button" class="hub-tile" id="hubNew"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-new"/></svg></span>گزارش جدید</button>
+          <button type="button" class="hub-tile" id="hubPast"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-archive"/></svg></span>گزارش‌های گذشته</button>
+          <button type="button" class="hub-tile" id="hubStats"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-chart"/></svg></span>عملکردها</button>
+          <button type="button" class="hub-tile" id="hubSettings"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-sliders"/></svg></span>تنظیمات</button>
+          <button type="button" class="hub-tile" id="hubLearn"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-book"/></svg></span>آموزش</button>
         </div>
         <div id="hubView" class="hub-view hidden"></div>
       </div>
@@ -392,7 +435,7 @@
       <section class="wizard-panel hidden" data-step="2">
         <h2 tabindex="-1">فایل برنچ را بارگذاری کنید</h2>
         <p class="lead">خروجی گزارش درخواست‌ها را انتخاب کنید. شعبه و تاریخ از ردیف‌های خود فایل خوانده می‌شوند.</p>
-        <div class="up" id="upReq"><label for="reqFile">گزارش درخواست‌های برنچ</label><small id="reqHint">CSV یا XLSX</small><div class="file-select"><label class="file-action" for="reqFile">انتخاب فایل</label><span class="file-name" id="reqFileName" data-empty="true" dir="auto" aria-live="polite">فایلی انتخاب نشده</span><input class="file-input" type="file" id="reqFile" name="reqFile" accept=".csv,.xlsx,text/csv" aria-describedby="reqHint reqMsg"></div></div>
+        <div class="up" id="upReq"><label for="reqFile">گزارش درخواست‌های برنچ</label><small id="reqHint">CSV یا XLSX</small><div class="file-select"><label class="file-action" for="reqFile"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg>انتخاب فایل</label><span class="file-name" id="reqFileName" data-empty="true" dir="auto" aria-live="polite">فایلی انتخاب نشده</span><input class="file-input" type="file" id="reqFile" name="reqFile" accept=".csv,.xlsx,text/csv" aria-describedby="reqHint reqMsg"></div></div>
         <div id="reqMsg" class="feedback" aria-live="polite"></div>
         <div class="actions"><button type="button" class="secondary" data-back="1">بازگشت</button></div>
       </section>
@@ -426,7 +469,7 @@
       <section class="wizard-panel hidden" data-step="5">
         <h2 tabindex="-1">فایل CRM را بارگذاری کنید</h2>
         <p class="lead">خروجی «گزارش نظارت تیکت» را انتخاب کنید. گزارش فقط وقتی ساخته می‌شود که شعبه و تاریخ انتخابی در یک ردیف CRM با هم دیده شوند.</p>
-        <div class="up" id="upTkt"><label for="tktFile">گزارش نظارت تیکت CRM</label><small id="tktHint">XLSX یا CSV</small><div class="file-select"><label class="file-action" for="tktFile">انتخاب فایل</label><span class="file-name" id="tktFileName" data-empty="true" dir="auto" aria-live="polite">فایلی انتخاب نشده</span><input class="file-input" type="file" id="tktFile" name="tktFile" accept=".xlsx,.csv,text/csv" aria-describedby="tktHint tktMsg"></div></div>
+        <div class="up" id="upTkt"><label for="tktFile">گزارش نظارت تیکت CRM</label><small id="tktHint">XLSX یا CSV</small><div class="file-select"><label class="file-action" for="tktFile"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg>انتخاب فایل</label><span class="file-name" id="tktFileName" data-empty="true" dir="auto" aria-live="polite">فایلی انتخاب نشده</span><input class="file-input" type="file" id="tktFile" name="tktFile" accept=".xlsx,.csv,text/csv" aria-describedby="tktHint tktMsg"></div></div>
         <div id="tktMsg" class="feedback" aria-live="polite"></div>
         <form id="regForm" class="correction hidden" novalidate>
           <p>تعداد ثبت‌نام‌ها و صدور از محل سود امروز را وارد کنید تا با تیکت‌های همین تاریخ در CRM مقایسه شود.</p>
@@ -446,7 +489,7 @@
 
   <div id="reportView" class="hidden">
     <header class="report-head">
-      <div class="report-heading"><div><p class="step-counter">مرحله ۶ از ۶ · گزارش نهایی</p><h2 id="reportTitle" tabindex="-1">گزارش تطبیق روزانه</h2></div><div class="actions"><button type="button" class="secondary hidden" id="homeBtn">منوی اصلی</button><button type="button" class="secondary" data-back="5">بازگشت به فایل CRM</button><button type="button" class="secondary" id="editAmountsBtn">ویرایش مبالغ</button><button type="button" class="secondary hidden" id="archiveListBtn">آرشیو گزارش‌ها</button><button type="button" class="secondary" id="pdfBtn">دانلود گزارش (PDF)</button><button type="button" id="dlBtn">دانلود گزارش (اکسل)</button><button type="button" class="secondary iconbtn" id="debugSaveBtn" title="ذخیره بسته عیب‌یابی (دانلود یک فایل)" aria-label="ذخیره بسته عیب‌یابی" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="7" width="8" height="12" rx="4"/><path d="M9.5 7a2.5 2.5 0 0 1 5 0"/><path d="M8 11H4m16 0h-4M7.5 15.5 4 17.5m12.5-2 3.5 2M9 19l-2 2.5M15 19l2 2.5M12 7v12"/></svg></button></div></div>
+      <div class="report-heading"><div><p class="step-counter">مرحله ۶ از ۶ · گزارش نهایی</p><h2 id="reportTitle" tabindex="-1">گزارش تطبیق روزانه</h2></div><div class="actions"><button type="button" class="secondary hidden" id="homeBtn"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>منوی اصلی</button><button type="button" class="secondary" data-back="5"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>بازگشت به فایل CRM</button><button type="button" class="secondary" id="editAmountsBtn"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg>ویرایش مبالغ</button><button type="button" class="secondary hidden" id="archiveListBtn"><svg class="ic" aria-hidden="true"><use href="#i-archive"/></svg>آرشیو گزارش‌ها</button><button type="button" class="secondary" id="pdfBtn"><svg class="ic" aria-hidden="true"><use href="#i-pdf"/></svg>دانلود گزارش (PDF)</button><button type="button" id="dlBtn"><svg class="ic" aria-hidden="true"><use href="#i-xlsx"/></svg>دانلود گزارش (اکسل)</button><button type="button" class="secondary iconbtn" id="debugSaveBtn" title="ذخیره بسته عیب‌یابی (دانلود یک فایل)" aria-label="ذخیره بسته عیب‌یابی" hidden><svg class="ic" aria-hidden="true"><use href="#i-bug"/></svg></button></div></div>
       <div class="scope" id="scope"></div>
       <p class="reportline" id="reportLine"></p>
       <div id="exportMsg" class="feedback" aria-live="polite"></div>
@@ -455,7 +498,7 @@
     <section id="sumSec" aria-labelledby="summaryTitle"><h2 id="summaryTitle" class="sr-only">خلاصه گزارش</h2><div id="verdict"></div><div id="kpis"></div></section>
     <div id="report"></div>
     <details class="card sec ok" id="final">
-      <summary><h2>تطبیق مبالغ اعلام‌شده</h2><span class="chev" aria-hidden="true"></span></summary>
+      <summary><h2><svg class="ic" aria-hidden="true"><use href="#i-scale"/></svg>تطبیق مبالغ اعلام‌شده</h2><span class="chev" aria-hidden="true"></span></summary>
       <div id="manualReport"></div>
     </details>
   </div>
@@ -1124,7 +1167,7 @@ function render() {
   const issues = d.reqAlone.length + d.tktAlone.length + d.tktDup.length + d.amtDiff.length;
   const manualBad = state.manual.filter(r => r.ok === false).length;
   const manualMissing = state.manual.filter(r => r.ok === null).length;
-  $("verdict").innerHTML = '<div class="verdict ' + (issues ? "bad" : "ok") + '"><span class="vi" aria-hidden="true">' + (issues ? "!" : "✓") + "</span><div><b>" +
+  $("verdict").innerHTML = '<div class="verdict ' + (issues ? "bad" : "ok") + '"><span class="vi" aria-hidden="true"><svg class="ic"><use href="#i-' + (issues ? "alert" : "check") + '"/></svg></span><div><b>' +
     (issues ? fa(issues) + " مغایرت بین درخواست‌ها و تیکت‌ها" : "بین درخواست‌ها و تیکت‌ها مغایرتی پیدا نشد") + '</b><div class="muted">' +
     fa(d.pairs.length) + " جفت تطبیق‌شده از " + fa(reqs.filter(r => r.dir).length) + " درخواست صدور/ابطال و " +
     fa(tkts.filter(t => t.isReg && t.dir).length) + " تیکت ثبت‌شده</div></div></div>" +
@@ -1138,8 +1181,8 @@ function render() {
     '<div class="stat"><small>گردش</small><b>' + money(T.buyA) + "</b><small>جمع صدور · ابطال: " + money(T.sellA) + "</small></div>" +
     '<div class="stat"><small>تطبیق</small><b>' + fa(d.pairs.length) + "</b><small>جفت تطبیق‌شده · " + (issues ? "مغایرت: " + fa(issues) : "بدون مغایرت") + "</small></div>" +
     "</div>";
-  const sec = (id, title, body, note, tone) => '<details class="card sec ' + (tone || "ok") + '" id="' + id + '">' +
-    "<summary><h2>" + title + '</h2><span class="chev" aria-hidden="true"></span></summary>' +
+  const sec = (id, title, body, note, tone, icon) => '<details class="card sec ' + (tone || "ok") + '" id="' + id + '">' +
+    "<summary><h2>" + (icon ? '<svg class="ic" aria-hidden="true"><use href="#i-' + icon + '"/></svg>' : "") + title + '</h2><span class="chev" aria-hidden="true"></span></summary>' +
     (note ? '<div class="muted note">' + note + "</div>" : "") + body + "</details>";
   let h = "";
   const fundRows = state.fundPerf.map(f => [escHtml(f.fund), fa(f.buyN), money(f.buyA), fa(f.sellN), money(f.sellA),
@@ -1148,10 +1191,10 @@ function render() {
   fundRows[fundRows.length - 1].__total = true;
   h += sec("sFunds", "عملکرد صندوق‌ها", table(
     ["صندوق", "صدور (تعداد)", "مبلغ صدور", "ابطال (تعداد)", "مبلغ ابطال", "خالص", "پوز (کارت‌خوان)", "تیکت صدور", "تیکت ابطال"], fundRows, 1),
-    "صدور و ابطال هر صندوق جدا محاسبه شده؛ خالص = صدور − ابطال. تعداد تیکت‌ها از فایل CRM و پوز از فایل برنچ است.");
+    "صدور و ابطال هر صندوق جدا محاسبه شده؛ خالص = صدور − ابطال. تعداد تیکت‌ها از فایل CRM و پوز از فایل برنچ است.", "ok", "vault");
   h += sec("sTkts", "کارنامه تیکت‌های روز در CRM", table(
     ["گروه", "دسته", "تعداد"], ticketBreakdownRows(state.ticketBreakdown || ticketBreakdown(tkts)).map(r => [escHtml(r[0]), escHtml(r[1]), fa(r[2])]), [2]),
-    "شمارش تیکت‌های همان شعبه/تاریخ بر اساس وضعیت، کانال، موضوع و SLA؛ ستون‌هایی که در خروجی نباشند خالی می‌مانند.");
+    "شمارش تیکت‌های همان شعبه/تاریخ بر اساس وضعیت، کانال، موضوع و SLA؛ ستون‌هایی که در خروجی نباشند خالی می‌مانند.", "ok", "ticket");
   h += sec("sReg", "ثبت‌نام و صدور از محل سود", table(
     ["عنوان", "عدد اعلام‌شده", "شمارش از CRM", "اختلاف", "نتیجه"],
     (state.regManual || []).map(r => [
@@ -1161,7 +1204,7 @@ function render() {
       r.entered === null ? "—" : fa(r.entered - r.expected),
       r.ok === null ? '<span class="tag-warn">وارد نشده</span>' : r.ok ? '<span class="tag-ok">مطابق است ✓</span>' : '<span class="tag-bad">مغایرت دارد</span>'
     ]), [1, 2, 3]),
-    "عدد اعلام‌شده توسط کارشناس با شمارش تیکت‌های CRM (سطح «ثبت نام حقیقی/حقوقی» و «صدور از محل سود») مقایسه شده است.");
+    "عدد اعلام‌شده توسط کارشناس با شمارش تیکت‌های CRM (سطح «ثبت نام حقیقی/حقوقی» و «صدور از محل سود») مقایسه شده است.", "ok", "userplus");
   h += sec("sExpCmp", "مقایسه عملکرد کارشناس — برنچ در برابر CRM", table(
     ["کارشناس", "برنچ: درخواست‌ها", "برنچ: خالص", "CRM: کل تیکت", "CRM: فعال", "CRM: حل شده", "CRM: تیکت مغایر"],
     state.expertCompare.map(o => [escHtml(o.name),
@@ -1171,19 +1214,19 @@ function render() {
       o.crm ? fa(o.crm.active) : "—",
       o.crm ? fa(o.crm.done) : "—",
       o.crm && o.crm.bad ? '<span class="tag-bad">' + fa(o.crm.bad) + "</span>" : "—"]), 1),
-    "تطبیق با نام کارشناس؛ املای جزئی متفاوت (فاصله یا نیم‌فاصله) هم یکی حساب می‌شود.");
+    "تطبیق با نام کارشناس؛ املای جزئی متفاوت (فاصله یا نیم‌فاصله) هم یکی حساب می‌شود.", "ok", "compare");
   h += sec("sExpBr", "کارشناسان در فایل برنچ (ثبت‌کننده درخواست)", table(
     ["کارشناس", "کد ملی", "کل درخواست", "صدور (تعداد)", "مبلغ صدور", "ابطال (تعداد)", "مبلغ ابطال", "خالص"],
-    state.expertBranch.map(o => [escHtml(o.name), o.key === o.name ? "—" : escHtml(o.key), fa(o.n), fa(o.buyN), money(o.buyA), fa(o.sellN), money(o.sellA), money(o.net)]), [1, 2, 3, 4, 5, 6, 7]));
+    state.expertBranch.map(o => [escHtml(o.name), o.key === o.name ? "—" : escHtml(o.key), fa(o.n), fa(o.buyN), money(o.buyA), fa(o.sellN), money(o.sellA), money(o.net)]), [1, 2, 3, 4, 5, 6, 7]), "", "ok", "user");
   h += sec("sExpCrm", "کارشناسان در فایل CRM (مالک تیکت)", table(
     ["کارشناس", "کل تیکت", "فعال", "حل شده", "ثبت صدور", "مبلغ ثبت صدور", "ثبت ابطال", "مبلغ ثبت ابطال", "تیکت مغایر"],
     state.expertCrm.map(o => [escHtml(o.name), fa(o.total), fa(o.active), fa(o.done), fa(o.regBuy), money(o.regBuyA), fa(o.regSell), money(o.regSellA),
-      o.bad ? '<span class="tag-bad">' + fa(o.bad) + "</span>" : "—"]), 1));
+      o.bad ? '<span class="tag-bad">' + fa(o.bad) + "</span>" : "—"]), 1), "", "ok", "users");
 
   const discSection = (title, rows, head, numCols) => '<details class="disc"' + (rows.length ? " open" : "") + "><summary>" + title + " — " +
     (rows.length ? '<span class="badge bad">' + fa(rows.length) + "</span>" : '<span class="badge">۰</span>') + "</summary>" +
     (rows.length ? table(head, rows, numCols) : '<div class="msg ok">موردی یافت نشد</div>') + "</details>";
-  h += '<details class="card sec bad" id="sDisc"><summary><h2>مغایرت‌ها</h2><span class="chev" aria-hidden="true"></span></summary>' +
+  h += '<details class="card sec bad" id="sDisc"><summary><h2><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>مغایرت‌ها</h2><span class="chev" aria-hidden="true"></span></summary>' +
     discSection("درخواست بدون تیکت (در برنچ ثبت، در CRM نیست)",
       d.reqAlone.map(r => [escHtml(r.no), r.dir, escHtml(r.name), r.nid, escHtml(r.fund), money(r.amount), escHtml(expertName(r.reg) || r.reg || "—"), escHtml(r.created)]),
       ["شماره درخواست", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس برنچ", "تاریخ ایجاد"], [0, 3, 5]) +
