@@ -197,6 +197,147 @@ app.whenReady().then(async () => {
   };
   ipcMain.handle("convert:card-to-iban", (e, card) => finCall("card-to-iban", { card }));
   ipcMain.handle("convert:account-to-iban", (e, account, bank) => finCall("account-to-iban", { account, bank }));
+
+  /* دستیار هوشمند آموزش — پیش‌فرض: سرویس متن‌آزاد رایگان (بدون کلید)؛ در صورت درج کلید Gemini از آن استفاده می‌شود */
+  const AI_SYSTEM = "تو «دستیار آموزشی شعب iBshop» هستی و با کارشناس شعبه گفتگوی فارسی و مودبانه داری. " +
+    "پاسخ را فقط بر اساس «دانش مرتبط جزوه» که همراه سؤال می‌آید بده؛ اگر پاسخ در آن نبود صادقانه بگو این مورد در جزوه تو نیست و پیشنهاد بده از واحد امور شعب استعلام شود. " +
+    "از ساخت‌سازی مطلقاً پرهیز کن؛ مبالغ، سقف‌ها، ساعت‌ها و نام صندوق‌ها را دقیق و بدون تغییر نقل کن. پاسخ کوتاه و اجرایی باشد (چند سطر، در صورت نیاز فهرست).";
+  const aiBuildMessages = payload => {
+    const history = Array.isArray(payload?.history) ? payload.history.slice(-6)
+      .map(m => ({ role: m.role === "user" ? "user" : "assistant", content: String(m.text || "").slice(0, 1500) }))
+      .filter(m => m.content) : [];
+    const contextText = (Array.isArray(payload?.context) ? payload.context : [])
+      .map(c => "س: " + String(c.q || "") + "\nج: " + String(c.a || "")).join("\n\n");
+    const question = String(payload?.question || "").slice(0, 500);
+    return { history, contextText, question };
+  };
+  const aiCache = new Map();
+  const GH_AI_REPO = "128yahyapour-byte/excel-analysis";
+  /* کانال واسط گیت‌هاب: سؤال به‌صورت Issue در مخزن خصوصی می‌رود، workflow پاسخ LLM را کامنت می‌کند و اینجا خوانده می‌شود */
+  const githubRelay = async payload => {
+    const s = await readSettings();
+    const token = s.githubToken || process.env.GH_AI_TOKEN || "";
+    if (!token) return { success: false, code: "relay-off", message: "" };
+    const gh = async (path, method = "POST", body = null) => {
+      const r = await net.fetch("https://api.github.com" + path, {
+        method,
+        headers: { authorization: "Bearer " + token, accept: "application/vnd.github+json", "content-type": "application/json", "user-agent": "ibshop-report-desktop" },
+        body: body ? JSON.stringify(body) : undefined,
+        signal: AbortSignal.timeout(15000)
+      });
+      let j = null; try { j = await r.json(); } catch { j = null; }
+      if (!r.ok) throw new Error("GitHub (HTTP " + r.status + (j && j.message ? ": " + j.message : "") + ")");
+      return j;
+    };
+    const relayBlock = "```ai-relay\n" + JSON.stringify({ question: String(payload?.question || ""), context: payload?.context || [], history: payload?.history || [] }) + "\n```";
+    const issue = await gh("/repos/" + GH_AI_REPO + "/issues", "POST", { title: "دستیار: " + String(payload?.question || "").slice(0, 80), body: relayBlock });
+    if (!issue || !issue.number) throw new Error("ایجاد گفتگو در گیت‌هاب ناموفق بود.");
+    const since = new Date(issue.created_at).getTime();
+    for (let i = 0; i < 24; i++) {
+      await new Promise(res => setTimeout(res, 2500));
+      const comments = await gh("/repos/" + GH_AI_REPO + "/issues/" + issue.number + "/comments", "GET");
+      const ans = (Array.isArray(comments) ? comments : []).find(c => new Date(c.created_at).getTime() >= since && String((c.user && c.user.login) || "").includes("actions"));
+      if (ans) return { success: true, text: String(ans.body || "").trim() };
+    }
+    throw new Error("پاسخ از کانال گیت‌هاب دیر آمد.");
+  };
+  const pollinationsCall = async payload => {
+    const { history, contextText, question } = aiBuildMessages(payload);
+    const messages = [{ role: "system", content: AI_SYSTEM + "\n\nدانش مرتبط جزوه:\n" + (contextText || "—") }]
+      .concat(history, [{ role: "user", content: question }]);
+    try {
+      const r = await net.fetch("https://text.pollinations.ai/", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ model: "openai", messages }),
+        signal: AbortSignal.timeout(30000)
+      });
+      const text = (await r.text()).trim();
+      if (!r.ok || !text) return { success: false, code: "ai-empty", message: "سرویس رایگان دستیار پاسخ نداد؛ کمی بعد دوباره تلاش کنید یا در تنظیمات کلید Gemini را ذخیره کنید." };
+      return { success: true, text };
+    } catch (e) {
+      return { success: false, code: "ai-unreachable", message: "دسترسی به سرویس دستیار ممکن نشد: " + (e && e.message ? e.message : e) };
+    }
+  };
+  const geminiCall = async (payload, key) => {
+    const { history, contextText, question } = aiBuildMessages(payload);
+    const contents = history
+      .map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] }))
+      .concat([{ role: "user", parts: [{ text: "دانش مرتبط جزوه:\n" + (contextText || "—") + "\n\nسؤال کارشناس: " + question }] }]);
+    try {
+      const r = await net.fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: AI_SYSTEM }] },
+          contents,
+          generationConfig: { temperature: 0.3, maxOutputTokens: 800 }
+        }),
+        signal: AbortSignal.timeout(25000)
+      });
+      const p = await r.json().catch(() => ({}));
+      const text = p && p.candidates && p.candidates[0] && p.candidates[0].content && p.candidates[0].content.parts
+        ? p.candidates[0].content.parts.map(x => x.text).filter(Boolean).join("\n").trim() : "";
+      if (!text) return { success: false, code: "ai-empty", message: (p && p.error && p.error.message) || "پاسخی از سرویس هوش مصنوعی برگردانده نشد." };
+      return { success: true, text };
+    } catch (e) {
+      return { success: false, code: "ai-unreachable", message: "دسترسی به سرویس هوش مصنوعی ممکن نشد: " + (e && e.message ? e.message : e) };
+    }
+  };
+  const aiCall = async payload => {
+    const q = String(payload?.question || "").trim();
+    const ck = q.toLowerCase();
+    if (q && aiCache.has(ck)) {
+      const c = aiCache.get(ck);
+      aiCache.delete(ck); aiCache.set(ck, c);
+      return { success: true, text: c };
+    }
+    const s = await readSettings();
+    const ghToken = s.githubToken || process.env.GH_AI_TOKEN || "";
+    const key = s.aiApiKey || process.env.GEMINI_API_KEY || "";
+    const deadline = ms => new Promise(res => setTimeout(() => res({ success: false, code: "timeout", message: "" }), ms));
+    let result;
+    if (ghToken) {
+      /* کانال گیت‌هاب: شروع سریع؛ اگر به‌موقع نیامد، پاسخ مستقیم موازی — هرکدام زودتر برسد نمایش داده می‌شود */
+      const relayP = githubRelay(payload).catch(e => ({ success: false, code: "relay-failed", message: String((e && e.message) || e) }));
+      const capped = Promise.race([relayP, deadline(45000)]);
+      const early = await Promise.race([capped, deadline(9000)]);
+      if (early && early.success) result = early;
+      else {
+        const direct = (key ? geminiCall(payload, key) : pollinationsCall(payload)).catch(() => ({ success: false, code: "direct-failed", message: "" }));
+        result = await Promise.race([capped, direct]);
+        if (!result || !result.success) result = await Promise.race([capped, direct]);
+      }
+    } else {
+      result = await (key ? geminiCall(payload, key) : pollinationsCall(payload));
+    }
+    if (result && result.success && q) {
+      aiCache.set(ck, result.text);
+      if (aiCache.size > 100) aiCache.delete(aiCache.keys().next().value);
+    }
+    return result || { success: false, message: "پاسخی دریافت نشد؛ دوباره تلاش کنید." };
+  };
+  ipcMain.handle("ai:chat", (e, payload) => aiCall(payload));
+  ipcMain.handle("settings:set-ai", async (e, f) => {
+    const s = await readSettings();
+    await fsp.writeFile(settingsFile(), JSON.stringify(Object.assign(s, { aiApiKey: String(f?.key || "").trim() })));
+    return true;
+  });
+  ipcMain.handle("settings:get-ai", async () => {
+    const s = await readSettings();
+    const key = s.aiApiKey || process.env.GEMINI_API_KEY || "";
+    return { saved: Boolean(key), mask: key ? key.slice(0, 4) + "…" : "" };
+  });
+  ipcMain.handle("settings:set-github", async (e, f) => {
+    const s = await readSettings();
+    await fsp.writeFile(settingsFile(), JSON.stringify(Object.assign(s, { githubToken: String(f?.token || "").trim() })));
+    return true;
+  });
+  ipcMain.handle("settings:get-github", async () => {
+    const s = await readSettings();
+    const token = s.githubToken || process.env.GH_AI_TOKEN || "";
+    return { saved: Boolean(token), mask: token ? token.slice(0, 6) + "…" : "" };
+  });
   ipcMain.handle("settings:set-fin", async (e, f) => {
     const s = await readSettings();
     await fsp.writeFile(settingsFile(), JSON.stringify(Object.assign(s, {
@@ -228,16 +369,18 @@ app.whenReady().then(async () => {
         try {
           const u = new URL(req.url, "http://lan");
           const pathname = u.pathname;
-          /* API تبدیل برای سایر سیستم‌های شعبه (همان مبدأ، بدون CORS) */
-          if (req.method === "POST" && (pathname === "/api/card-to-iban" || pathname === "/api/account-to-iban")) {
+          /* API تبدیل و دستیار برای سایر سیستم‌های شعبه (همان مبدأ، بدون CORS) */
+          if (req.method === "POST" && (pathname === "/api/card-to-iban" || pathname === "/api/account-to-iban" || pathname === "/api/ai-chat")) {
             let raw = "";
-            req.on("data", c => { raw += c; if (raw.length > 65536) req.destroy(); });
+            req.on("data", c => { raw += c; if (raw.length > 262144) req.destroy(); });
             req.on("end", async () => {
               try {
                 const body = JSON.parse(raw || "{}");
-                const out = pathname === "/api/card-to-iban"
-                  ? await finCall("card-to-iban", { card: body.card })
-                  : await finCall("account-to-iban", { account: body.account, bank: body.bank });
+                const out = pathname === "/api/ai-chat"
+                  ? await aiCall({ question: body.question, context: body.context, history: body.history })
+                  : pathname === "/api/card-to-iban"
+                    ? await finCall("card-to-iban", { card: body.card })
+                    : await finCall("account-to-iban", { account: body.account, bank: body.bank });
                 res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
                 res.end(JSON.stringify(out));
               } catch (e) {

@@ -15,5 +15,10 @@ contextBridge.exposeInMainWorld("desktop", {
   convertCardToIban: card => ipcRenderer.invoke("convert:card-to-iban", card),
   convertAccountToIban: (account, bank) => ipcRenderer.invoke("convert:account-to-iban", account, bank),
   settingsSetFin: f => ipcRenderer.invoke("settings:set-fin", f),
-  settingsGetFin: () => ipcRenderer.invoke("settings:get-fin")
+  settingsGetFin: () => ipcRenderer.invoke("settings:get-fin"),
+  aiChat: payload => ipcRenderer.invoke("ai:chat", payload),
+  settingsSetAi: f => ipcRenderer.invoke("settings:set-ai", f),
+  settingsGetAi: () => ipcRenderer.invoke("settings:get-ai"),
+  settingsSetGithub: f => ipcRenderer.invoke("settings:set-github", f),
+  settingsGetGithub: () => ipcRenderer.invoke("settings:get-github")
 });
