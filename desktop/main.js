@@ -243,21 +243,52 @@ app.whenReady().then(async () => {
   };
   const pollinationsCall = async payload => {
     const { history, contextText, question } = aiBuildMessages(payload);
-    const messages = [{ role: "system", content: AI_SYSTEM + "\n\nدانش مرتبط جزوه:\n" + (contextText || "—") }]
-      .concat(history, [{ role: "user", content: question }]);
-    try {
-      const r = await net.fetch("https://text.pollinations.ai/", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ model: "openai", messages }),
-        signal: AbortSignal.timeout(30000)
+    const sys = AI_SYSTEM + "\n\nدانش مرتبط جزوه:\n" + (contextText || "—");
+    const messages = [{ role: "system", content: sys }].concat(history, [{ role: "user", content: question }]);
+    const attempt = async (url, opts) => {
+      try {
+        const r = await net.fetch(url, opts);
+        const text = (await r.text()).trim();
+        return r.ok && text && text.length < 4000 && !/^</.test(text) ? { success: true, text } : { success: false, code: "ai-empty" };
+      } catch (e) {
+        return { success: false, code: "ai-unreachable", message: "اتصال به سرویس آزاد ممکن نشد: " + (e && e.message ? e.message : e) };
+      }
+    };
+    for (const model of ["openai", "mistral"]) {
+      const post = await attempt("https://text.pollinations.ai/", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ model, messages, referrer: "gozareshgiri" }),
+        signal: AbortSignal.timeout(18000)
       });
-      const text = (await r.text()).trim();
-      if (!r.ok || !text) return { success: false, code: "ai-empty", message: "سرویس رایگان دستیار پاسخ نداد؛ کمی بعد دوباره تلاش کنید یا در تنظیمات کلید Gemini را ذخیره کنید." };
-      return { success: true, text };
-    } catch (e) {
-      return { success: false, code: "ai-unreachable", message: "دسترسی به سرویس دستیار ممکن نشد: " + (e && e.message ? e.message : e) };
+      if (post.success) return post;
+      const prompt = sys + "\n\n" + history.map(h => (h.role === "user" ? "کاربر: " : "دستیار: ") + h.content).join("\n") + "\n\nکاربر: " + question + "\nدستیار:";
+      const get = await attempt("https://text.pollinations.ai/" + encodeURIComponent(prompt.slice(0, 3500)) + "?model=" + model + "&referrer=gozareshgiri", { signal: AbortSignal.timeout(18000) });
+      if (get.success) return get;
     }
+    return { success: false, code: "ai-unreachable", message: "سرویس آزاد پاسخ نداد؛ در تنظیمات، توکن گیت‌هاب را ذخیره کنید تا مدل‌های رایگان گیت‌هاب استفاده شود." };
+  };
+  /* مدل‌های رایگان گیت‌هاب (GitHub Models): همان توکن گیت‌هاب، بدون هزینه، از ایران مستقیم وصل می‌شود */
+  const githubModels = async payload => {
+    const s = await readSettings();
+    const token = s.githubToken || process.env.GH_AI_TOKEN || "";
+    if (!token) return { success: false, code: "models-off", message: "" };
+    const { history, contextText, question } = aiBuildMessages(payload);
+    const messages = [{ role: "system", content: AI_SYSTEM + "\n\nدانش مرتبط جزوه:\n" + (contextText || "—") }].concat(history, [{ role: "user", content: question }]);
+    for (const model of ["openai/gpt-4.1-mini", "meta/llama-3.3-70b-instruct"]) {
+      try {
+        const r = await net.fetch("https://models.github.ai/inference/chat/completions", {
+          method: "POST",
+          headers: { authorization: "Bearer " + token, "content-type": "application/json", "user-agent": "ibshop-report-desktop" },
+          body: JSON.stringify({ model, messages, temperature: 0.3, max_tokens: 700 }),
+          signal: AbortSignal.timeout(30000)
+        });
+        const p = await r.json().catch(() => ({}));
+        const text = p && p.choices && p.choices[0] && p.choices[0].message && p.choices[0].message.content ? String(p.choices[0].message.content).trim() : "";
+        if (r.ok && text) return { success: true, text };
+        if (r.status === 401 || r.status === 403) return { success: false, code: "models-auth", message: "توکن گیت‌هاب مدل‌های رایگان را پوشش نمی‌دهد (Permissions → Models: Read را اضافه کنید)." };
+      } catch { /* مدل بعدی */ }
+    }
+    return { success: false, code: "models-failed", message: "" };
   };
   const deepseekCall = async (payload, key) => {
     const { history, contextText, question } = aiBuildMessages(payload);
@@ -290,26 +321,21 @@ app.whenReady().then(async () => {
     const ghToken = s.githubToken || process.env.GH_AI_TOKEN || "";
     const key = s.deepseekKey || process.env.DEEPSEEK_API_KEY || "";
     const deadline = ms => new Promise(res => setTimeout(() => res({ success: false, code: "timeout", message: "" }), ms));
-    let result;
-    if (ghToken) {
-      /* کانال گیت‌هاب: شروع سریع؛ اگر به‌موقع نیامد، پاسخ مستقیم موازی — هرکدام زودتر برسد نمایش داده می‌شود */
-      const relayP = githubRelay(payload).catch(e => ({ success: false, code: "relay-failed", message: String((e && e.message) || e) }));
-      const capped = Promise.race([relayP, deadline(45000)]);
-      const early = await Promise.race([capped, deadline(9000)]);
-      if (early && early.success) result = early;
-      else {
-        const direct = (key ? deepseekCall(payload, key) : pollinationsCall(payload)).catch(() => ({ success: false, code: "direct-failed", message: "" }));
-        result = await Promise.race([capped, direct]);
-        if (!result || !result.success) result = await Promise.race([capped, direct]);
-      }
-    } else {
-      result = await (key ? deepseekCall(payload, key) : pollinationsCall(payload));
+    /* زنجیرهٔ رایگان: مدل‌های گیت‌هاب ← کانال واسط گیت‌هاب ← سرویس آزاد ← (اختیاری) دیپ‌سیک — هر مرحله سقف زمانی دارد تا معطلی پیش نیاید */
+    let result = null;
+    const stages = [];
+    if (ghToken) stages.push([githubModels(payload), 25000], [githubRelay(payload), 45000]);
+    stages.push([pollinationsCall(payload), 20000]);
+    if (key) stages.push([deepseekCall(payload, key), 40000]);
+    for (const [stage, limit] of stages) {
+      result = await Promise.race([stage.catch(e => ({ success: false, code: "stage-failed", message: String((e && e.message) || e) })), deadline(limit)]);
+      if (result && result.success) break;
     }
     if (result && result.success && q) {
       aiCache.set(ck, result.text);
       if (aiCache.size > 100) aiCache.delete(aiCache.keys().next().value);
     }
-    return result || { success: false, message: "پاسخی دریافت نشد؛ دوباره تلاش کنید." };
+    return result || { success: false, message: "پاسخی دریافت نشد؛ دوباره تلاش کنید یا توکن گیت‌هاب را در تنظیمات ذخیره کنید." };
   };
   ipcMain.handle("ai:chat", (e, payload) => aiCall(payload));
   ipcMain.handle("settings:set-ai", async (e, f) => {
