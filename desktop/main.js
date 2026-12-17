@@ -259,29 +259,23 @@ app.whenReady().then(async () => {
       return { success: false, code: "ai-unreachable", message: "دسترسی به سرویس دستیار ممکن نشد: " + (e && e.message ? e.message : e) };
     }
   };
-  const geminiCall = async (payload, key) => {
+  const deepseekCall = async (payload, key) => {
     const { history, contextText, question } = aiBuildMessages(payload);
-    const contents = history
-      .map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] }))
-      .concat([{ role: "user", parts: [{ text: "دانش مرتبط جزوه:\n" + (contextText || "—") + "\n\nسؤال کارشناس: " + question }] }]);
+    const messages = [{ role: "system", content: AI_SYSTEM + "\n\nدانش مرتبط جزوه:\n" + (contextText || "—") }]
+      .concat(history, [{ role: "user", content: question }]);
     try {
-      const r = await net.fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent", {
+      const r = await net.fetch("https://api.deepseek.com/chat/completions", {
         method: "POST",
-        headers: { "content-type": "application/json", "x-goog-api-key": key },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: AI_SYSTEM }] },
-          contents,
-          generationConfig: { temperature: 0.3, maxOutputTokens: 800 }
-        }),
-        signal: AbortSignal.timeout(25000)
+        headers: { "content-type": "application/json", authorization: "Bearer " + key },
+        body: JSON.stringify({ model: "deepseek-chat", messages, temperature: 0.3, max_tokens: 800, stream: false }),
+        signal: AbortSignal.timeout(40000)
       });
       const p = await r.json().catch(() => ({}));
-      const text = p && p.candidates && p.candidates[0] && p.candidates[0].content && p.candidates[0].content.parts
-        ? p.candidates[0].content.parts.map(x => x.text).filter(Boolean).join("\n").trim() : "";
-      if (!text) return { success: false, code: "ai-empty", message: (p && p.error && p.error.message) || "پاسخی از سرویس هوش مصنوعی برگردانده نشد." };
+      const text = p && p.choices && p.choices[0] && p.choices[0].message && p.choices[0].message.content ? String(p.choices[0].message.content).trim() : "";
+      if (!text) return { success: false, code: "ai-empty", message: (p && p.error && p.error.message) || "پاسخی از دیپ‌سیک برگردانده نشد." };
       return { success: true, text };
     } catch (e) {
-      return { success: false, code: "ai-unreachable", message: "دسترسی به سرویس هوش مصنوعی ممکن نشد: " + (e && e.message ? e.message : e) };
+      return { success: false, code: "ai-unreachable", message: "دسترسی به دیپ‌سیک ممکن نشد: " + (e && e.message ? e.message : e) };
     }
   };
   const aiCall = async payload => {
@@ -294,7 +288,7 @@ app.whenReady().then(async () => {
     }
     const s = await readSettings();
     const ghToken = s.githubToken || process.env.GH_AI_TOKEN || "";
-    const key = s.aiApiKey || process.env.GEMINI_API_KEY || "";
+    const key = s.deepseekKey || process.env.DEEPSEEK_API_KEY || "";
     const deadline = ms => new Promise(res => setTimeout(() => res({ success: false, code: "timeout", message: "" }), ms));
     let result;
     if (ghToken) {
@@ -304,12 +298,12 @@ app.whenReady().then(async () => {
       const early = await Promise.race([capped, deadline(9000)]);
       if (early && early.success) result = early;
       else {
-        const direct = (key ? geminiCall(payload, key) : pollinationsCall(payload)).catch(() => ({ success: false, code: "direct-failed", message: "" }));
+        const direct = (key ? deepseekCall(payload, key) : pollinationsCall(payload)).catch(() => ({ success: false, code: "direct-failed", message: "" }));
         result = await Promise.race([capped, direct]);
         if (!result || !result.success) result = await Promise.race([capped, direct]);
       }
     } else {
-      result = await (key ? geminiCall(payload, key) : pollinationsCall(payload));
+      result = await (key ? deepseekCall(payload, key) : pollinationsCall(payload));
     }
     if (result && result.success && q) {
       aiCache.set(ck, result.text);
@@ -320,13 +314,13 @@ app.whenReady().then(async () => {
   ipcMain.handle("ai:chat", (e, payload) => aiCall(payload));
   ipcMain.handle("settings:set-ai", async (e, f) => {
     const s = await readSettings();
-    await fsp.writeFile(settingsFile(), JSON.stringify(Object.assign(s, { aiApiKey: String(f?.key || "").trim() })));
+    await fsp.writeFile(settingsFile(), JSON.stringify(Object.assign(s, { deepseekKey: String(f?.key || "").trim() })));
     return true;
   });
   ipcMain.handle("settings:get-ai", async () => {
     const s = await readSettings();
-    const key = s.aiApiKey || process.env.GEMINI_API_KEY || "";
-    return { saved: Boolean(key), mask: key ? key.slice(0, 4) + "…" : "" };
+    const key = s.deepseekKey || process.env.DEEPSEEK_API_KEY || "";
+    return { saved: Boolean(key), mask: key ? key.slice(0, 5) + "…" : "" };
   });
   ipcMain.handle("settings:set-github", async (e, f) => {
     const s = await readSettings();
