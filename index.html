@@ -165,6 +165,9 @@
   .learn-item:first-child { border-top: 0; }
   .learn-item b { color: var(--teal-deep); }
   .learn-item p { margin: 4px 0 0; line-height: 1.9; }
+  .learn-item .learn-cat { display: block; margin-top: 3px; font-size: 11.5px; }
+  .learn-item mark { background: var(--gold-soft); color: inherit; padding: 0 1px; border-radius: 3px; }
+  .chips button.on { border-color: var(--teal); color: var(--teal); background: #e9f2f3; }
   /* گفتگو با دستیار هوشمند آموزش */
   .chat-box { display: flex; flex-direction: column; gap: 9px; max-height: 380px; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; background: #f8fbfb; padding: 12px; margin-top: 12px; }
   .chat-box:empty::after { content: "چیزی برای نمایش نیست — اولین سؤال را بپرسید."; color: var(--ink-2); font-size: 13px; }
@@ -2474,95 +2477,75 @@ $("hubLearn").onclick = () => {
   $("hubView").classList.remove("hidden");
   $("hubView").innerHTML =
     "<h3>آموزش شعبه</h3>" +
-    '<p class="lead">با دستیار آموزش حرف بزنید — سؤال را طبیعی بپرسید؛ پاسخ بر پایه جزوه امور شعب و قواعد روز داده می‌شود. پایین صفحه، جزوه به‌صورت دسته‌بندی‌شده هم مرور و جست‌وجو می‌شود.</p>' +
-    '<div class="chat-box" id="aiChat"></div>' +
-    '<div class="chips" id="aiChips"></div>' +
-    '<div class="actions"><input class="control" id="aiInput" type="text" placeholder="سؤالت را مثل یک آدم بپرس… مثلاً: سقف صدور پوز گنجینه چقدر است؟" style="flex:1 1 240px" autocomplete="off" spellcheck="false"><button type="button" id="aiSend">پرسش</button><button type="button" class="secondary" id="aiClear">گفتگو از نو</button></div>' +
-    '<div id="aiMsg" class="feedback" aria-live="polite"></div>' +
-    '<h3 style="margin-top:20px">مرور دسته‌بندی‌شده جزوه</h3>' +
-    '<div class="actions"><input class="control" id="learnSearch" type="search" placeholder="جست‌وجو… مثلاً: سقف صدور، فیش مجازی، لغو ابطال، تمکن" style="flex:1 1 260px" autocomplete="off" spellcheck="false"></div>' +
+    '<p class="lead">سؤالت را بنویس — با چند حرفِ اولِ کلمه، پاسخ همین‌جا و بدون باز کردن هیچ بخشی نشان داده می‌شود.</p>' +
+    '<div class="actions"><input class="control" id="learnSearch" type="search" placeholder="جست‌وجوی سریع… مثلاً: سقف، فیش مجازی، لغو ابطال، تمکن" style="flex:1 1 240px" autocomplete="off" spellcheck="false"></div>' +
+    '<div class="chips" id="learnChips"></div>' +
+    '<div class="chips" id="learnCats" style="margin-top:6px"></div>' +
     '<div id="learnBody"></div>' +
-    '<p class="hub-note">مرجع نهایی، ابلاغیه‌ها و دستورالعمل‌های امور شعب است؛ دستیار بر پایه همین جزوه پاسخ می‌دهد و جایگزین استعلام از امور شعب نیست.</p>';
-  /* --- گفتگو با دستیار --- */
-  const CHAT_KEY = "gozareshgiri-ai-chat";
-  let chat = [];
-  try { chat = JSON.parse(localStorage.getItem(CHAT_KEY) || "[]") || []; } catch { chat = []; }
-  const saveChat = () => { try { localStorage.setItem(CHAT_KEY, JSON.stringify(chat.slice(-30))); } catch { /* محدودیت حافظه */ } };
-  const bubbleHtml = m => '<div class="bubble ' + (m.role === "user" ? "user" : "ai") + '">' +
-    (m.role === "user" ? "" : '<span class="ai-tag">دستیار آموزش</span>') + escHtml(m.text) + "</div>";
-  const renderChat = () => {
-    const box = $("aiChat");
-    box.innerHTML = chat.map(bubbleHtml).join("");
-    box.scrollTop = box.scrollHeight;
-    $("aiChips").innerHTML = chat.length ? "" :
-      ["سقف صدور پوز گنجینه چقدر است؟", "لغو ابطال صندوق طلا ممکن است؟", "کدام بانک‌ها برای حساب قابل قبول نیستند؟", "عودت سود و تتمه چه روزی انجام می‌شود؟"]
-        .map(c => '<button type="button" class="secondary" data-chip="' + escHtml(c) + '">' + escHtml(c) + "</button>").join("");
-  };
-  /* بازیابی محلی بخش‌های مرتبط جزوه برای اتصال به مدل */
-  const retrieveKB = q => {
-    const words = String(q).replace(/[،.؟!]/g, " ").split(/\s+/).filter(w => w.length > 1);
-    return LEARN_KB.flatMap(c => c.items.map(([a, b]) => ({ q: a, a: b })))
-      .map(it => ({ it, score: words.reduce((s, w) => s + (it.q.includes(w) ? 3 : 0) + (it.a.includes(w) ? 2 : 0), 0) }))
-      .filter(x => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 4).map(x => x.it);
-  };
-  let busy = false;
-  const askAI = async () => {
-    if (busy) return;
-    const input = $("aiInput");
-    const q = input.value.trim();
-    if (!q) return;
-    busy = true;
-    input.value = "";
-    const history = chat.slice(-6).map(m => ({ role: m.role, text: m.text }));
-    chat.push({ role: "user", text: q });
-    saveChat();
-    const box = $("aiChat");
-    box.innerHTML = chat.map(bubbleHtml).join("") + '<div class="bubble ai typing" aria-hidden="true"><span></span><span></span><span></span></div>';
-    box.scrollTop = box.scrollHeight;
-    $("aiSend").disabled = true;
-    const ctx = retrieveKB(q);
-    let r = null;
-    try {
-      if (typeof desktop.aiChat === "function") r = await desktop.aiChat({ question: q, context: ctx, history });
-      else {
-        const resp = await fetch("api/ai-chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: q, context: ctx, history }) });
-        try { r = await resp.json(); } catch { r = null; }
-      }
-    } catch { r = null; }
-    if (r && r.success && r.text) chat.push({ role: "ai", text: r.text });
-    else {
-      let text = !r ? (typeof desktop.aiChat === "function" ? "پاسخ دریافت نشد؛ دوباره تلاش کنید." : "دستیار هوشمند در پوسته دسکتاپ (نصاب ۱.۷.۰) یا شبکه داخلی شعبه فعال است.") : String(r.message || "پاسخ دریافت نشد؛ دوباره تلاش کنید.");
-      if (ctx.length) text += "\n\nبر اساس جزوه: «" + ctx[0].q + "» — " + ctx[0].a;
-      chat.push({ role: "ai", text });
+    '<p class="hub-note">مرجع نهایی، ابلاغیه‌ها و دستورالعمل‌های امور شعب است.</p>';
+  let curCat = "";
+  const ALL = LEARN_KB.flatMap(c => c.items.map(([q, a]) => ({ q, a, cat: c.cat })));
+  const words = s => String(s).replace(/[،.؟!()«»]/g, " ").split(/\s+/).filter(w => w.length > 1);
+  /* مترادف‌های رایج زبان شعبه تا جست‌وجو با هر لفظی جواب بدهد */
+  const SYN = { "ناو": "nav نرخ قیمت", "کارتخوان": "پوز", "واریز": "صدور واریز", "برداشت": "ابطال برداشت", "شبا": "شبا شناسه پرداخت", "بالاسری": "امور شعب", "سودسازی": "سود", "تمکن": "گواهی تمکن مالی", "قیمت": "ناو نرخ", "عوض": "تغییر", "قبض": "سود ماهانه" };
+  const scoreOf = (x, ws) => {
+    let s = 0;
+    for (const w of ws) {
+      if (x.q.includes(w)) s += 6;
+      if (x.a.includes(w)) s += 3;
+      const ex = SYN[w];
+      if (ex) for (const t of words(ex)) { if (x.q.includes(t)) s += 4; if (x.a.includes(t)) s += 2; }
     }
-    saveChat();
-    renderChat();
-    busy = false;
+    return s;
   };
-  $("aiSend").onclick = askAI;
-  $("aiInput").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); askAI(); } });
-  $("aiChips").onclick = e => {
-    const b = e.target.closest("button[data-chip]");
-    if (!b) return;
-    $("aiInput").value = b.dataset.chip;
-    askAI();
+  const hi = (text, ws) => {
+    let t = escHtml(text);
+    for (const w of ws) {
+      try { t = t.replace(new RegExp("(" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "g"), "<mark>$1</mark>"); } catch { /* الگوی نامعتبر */ }
+    }
+    return t;
   };
-  $("aiClear").onclick = () => { chat = []; saveChat(); renderChat(); };
-  renderChat();
-  /* --- مرور و جست‌وجوی دسته‌بندی‌شده --- */
+  const itemHtml = (q, a, ws) => '<div class="learn-item"><b>' + (ws ? hi(q, ws) : escHtml(q)) + "</b><p>" + (ws ? hi(a, ws) : escHtml(a)) + "</p></div>";
+  const QUICK = ["سقف صدور", "فیش مجازی", "لغو ابطال", "تغییر شماره حساب", "سود روزشمار", "گواهی تمکن", "وثیقه", "مدارک وکیل"];
+  $("learnChips").innerHTML = QUICK.map(c => '<button type="button" class="secondary" data-q="' + escHtml(c) + '">' + escHtml(c) + "</button>").join("");
+  const renderCats = () => {
+    $("learnCats").innerHTML = ['<button type="button" class="secondary' + (curCat ? "" : " on") + '" data-cat="">همه دسته‌ها</button>']
+      .concat(LEARN_KB.map(c => '<button type="button" class="secondary' + (curCat === c.cat ? " on" : "") + '" data-cat="' + escHtml(c.cat) + '">' + escHtml(c.cat) + "</button>")).join("");
+  };
   const renderLearn = q => {
-    const query = String(q || "").trim().replace(/\u200c/g, " ");
-    const hit = s => !query || s.replace(/\u200c/g, " ").includes(query);
-    const body = LEARN_KB.map(cat => {
-      const items = cat.items.filter(([a, b]) => hit(a) || hit(b));
-      if (!items.length) return "";
-      return '<details class="card sec ok" open><summary><h2><svg class="ic" aria-hidden="true"><use href="#i-' + cat.icon + '"/></svg>' + escHtml(cat.cat) + "</h2><span class=\"chev\" aria-hidden=\"true\"></span></summary>" +
-        items.map(([a, b]) => '<div class="learn-item"><b>' + escHtml(a) + "</b><p>" + escHtml(b) + "</p></div>").join("") + "</details>";
-    }).join("");
-    $("learnBody").innerHTML = body || '<div class="msg err">چیزی یافت نشد؛ عبارت دیگری امتحان کنید.</div>';
+    const ws = words(q);
+    let body;
+    if (ws.length) {
+      const hits = ALL.filter(x => !curCat || x.cat === curCat)
+        .map(x => ({ x, s: scoreOf(x, ws) })).filter(z => z.s > 0).sort((a, b) => b.s - a.s).slice(0, 30);
+      body = hits.length
+        ? hits.map(z => itemHtml(z.x.q, z.x.a, ws) + '<span class="muted learn-cat">' + escHtml(z.x.cat) + "</span>").join("")
+        : '<div class="msg err">چیزی یافت نشد؛ کلمهٔ دیگری امتحان کنید یا فیلتر دسته را «همه» کنید.</div>';
+    } else if (curCat) {
+      const c = LEARN_KB.find(x => x.cat === curCat);
+      body = c ? '<details class="card sec ok" open><summary><h2><svg class="ic" aria-hidden="true"><use href="#i-' + c.icon + '"/></svg>' + escHtml(c.cat) + '</h2><span class="chev" aria-hidden="true"></span></summary>' + c.items.map(([a, b]) => itemHtml(a, b)).join("") + "</details>" : "";
+    } else {
+      body = LEARN_KB.map(cat => '<details class="card sec ok"><summary><h2><svg class="ic" aria-hidden="true"><use href="#i-' + cat.icon + '"/></svg>' + escHtml(cat.cat) + '</h2><span class="chev" aria-hidden="true"></span></summary>' + cat.items.map(([a, b]) => itemHtml(a, b)).join("") + "</details>").join("");
+    }
+    $("learnBody").innerHTML = body;
   };
   $("learnSearch").oninput = e => renderLearn(e.target.value);
+  $("learnChips").onclick = e => {
+    const b = e.target.closest("button[data-q]");
+    if (!b) return;
+    $("learnSearch").value = b.dataset.q;
+    renderLearn(b.dataset.q);
+  };
+  $("learnCats").onclick = e => {
+    const b = e.target.closest("button[data-cat]");
+    if (!b) return;
+    curCat = b.dataset.cat;
+    renderCats();
+    renderLearn($("learnSearch").value);
+  };
+  renderCats();
   renderLearn("");
+  $("learnSearch").focus();
 };
 /* تبدیل کارت به حساب/شبا و حساب به شبا — از سرویس‌بان (فینوتک سندباکس)، رایگان */
 $("hubConvert").onclick = () => {
