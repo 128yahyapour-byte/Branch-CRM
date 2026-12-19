@@ -2259,13 +2259,13 @@ $("hubSettings").onclick = async () => {
       '<div class="actions"><button type="button" id="finSave">ذخیره کلیدها</button></div>' +
       '<div id="finMsg" class="feedback" aria-live="polite"></div>' :
       '<p class="hub-note">برای این قابلیت، نصاب تازه پوسته (نسخه ۱.۶.۰) را یک‌بار نصب کنید.</p>') +
-    "<h3>دستیار هوشمند آموزش (مدل‌های رایگان)</h3>" +
-    '<p class="hub-note">زنجیرهٔ پاسخ‌دهی، همه رایگان: ۱) مدل‌های رایگان گیت‌هاب (با همان توکن پایین، از ایران مستقیم وصل می‌شود)، ۲) کانال واسط گیت‌هاب، ۳) سرویس آزاد پیش‌فرض. برای روشن شدن قوی‌ترین مسیر، یک توکن گیت‌هاب یک‌بار ذخیره کنید: GitHub → Settings → Developer settings → Fine-grained tokens، مخزن «excel-analysis» با Permissions → Issues: Read and write و Models: Read.</p>' +
+    "<h3>دستیار هوشمند آموزش (سرویس: FreeModel)</h3>" +
+    '<p class="hub-note">موتور دستیار، وب‌سرویس freemodel.in است (مدل deepseek-v4.1-flash-1017): کلید را در فیلد زیر ذخیره کنید؛ کلید فقط روی همین رایانه می‌ماند. بدون کلید هم زنجیرهٔ پشتیبان (مدل‌های گیت‌هاب و سرویس آزاد) کار می‌کند.</p>' +
     (canAI ?
-      '<div class="scope-fields"><div><label class="field" for="aiKey">کلید DeepSeek API (اختیاری — پرداختی)</label><input class="control" id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="' + (aiMask ? "ذخیره شده (" + escHtml(aiMask) + ") — برای تغییر دوباره وارد کنید" : "sk-…") + '"></div></div>' +
+      '<div class="scope-fields"><div><label class="field" for="aiKey">کلید FreeModel</label><input class="control" id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="' + (aiMask ? "ذخیره شده (" + escHtml(aiMask) + ") — برای تغییر دوباره وارد کنید" : "fm_…") + '"></div></div>' +
       '<div class="actions"><button type="button" id="aiKeySave">ذخیره کلید</button></div>' +
       '<div id="aiKeyMsg" class="feedback" aria-live="polite"></div>' :
-      '<p class="hub-note">برای گفتگوی هوشمند در سیستم‌های دیگر شعبه، نصاب تازه پوسته (نسخه ۱.۷.۰) را یک‌بار نصب کنید.</p>') +
+      '<p class="hub-note">برای گفتگوی هوشمند در سیستم‌های دیگر شعبه، نصاب تازه پوسته (نسخه ۱.۷.۳) را یک‌بار نصب کنید.</p>') +
     "<h3>کانال گیت‌هاب دستیار (توصیه‌شده — پایدارتر)</h3>" +
     '<p class="hub-note">سؤال‌های دستیار از کانال گیت‌هاب عبور می‌کند: سؤال به‌صورت گفتگوی محافظت‌شده به مخزن خصوصی می‌رود و پاسخ هوش مصنوعی از همان‌جا برمی‌گردد؛ اتصال مستقیم هم به‌صورت پشتیبان فعال می‌ماند تا معطلی پیش نیاید. توکن: GitHub → Settings → Developer settings → Fine-grained tokens، فقط مخزن «excel-analysis» و Permissions → Issues → Read and write.</p>' +
     (canGH ?

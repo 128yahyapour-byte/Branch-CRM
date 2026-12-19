@@ -309,6 +309,31 @@ app.whenReady().then(async () => {
       return { success: false, code: "ai-unreachable", message: "دسترسی به دیپ‌سیک ممکن نشد: " + (e && e.message ? e.message : e) };
     }
   };
+  /* وب‌سرویس FreeModel — همان استاندارد پروژهٔ وکیل خلیلی: freemodel.in/v1/chat/completions با Bearer */
+  const FREEMODEL_BASE = "https://freemodel.in/v1";
+  const FREEMODEL_MODEL = "deepseek-v4.1-flash-1017";
+  const freemodelCall = async (payload, key) => {
+    const { history, contextText, question } = aiBuildMessages(payload);
+    const messages = [{ role: "system", content: AI_SYSTEM + "\n\nدانش مرتبط جزوه:\n" + (contextText || "—") }]
+      .concat(history, [{ role: "user", content: question }]);
+    try {
+      const r = await net.fetch(FREEMODEL_BASE + "/chat/completions", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: "Bearer " + key },
+        body: JSON.stringify({ model: FREEMODEL_MODEL, messages, temperature: 0.3, max_tokens: 800 }),
+        signal: AbortSignal.timeout(40000)
+      });
+      const p = await r.json().catch(() => ({}));
+      const text = p && p.choices && p.choices[0] && p.choices[0].message && p.choices[0].message.content ? String(p.choices[0].message.content).trim() : "";
+      if (!r.ok || !text) {
+        const err = (p && (p.error || p.message) && String((p.error && p.error.message) || p.message).slice(0, 200)) || "";
+        return { success: false, code: "ai-empty", message: "FreeModel (HTTP " + r.status + ")" + (err ? ": " + err : " پاسخی برگردانده نشد.") };
+      }
+      return { success: true, text };
+    } catch (e) {
+      return { success: false, code: "ai-unreachable", message: "دسترسی به FreeModel ممکن نشد: " + (e && e.message ? e.message : e) };
+    }
+  };
   const aiCall = async payload => {
     const q = String(payload?.question || "").trim();
     const ck = q.toLowerCase();
@@ -318,12 +343,14 @@ app.whenReady().then(async () => {
       return { success: true, text: c };
     }
     const s = await readSettings();
+    const fmKey = s.fmKey || process.env.FREEMODEL_API_KEY || "";
     const ghToken = s.githubToken || process.env.GH_AI_TOKEN || "";
     const key = s.deepseekKey || process.env.DEEPSEEK_API_KEY || "";
     const deadline = ms => new Promise(res => setTimeout(() => res({ success: false, code: "timeout", message: "" }), ms));
-    /* زنجیرهٔ رایگان: مدل‌های گیت‌هاب ← کانال واسط گیت‌هاب ← سرویس آزاد ← (اختیاری) دیپ‌سیک — هر مرحله سقف زمانی دارد تا معطلی پیش نیاید */
+    /* زنجیرهٔ پاسخ‌دهی: FreeModel ← مدل‌های گیت‌هاب ← کانال واسط گیت‌هاب ← سرویس آزاد ← (اختیاری) دیپ‌سیک */
     let result = null;
     const stages = [];
+    if (fmKey) stages.push([freemodelCall(payload, fmKey), 40000]);
     if (ghToken) stages.push([githubModels(payload), 25000], [githubRelay(payload), 45000]);
     stages.push([pollinationsCall(payload), 20000]);
     if (key) stages.push([deepseekCall(payload, key), 40000]);
@@ -340,13 +367,13 @@ app.whenReady().then(async () => {
   ipcMain.handle("ai:chat", (e, payload) => aiCall(payload));
   ipcMain.handle("settings:set-ai", async (e, f) => {
     const s = await readSettings();
-    await fsp.writeFile(settingsFile(), JSON.stringify(Object.assign(s, { deepseekKey: String(f?.key || "").trim() })));
+    await fsp.writeFile(settingsFile(), JSON.stringify(Object.assign(s, { fmKey: String(f?.key || "").trim() })));
     return true;
   });
   ipcMain.handle("settings:get-ai", async () => {
     const s = await readSettings();
-    const key = s.deepseekKey || process.env.DEEPSEEK_API_KEY || "";
-    return { saved: Boolean(key), mask: key ? key.slice(0, 5) + "…" : "" };
+    const key = s.fmKey || process.env.FREEMODEL_API_KEY || "";
+    return { saved: Boolean(key), mask: key ? key.slice(0, 6) + "…" : "" };
   });
   ipcMain.handle("settings:set-github", async (e, f) => {
     const s = await readSettings();
