@@ -312,6 +312,24 @@ app.whenReady().then(async () => {
   /* وب‌سرویس FreeModel — همان استاندارد پروژهٔ وکیل خلیلی: freemodel.in/v1/chat/completions با Bearer */
   const FREEMODEL_BASE = "https://freemodel.in/v1";
   const FREEMODEL_MODEL = "deepseek-v4.1-flash-1017";
+  /* کلید FreeModel: بدون هیچ فیلدی برای کاربر — از متغیر محیطی یا فایل «freemodel.key» خوانده می‌شود
+     (پوشهٔ دادهٔ نرم‌افزار یا پوشهٔ Documents)؛ در هیچ فایل عمومی یا تنظیمات قابل‌مشاهده نمی‌نشیند */
+  const fmKeyCandidates = async () => {
+    const s = await readSettings();
+    if (s.fmKey) return s.fmKey;
+    if (process.env.FREEMODEL_API_KEY) return process.env.FREEMODEL_API_KEY;
+    const files = [
+      path.join(app.getPath("userData"), "freemodel.key"),
+      path.join(app.getPath("documents"), "freemodel.key")
+    ];
+    for (const f of files) {
+      try {
+        const t = (await fsp.readFile(f, "utf8")).trim();
+        if (t) return t;
+      } catch { /* فایل نیست */ }
+    }
+    return "";
+  };
   const freemodelCall = async (payload, key) => {
     const { history, contextText, question } = aiBuildMessages(payload);
     const messages = [{ role: "system", content: AI_SYSTEM + "\n\nدانش مرتبط جزوه:\n" + (contextText || "—") }]
@@ -349,7 +367,7 @@ app.whenReady().then(async () => {
       return { success: true, text: c };
     }
     const s = await readSettings();
-    const fmKey = s.fmKey || process.env.FREEMODEL_API_KEY || "";
+    const fmKey = await fmKeyCandidates();
     const ghToken = s.githubToken || process.env.GH_AI_TOKEN || "";
     const key = s.deepseekKey || process.env.DEEPSEEK_API_KEY || "";
     const deadline = ms => new Promise(res => setTimeout(() => res({ success: false, code: "timeout", message: "" }), ms));
@@ -377,8 +395,7 @@ app.whenReady().then(async () => {
     return true;
   });
   ipcMain.handle("settings:get-ai", async () => {
-    const s = await readSettings();
-    const key = s.fmKey || process.env.FREEMODEL_API_KEY || "";
+    const key = await fmKeyCandidates();
     return { saved: Boolean(key), mask: key ? key.slice(0, 6) + "…" : "" };
   });
   ipcMain.handle("settings:set-github", async (e, f) => {
