@@ -316,23 +316,29 @@ app.whenReady().then(async () => {
     const { history, contextText, question } = aiBuildMessages(payload);
     const messages = [{ role: "system", content: AI_SYSTEM + "\n\nدانش مرتبط جزوه:\n" + (contextText || "—") }]
       .concat(history, [{ role: "user", content: question }]);
-    try {
-      const r = await net.fetch(FREEMODEL_BASE + "/chat/completions", {
-        method: "POST",
-        headers: { "content-type": "application/json", authorization: "Bearer " + key },
-        body: JSON.stringify({ model: FREEMODEL_MODEL, messages, temperature: 0.3, max_tokens: 800 }),
-        signal: AbortSignal.timeout(40000)
-      });
-      const p = await r.json().catch(() => ({}));
-      const text = p && p.choices && p.choices[0] && p.choices[0].message && p.choices[0].message.content ? String(p.choices[0].message.content).trim() : "";
-      if (!r.ok || !text) {
-        const err = (p && (p.error || p.message) && String((p.error && p.error.message) || p.message).slice(0, 200)) || "";
-        return { success: false, code: "ai-empty", message: "FreeModel (HTTP " + r.status + ")" + (err ? ": " + err : " پاسخی برگردانده نشد.") };
+    /* سرویس گاهی پاسخ خالی یا خیلی کوتاه می‌دهد؛ تا دو تلاش، و پاسخ کوتاه‌تر از ۴۰ نویسه مثل خطا رد می‌شود تا زنجیره به پشتیبان برسد */
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const r = await net.fetch(FREEMODEL_BASE + "/chat/completions", {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: "Bearer " + key },
+          body: JSON.stringify({ model: FREEMODEL_MODEL, messages, temperature: 0.3, max_tokens: 800 }),
+          signal: AbortSignal.timeout(40000)
+        });
+        const p = await r.json().catch(() => ({}));
+        const text = p && p.choices && p.choices[0] && p.choices[0].message && p.choices[0].message.content ? String(p.choices[0].message.content).trim() : "";
+        if (r.ok && text.length >= 40) return { success: true, text };
+        if (attempt === 1) {
+          const err = (p && (p.error || p.message) && String((p.error && p.error.message) || p.message).slice(0, 200)) || "";
+          return { success: false, code: "ai-empty", message: "FreeModel (HTTP " + r.status + ")" + (err ? ": " + err : " پاسخ معتبری برنگرداند.") };
+        }
+        await new Promise(res => setTimeout(res, 3000));
+      } catch (e) {
+        if (attempt === 1) return { success: false, code: "ai-unreachable", message: "دسترسی به FreeModel ممکن نشد: " + (e && e.message ? e.message : e) };
+        await new Promise(res => setTimeout(res, 3000));
       }
-      return { success: true, text };
-    } catch (e) {
-      return { success: false, code: "ai-unreachable", message: "دسترسی به FreeModel ممکن نشد: " + (e && e.message ? e.message : e) };
     }
+    return { success: false, code: "ai-empty", message: "FreeModel پاسخ معتبری برنگرداند." };
   };
   const aiCall = async payload => {
     const q = String(payload?.question || "").trim();
