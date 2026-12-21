@@ -1147,7 +1147,7 @@ function groupDiscrepancies(items) {
     /* کارشناسِ هر مورد: درخواست برنچ از کد ملی ثبت‌کننده، تیکت CRM از مالک تیکت */
     g.experts = [...new Set(g.rows.map(r => r.reg !== undefined
       ? (expertName(r.reg) || String(r.reg || "").trim() || "—")
-      : (String(r.owner || "").trim() || "—"))).filter(x => x && x !== "—")];
+      : (String(r.owner || "").trim() || "—")))].filter(x => x && x !== "—");
     /* نوع صدور (پوز / فیش بانکی / فیش مجازی / اینترنتی و ...) از ستون نوع پرداخت برنچ */
     g.payTypes = [...new Set(g.rows.filter(r => r.dir === "صدور" && r.pay)
       .map(r => String(r.pay).trim()).filter(Boolean))];
