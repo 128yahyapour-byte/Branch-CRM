@@ -57,6 +57,9 @@
   .verdict.ok .vi { background: var(--ok); }
   .verdict.bad .vi { background: var(--bad); }
   .verdict b { display: block; font-size: 16px; }
+  .cunic { display: flex; gap: 12px; align-items: center; background: var(--gold-soft); border: 1px solid #ecd9b0; border-inline-start: 5px solid var(--gold); border-radius: 14px; padding: 10px 16px; margin: 14px 0; color: #735015; }
+  .cunic .vi { background: var(--gold); }
+  .cunic b { display: block; font-size: 16px; color: #735015; }
   .kgroup { margin: 18px 0 8px; font-size: 12.5px; font-weight: bold; color: var(--ink-2); }
   .kgrid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
   .kpi { position: relative; overflow: hidden; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
@@ -1141,6 +1144,13 @@ function groupDiscrepancies(items) {
     };
     g.sodor = side("صدور");
     g.ebtal = side("ابطال");
+    /* کارشناسِ هر مورد: درخواست برنچ از کد ملی ثبت‌کننده، تیکت CRM از مالک تیکت */
+    g.experts = [...new Set(g.rows.map(r => r.reg !== undefined
+      ? (expertName(r.reg) || String(r.reg || "").trim() || "—")
+      : (String(r.owner || "").trim() || "—"))).filter(x => x && x !== "—")];
+    /* نوع صدور (پوز / فیش بانکی / فیش مجازی / اینترنتی و ...) از ستون نوع پرداخت برنچ */
+    g.payTypes = [...new Set(g.rows.filter(r => r.dir === "صدور" && r.pay)
+      .map(r => String(r.pay).trim()).filter(Boolean))];
   }
   return [...by.values()].sort((a, b) => String(a.nid).localeCompare(String(b.nid)) || a.name.localeCompare(b.name, "fa"));
 }
@@ -1235,7 +1245,8 @@ function render() {
   const issues = d.reqAlone.length + d.tktAlone.length + d.tktDup.length + d.amtDiff.length;
   const manualBad = state.manual.filter(r => r.ok === false).length;
   const manualMissing = state.manual.filter(r => r.ok === null).length;
-  $("verdict").innerHTML = '<div class="verdict ' + (issues ? "bad" : "ok") + '"><span class="vi" aria-hidden="true"><svg class="ic"><use href="#i-' + (issues ? "alert" : "check") + '"/></svg></span><div><b>' +
+  $("verdict").innerHTML = '<div class="cunic"><span class="vi" aria-hidden="true"><svg class="ic"><use href="#i-user"/></svg></span><div><b>' + fa(uniCrm) + " مشتری یکتا در CRM</b><div class=\"muted\">شمارش یکتای کد ملی مشتریان در تیکت‌های CRM این تاریخ</div></div></div>" +
+    '<div class="verdict ' + (issues ? "bad" : "ok") + '"><span class="vi" aria-hidden="true"><svg class="ic"><use href="#i-' + (issues ? "alert" : "check") + '"/></svg></span><div><b>' +
     (issues ? fa(issues) + " مغایرت بین درخواست‌ها و تیکت‌ها" : "بین درخواست‌ها و تیکت‌ها مغایرتی پیدا نشد") + '</b><div class="muted">' +
     fa(d.pairs.length) + " جفت تطبیق‌شده از " + fa(reqs.filter(r => r.dir).length) + " درخواست صدور/ابطال و " +
     fa(tkts.filter(t => t.isReg && t.dir).length) + " تیکت ثبت‌شده</div></div></div>" +
@@ -1303,9 +1314,11 @@ function render() {
         g.sodor.count ? Number(g.sodor.sum).toLocaleString("en-US") : "—",
         g.ebtal.count ? fa(g.ebtal.count) : "—",
         g.ebtal.count ? g.ebtal.amounts.map(x => Number(x).toLocaleString("en-US")).join(" + ") : "—",
-        g.ebtal.count ? Number(g.ebtal.sum).toLocaleString("en-US") : "—"
+        g.ebtal.count ? Number(g.ebtal.sum).toLocaleString("en-US") : "—",
+        g.experts.length ? escHtml(g.experts.join("، ")) : "—",
+        g.sodor.count ? (g.payTypes.length ? escHtml(g.payTypes.join("، ")) : "نامشخص") : "—"
       ]))(),
-      ["مشتری", "کد ملی", "صندوق", "شماره درخواست‌ها", "تعداد صدور", "مبلغ هر صدور (ریال)", "جمع صدور (ریال)", "تعداد ابطال", "مبلغ هر ابطال (ریال)", "جمع ابطال (ریال)"], [1, 3, 4, 5, 6, 7, 8, 9]) +
+      ["مشتری", "کد ملی", "صندوق", "شماره درخواست‌ها", "تعداد صدور", "مبلغ هر صدور (ریال)", "جمع صدور (ریال)", "تعداد ابطال", "مبلغ هر ابطال (ریال)", "جمع ابطال (ریال)", "کارشناس", "نوع صدور"], [1, 3, 4, 5, 6, 7, 8, 9]) +
     discSection("تیکت بدون درخواست (در CRM ثبت، در برنچ نیست — برای هر مشتری یک سطر)",
       (() => groupDiscrepancies(d.tktAlone).map(g => [
         escHtml(g.name || "—"), escHtml(g.nid || "—"), escHtml(g.funds.join("، ")), escHtml(g.rows.map(t => t.id).join("، ")),
@@ -1314,9 +1327,11 @@ function render() {
         g.sodor.count ? Number(g.sodor.sum).toLocaleString("en-US") : "—",
         g.ebtal.count ? fa(g.ebtal.count) : "—",
         g.ebtal.count ? g.ebtal.amounts.map(x => Number(x).toLocaleString("en-US")).join(" + ") : "—",
-        g.ebtal.count ? Number(g.ebtal.sum).toLocaleString("en-US") : "—"
+        g.ebtal.count ? Number(g.ebtal.sum).toLocaleString("en-US") : "—",
+        g.experts.length ? escHtml(g.experts.join("، ")) : "—",
+        g.sodor.count ? (g.payTypes.length ? escHtml(g.payTypes.join("، ")) : "نامشخص — نوع پرداخت در فایل CRM ثبت نمی‌شود") : "—"
       ]))(),
-      ["مشتری", "کد ملی", "صندوق", "شناسه تیکت‌ها", "تعداد صدور", "مبلغ هر صدور (ریال)", "جمع صدور (ریال)", "تعداد ابطال", "مبلغ هر ابطال (ریال)", "جمع ابطال (ریال)"], [1, 3, 4, 5, 6, 7, 8, 9]) +
+      ["مشتری", "کد ملی", "صندوق", "شناسه تیکت‌ها", "تعداد صدور", "مبلغ هر صدور (ریال)", "جمع صدور (ریال)", "تعداد ابطال", "مبلغ هر ابطال (ریال)", "جمع ابطال (ریال)", "کارشناس CRM", "نوع صدور"], [1, 3, 4, 5, 6, 7, 8, 9]) +
     discSection("تیکت تکراری (بیش از یک تیکت صدور/ابطال برای یک مشتری در یک صندوق)",
       d.tktDup.map(t => [escHtml(t.id), t.dir, escHtml(t.cust), t.nid, escHtml(t.fund), money(t.amount), escHtml(t.owner), escHtml(t.created)]),
       ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس CRM", "تاریخ ایجاد"], [3, 5]) +
@@ -1544,19 +1559,21 @@ function buildExportSheets() {
     ...state.expertCrm.map(o => [o.name, o.total, o.active, o.done, o.regBuy, o.regBuyA, o.regSell, o.regSellA, o.bad])
   ]});
   sheets.push({ name: "درخواست بدون تیکت", rows: [
-    ["مشتری", "کد ملی", "صندوق", "شماره درخواست‌ها", "تعداد صدور", "مبلغ هر صدور", "جمع صدور", "تعداد ابطال", "مبلغ هر ابطال", "جمع ابطال"],
+    ["مشتری", "کد ملی", "صندوق", "شماره درخواست‌ها", "تعداد صدور", "مبلغ هر صدور", "جمع صدور", "تعداد ابطال", "مبلغ هر ابطال", "جمع ابطال", "کارشناس", "نوع صدور"],
     ...groupDiscrepancies(d.reqAlone).map(g => [
       g.name, g.nid, g.funds.join("، "), g.rows.map(r => r.no).join("، "),
       g.sodor.count || "", g.sodor.count ? g.sodor.amounts.join(" + ") : "", g.sodor.count ? g.sodor.sum : "",
-      g.ebtal.count || "", g.ebtal.count ? g.ebtal.amounts.join(" + ") : "", g.ebtal.count ? g.ebtal.sum : ""
+      g.ebtal.count || "", g.ebtal.count ? g.ebtal.amounts.join(" + ") : "", g.ebtal.count ? g.ebtal.sum : "",
+      g.experts.join("، "), g.sodor.count ? (g.payTypes.join("، ") || "نامشخص") : ""
     ])
   ]});
   sheets.push({ name: "تیکت بدون درخواست", rows: [
-    ["مشتری", "کد ملی", "صندوق", "شناسه تیکت‌ها", "تعداد صدور", "مبلغ هر صدور", "جمع صدور", "تعداد ابطال", "مبلغ هر ابطال", "جمع ابطال"],
+    ["مشتری", "کد ملی", "صندوق", "شناسه تیکت‌ها", "تعداد صدور", "مبلغ هر صدور", "جمع صدور", "تعداد ابطال", "مبلغ هر ابطال", "جمع ابطال", "کارشناس CRM", "نوع صدور"],
     ...groupDiscrepancies(d.tktAlone).map(g => [
       g.name, g.nid, g.funds.join("، "), g.rows.map(t => t.id).join("، "),
       g.sodor.count || "", g.sodor.count ? g.sodor.amounts.join(" + ") : "", g.sodor.count ? g.sodor.sum : "",
-      g.ebtal.count || "", g.ebtal.count ? g.ebtal.amounts.join(" + ") : "", g.ebtal.count ? g.ebtal.sum : ""
+      g.ebtal.count || "", g.ebtal.count ? g.ebtal.amounts.join(" + ") : "", g.ebtal.count ? g.ebtal.sum : "",
+      g.experts.join("، "), ""
     ])
   ]});
   sheets.push({ name: "تیکت تکراری", rows: [
