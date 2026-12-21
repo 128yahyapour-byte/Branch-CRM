@@ -56,10 +56,12 @@
   .vi { flex: 0 0 auto; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: bold; color: #fff; background: var(--teal); }
   .verdict.ok .vi { background: var(--ok); }
   .verdict.bad .vi { background: var(--bad); }
-  .verdict b { display: block; font-size: 16px; }
-  .cunic { display: flex; gap: 12px; align-items: center; background: var(--gold-soft); border: 1px solid #ecd9b0; border-inline-start: 5px solid var(--gold); border-radius: 14px; padding: 10px 16px; margin: 14px 0; color: #735015; }
-  .cunic .vi { background: var(--gold); }
-  .cunic b { display: block; font-size: 16px; color: #735015; }
+  .verdict b { display: block; font-size: 17px; }
+  .cunic { display: flex; gap: 12px; align-items: center; background: var(--gold-soft); border: 1px solid #ecd9b0; border-inline-start: 5px solid var(--gold); border-radius: 14px; padding: 8px 16px; margin: 10px 0 14px; color: #735015; }
+  .cunic .vi { background: var(--gold); width: 32px; height: 32px; }
+  .cunic b { display: block; font-size: 14.5px; color: #735015; }
+  .secnav a.here { background: #fff; border-color: var(--teal); color: var(--teal); }
+  .secnav .cnt { display: inline-block; min-width: 18px; text-align: center; background: #fbeceb; color: var(--bad); border-radius: 999px; font-size: 11px; padding: 1px 7px; margin-right: 5px; font-weight: bold; }
   .kgroup { margin: 18px 0 8px; font-size: 12.5px; font-weight: bold; color: var(--ink-2); }
   .kgrid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
   .kpi { position: relative; overflow: hidden; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
@@ -99,6 +101,8 @@
   .tag-ok { color: var(--ok); font-weight: bold; }
   .tag-bad { color: var(--bad); font-weight: bold; }
   .tag-warn { color: var(--warn); font-weight: bold; }
+  /* پیام «موردی یافت نشد» در مغایرت‌ها: یک سطر کوتاه، نه باکس بزرگ */
+  .none-ok { color: var(--ok); font-weight: bold; font-size: 12.5px; padding: 2px 14px 12px; }
 
   .frow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 10px 0; }
   .frow label { min-width: 250px; flex: 1 1 250px; font-weight: bold; color: var(--teal-deep); }
@@ -364,6 +368,8 @@
     @page { size: A4; margin: 14mm; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .secnav, .wizard, .report-heading .actions, #exportMsg, .foot, .skip { display:none !important; }
+    th { position: static; }
+    .chev, details.disc > summary::after { display: none; }
     body { background:#fff; }
     main { margin:0 auto; }
     .masthead { padding:14px; color:#000; background:#fff; }
@@ -539,7 +545,7 @@
       </div>
       <div id="exportMsg" class="feedback" aria-live="polite"></div>
     </header>
-    <nav class="secnav" id="secnav" aria-label="بخش‌های گزارش"><div class="in"><a href="#sumSec">خلاصه</a><a href="#sFunds">صندوق‌ها</a><a href="#sTkts">کارنامه تیکت</a><a href="#sReg">ثبت‌نام و سود</a><a href="#sExpCmp">مقایسه کارشناسان</a><a href="#sExpBr">کارشناسان برنچ</a><a href="#sExpCrm">کارشناسان CRM</a><a href="#sDisc">مغایرت‌ها</a><a href="#final">تطبیق مبالغ</a></div></nav>
+    <nav class="secnav" id="secnav" aria-label="بخش‌های گزارش"><div class="in"><a href="#sumSec">خلاصه</a><a href="#sDisc" id="secDisc">مغایرت‌ها</a><a href="#sFunds">صندوق‌ها</a><a href="#sTkts">کارنامه تیکت</a><a href="#sReg">ثبت‌نام و سود</a><a href="#sExpCmp">مقایسه کارشناسان</a><a href="#sExpBr">کارشناسان برنچ</a><a href="#sExpCrm">کارشناسان CRM</a><a href="#final">تطبیق مبالغ</a></div></nav>
     <section id="sumSec" aria-labelledby="summaryTitle"><h2 id="summaryTitle" class="sr-only">خلاصه گزارش</h2><div id="verdict"></div><div id="kpis"></div></section>
     <div id="report"></div>
     <details class="card sec ok" id="final">
@@ -1245,11 +1251,11 @@ function render() {
   const issues = d.reqAlone.length + d.tktAlone.length + d.tktDup.length + d.amtDiff.length;
   const manualBad = state.manual.filter(r => r.ok === false).length;
   const manualMissing = state.manual.filter(r => r.ok === null).length;
-  $("verdict").innerHTML = '<div class="cunic"><span class="vi" aria-hidden="true"><svg class="ic"><use href="#i-user"/></svg></span><div><b>' + fa(uniCrm) + " مشتری یکتا در CRM</b><div class=\"muted\">شمارش یکتای کد ملی مشتریان در تیکت‌های CRM این تاریخ</div></div></div>" +
-    '<div class="verdict ' + (issues ? "bad" : "ok") + '"><span class="vi" aria-hidden="true"><svg class="ic"><use href="#i-' + (issues ? "alert" : "check") + '"/></svg></span><div><b>' +
+  $("verdict").innerHTML = '<div class="verdict ' + (issues ? "bad" : "ok") + '"><span class="vi" aria-hidden="true"><svg class="ic"><use href="#i-' + (issues ? "alert" : "check") + '"/></svg></span><div><b>' +
     (issues ? fa(issues) + " مغایرت بین درخواست‌ها و تیکت‌ها" : "بین درخواست‌ها و تیکت‌ها مغایرتی پیدا نشد") + '</b><div class="muted">' +
     fa(d.pairs.length) + " جفت تطبیق‌شده از " + fa(reqs.filter(r => r.dir).length) + " درخواست صدور/ابطال و " +
     fa(tkts.filter(t => t.isReg && t.dir).length) + " تیکت ثبت‌شده</div></div></div>" +
+    '<div class="cunic"><span class="vi" aria-hidden="true"><svg class="ic"><use href="#i-user"/></svg></span><div><b>' + fa(uniCrm) + " مشتری یکتا در CRM</b><div class=\"muted\">شمارش یکتای کد ملی مشتریان در تیکت‌های CRM این تاریخ</div></div></div>" +
     (manualBad || manualMissing ? '<p class="msg pending">' + [manualBad && fa(manualBad) + " مغایرت مبلغ", manualMissing && fa(manualMissing) + " مبلغ واردنشده"].filter(Boolean).join(" و ") + ' در <a href="#final">تطبیق مبالغ اعلام‌شده</a></p>' : "") +
     ((state.regManual || []).some(r => r.ok !== true) ? '<p class="msg pending">مغایرت یا عدد واردنشده در <a href="#sReg">ثبت‌نام و صدور از محل سود</a></p>' : "");
   const grp = (title, cards) => '<h3 class="kgroup">' + title + '</h3><div class="kgrid">' + cards + "</div>";
@@ -1304,8 +1310,9 @@ function render() {
 
   const discSection = (title, rows, head, numCols) => '<details class="disc"' + (rows.length ? " open" : "") + "><summary>" + title + " — " +
     (rows.length ? '<span class="badge bad">' + fa(rows.length) + "</span>" : '<span class="badge">۰</span>') + "</summary>" +
-    (rows.length ? table(head, rows, numCols) : '<div class="msg ok">موردی یافت نشد</div>') + "</details>";
-  h += '<details class="card sec bad" id="sDisc"><summary><h2><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>مغایرت‌ها</h2><span class="chev" aria-hidden="true"></span></summary>' +
+    (rows.length ? table(head, rows, numCols) : '<div class="none-ok">موردی یافت نشد</div>') + "</details>";
+  const hDisc = '<details class="card sec bad" id="sDisc"><summary><h2><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>مغایرت‌ها</h2><span class="chev" aria-hidden="true"></span></summary>' +
+    (issues ? '<div class="none-ok">' + fa(issues) + " مورد در بخش‌های زیر فهرست شده است.</div>" : "") +
     discSection("درخواست بدون تیکت (در برنچ ثبت، در CRM نیست — برای هر مشتری یک سطر)",
       (() => groupDiscrepancies(d.reqAlone).map(g => [
         escHtml(g.name || "—"), escHtml(g.nid || "—"), escHtml(g.funds.join("، ")), escHtml(g.rows.map(r => r.no).join("، ")),
@@ -1346,8 +1353,34 @@ function render() {
       }),
       ["شماره درخواست", "مشتری", "کد ملی", "صندوق", "مبلغ درخواست", "مبلغ تیکت", "کارشناس", "شناسه مورد"], [0, 2, 4, 5]) +
     "</details>";
+  /* بخش مغایرت‌ها بلافاصله بعد از خلاصه می‌نشیند؛ بقیهٔ بخش‌ها مرجع‌اند و بعد از آن می‌آیند */
+  h = hDisc + h;
   document.getElementById("report").innerHTML = h;
+  const navDisc = document.querySelector('#secnav a[href="#sDisc"]');
+  if (navDisc) navDisc.innerHTML = "مغایرت‌ها" + (issues ? ' <span class="cnt">' + fa(issues) + "</span>" : "");
+  watchSections();
 }
+
+/* ---------- ناوبری بخش‌ها و چاپ ---------- */
+/* نشان‌دار کردن پیوند بخش فعال در نوار بخش‌ها هنگام اسکرول */
+const secSpy = typeof IntersectionObserver !== "undefined" ? new IntersectionObserver(entries => {
+  for (const e of entries) {
+    const a = document.querySelector('#secnav a[href="#' + e.target.id + '"]');
+    if (a) a.classList.toggle("here", e.isIntersecting);
+  }
+}, { rootMargin: "-45% 0px -45% 0px" }) : null;
+function watchSections() {
+  if (!secSpy) return;
+  secSpy.disconnect();
+  document.querySelectorAll("#sumSec, #report > details.sec, #final").forEach(s => secSpy.observe(s));
+}
+/* چاپ و PDF: همهٔ بخش‌ها باز می‌شوند و پس از چاپ به حالت قبل برمی‌گردند */
+window.addEventListener("beforeprint", () => {
+  document.querySelectorAll("details:not([open])").forEach(d => { d.dataset.wasClosed = "1"; d.open = true; });
+});
+window.addEventListener("afterprint", () => {
+  document.querySelectorAll("details[data-was-closed]").forEach(d => { d.open = false; delete d.dataset.wasClosed; });
+});
 
 
 /* ---------- نمودارهای SVG (بدون کتابخانه) ---------- */
