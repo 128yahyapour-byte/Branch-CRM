@@ -14,6 +14,67 @@ const require = createRequire(import.meta.url);
 const outDir = process.argv[2] || "dist";
 const hashOf = s => createHash("sha256").update(s).digest("hex").slice(0, 10);
 
+/* پیاده‌سازی PBKDF2-HMAC-SHA256 در جاوااسکریپت خالص؛ منبع همین تابع به gate.js تزریق می‌شود
+   تا صفحهٔ قفل روی بسترهای نامطمئن (http://IP شبکهٔ شعبه) که crypto.subtle ندارند هم کار کند */
+function pbkdf2Sha256Factory() {
+  const K = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
+  function sha256(data) {
+    const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    const l = data.length;
+    const padded = new Uint8Array((((l + 9) >> 6) + 1) << 6);
+    padded.set(data); padded[l] = 0x80;
+    const dv = new DataView(padded.buffer);
+    dv.setUint32(padded.length - 8, Math.floor(l * 8 / 4294967296));
+    dv.setUint32(padded.length - 4, (l * 8) >>> 0);
+    const w = new Int32Array(64);
+    for (let off = 0; off < padded.length; off += 64) {
+      for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4);
+      for (let i = 16; i < 64; i++) {
+        const x = w[i - 15], y = w[i - 2];
+        const s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3);
+        const s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+      }
+      let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (let i = 0; i < 64; i++) {
+        const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+        const ch = (e & f) ^ (~e & g);
+        const t1 = (h + S1 + ch + K[i] + w[i]) | 0;
+        const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (S0 + maj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    const out = new Uint8Array(32), o = new DataView(out.buffer);
+    for (let i = 0; i < 8; i++) o.setUint32(i * 4, H[i] >>> 0);
+    return out;
+  }
+  const cat = (a, b) => { const o = new Uint8Array(a.length + b.length); o.set(a); o.set(b, a.length); return o; };
+  function hmac(key, msg) {
+    let k = key.length > 64 ? sha256(key) : key;
+    const ip = new Uint8Array(64), op = new Uint8Array(64);
+    ip.fill(0x36); op.fill(0x5c);
+    for (let i = 0; i < 64; i++) { ip[i] ^= k[i] || 0; op[i] ^= k[i] || 0; }
+    return sha256(cat(op, sha256(cat(ip, msg))));
+  }
+  return function pbkdf2(pw, salt, iter, dkLen) {
+    const blocks = Math.ceil(dkLen / 32);
+    const out = new Uint8Array(blocks * 32);
+    for (let b = 1; b <= blocks; b++) {
+      const be = new Uint8Array(4);
+      new DataView(be.buffer).setUint32(0, b);
+      let u = hmac(pw, cat(salt, be));
+      const acc = u.slice();
+      for (let i = 1; i < iter; i++) { u = hmac(pw, u); for (let j = 0; j < 32; j++) acc[j] ^= u[j]; }
+      out.set(acc, (b - 1) * 32);
+    }
+    return out.slice(0, dkLen);
+  };
+}
+
 const html = readFileSync("index.html", "utf8");
 const bodyStart = html.indexOf("<body>") + "<body>".length;
 const scriptStart = html.indexOf("<script>", bodyStart);
@@ -67,16 +128,25 @@ const gateJs = `"use strict";
   const button = document.getElementById("gateSubmit");
   const msg = document.getElementById("gateMsg");
   const bytes = hex => Uint8Array.from(hex.match(/../g), h => parseInt(h, 16));
+  /* در بسترهای نامطمئن (مثل http://IP روی شبکهٔ شعبه) WebCrypto در دسترس نیست؛
+     همان PBKDF2 با پیاده‌سازی جاوااسکریپتی محاسبه می‌شود */
+  const subtle = (window.crypto && window.crypto.subtle) || null;
+  const pbkdf2 = ${pbkdf2Sha256Factory};
   let attempts = 0, lockUntil = 0, busy = false;
   const equal = (a, b) => {
     let d = a.length ^ b.length;
     for (let i = 0; i < a.length && i < b.length; i++) d |= a[i] ^ b[i];
     return d === 0;
   };
-  const derive = code =>
-    crypto.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveBits"]).then(key =>
-      crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: bytes(SALT), iterations: ITER }, key, 256)
-    ).then(bits => new Uint8Array(bits));
+  const derive = async code => {
+    const pw = new TextEncoder().encode(code), salt = bytes(SALT);
+    if (subtle) {
+      const key = await subtle.importKey("raw", pw, "PBKDF2", false, ["deriveBits"]);
+      return new Uint8Array(await subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: ITER }, key, 256));
+    }
+    await new Promise(r => setTimeout(r, 30)); /* پیام «در حال بررسی…» پیش از محاسبهٔ سنگین نمایش داده شود */
+    return pbkdf2(pw, salt, ITER, 32);
+  };
   const setMsg = (text, ok) => {
     msg.textContent = text;
     msg.classList.toggle("err", !ok && !!text);
@@ -115,7 +185,7 @@ const gateJs = `"use strict";
       input.value = "";
       input.focus();
     } catch (e) {
-      setMsg("بررسی رمز ممکن نشد؛ صفحه را در بستر امن دوباره باز کنید.");
+      setMsg("بررسی رمز ممکن نشد؛ دوباره تلاش کنید.");
     } finally {
       busy = false;
       button.disabled = false;
