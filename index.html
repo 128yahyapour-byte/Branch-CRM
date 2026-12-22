@@ -146,15 +146,44 @@
   .expert-legend i { display: inline-block; width: 10px; height: 10px; margin-left: 5px; border-radius: 3px; vertical-align: -1px; }
   .expert-legend i.done { background: var(--teal); }
   .expert-legend i.active { background: var(--gold); }
+  /* روند ۳۰ روزه شعبه: نمودار خطی SVG (بدون کتابخانه) و سطر جمع‌بندی */
+  .trend svg { display: block; width: 100%; max-width: 100%; height: auto; font-family: inherit; }
+  .trend-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--ink-2); font-size: 12px; margin-top: 4px; }
+  .trend-legend span { white-space: nowrap; }
+  .trend-legend i { display: inline-block; width: 10px; height: 10px; margin-left: 5px; border-radius: 3px; vertical-align: -1px; }
+  .trend-legend i.issues { background: #b3261e; }
+  .trend-legend i.buy { background: #16656d; }
+  .trend-legend i.sell { background: #c98a2d; }
+  .trend-legend i.gap { background: #eff4f3; border: 1px solid #c9d4d1; }
+  .trend-sum { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 13px; }
+  .trend-sum span { white-space: nowrap; }
+  .trend-sum b { color: var(--teal-deep); }
   .foot { text-align: center; color: var(--ink-2); font-size: 11.5px; margin-top: 26px; }
   .archive-overlay { position: fixed; inset: 0; background: rgba(14,42,49,.55); display: grid; place-items: center; z-index: 40; padding: 20px; }
   .archive-panel { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; width: min(560px, 100%); max-height: 80vh; overflow: auto; box-shadow: 0 12px 40px rgba(14,42,49,.25); }
   .archive-panel h3 { margin: 0 0 10px; color: var(--teal-deep); }
-  .archive-panel ul { margin: 0; padding: 0; }
-  .archive-item { list-style: none; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .archive-item b { font-size: 13px; }
-  .archive-item .actions { margin: 0; }
-  .archive-item .muted { font-size: 12px; }
+  /* بایگانی شعبه: فهرست ماهانه، انتخاب دو گزارش و جدول مقایسه */
+  .arc-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 4px 0 10px; }
+  .arc-toolbar .arc-field { flex: 0 1 250px; min-width: 0; }
+  .arc-toolbar .arc-total { color: var(--ink-2); font-size: 12.5px; padding-bottom: 10px; }
+  .arc-months { display: grid; gap: 10px; }
+  details.arc-month { border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden; }
+  details.arc-month > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 14px; font-weight: bold; color: var(--teal-deep); }
+  details.arc-month > summary::-webkit-details-marker { display: none; }
+  details.arc-month > summary::after { content: "▾"; margin-inline-start: auto; color: var(--ink-2); font-size: 12px; }
+  details.arc-month[open] > summary { border-bottom: 1px solid var(--line); }
+  details.arc-month[open] > summary::after { content: "▴"; }
+  details.arc-month > summary:hover, details.arc-month > summary:focus-visible { background: #f2f7f7; }
+  details.arc-month .arc-count { font-weight: normal; font-size: 12.5px; color: var(--ink-2); }
+  details.arc-month .wrap { border: 0; border-radius: 0; }
+  details.arc-month table { font-size: 13px; }
+  .arc-pick { width: 18px; height: 18px; margin: 0; accent-color: var(--teal); cursor: pointer; vertical-align: middle; }
+  .arc-pick:disabled { cursor: default; }
+  tr.picked td { background: #e7f2ee; }
+  .arc-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .arc-actions button { min-height: 32px; padding: 4px 10px; font-size: 12.5px; }
+  .arc-compare h3 { margin: 4px 0 8px; font-size: 15px; color: var(--teal-deep); }
+  .arc-compare .wrap { max-width: 100%; }
   /* چک‌لیست پیگیری مغایرت‌ها: سند چاپی با جای علامت زدن و سطر یادداشت */
   .disc-tools { margin: 0 14px 10px; }
   .checklist-panel { width: min(940px, 100%); max-height: 86vh; }
@@ -196,20 +225,6 @@
   .learn-item .learn-cat { display: block; margin-top: 3px; font-size: 11.5px; }
   .learn-item mark { background: var(--gold-soft); color: inherit; padding: 0 1px; border-radius: 3px; }
   .chips button.on { border-color: var(--teal); color: var(--teal); background: #e9f2f3; }
-  /* گفتگو با دستیار هوشمند آموزش */
-  .chat-box { display: flex; flex-direction: column; gap: 9px; max-height: 380px; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; background: #f8fbfb; padding: 12px; margin-top: 12px; }
-  .chat-box:empty::after { content: "چیزی برای نمایش نیست — اولین سؤال را بپرسید."; color: var(--ink-2); font-size: 13px; }
-  .bubble { max-width: 90%; padding: 10px 14px; border-radius: 14px; line-height: 1.9; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14.5px; }
-  .bubble.ai { align-self: flex-start; background: #fff; border: 1px solid var(--line); border-start-start-radius: 4px; }
-  .bubble.user { align-self: flex-end; background: var(--teal); color: #fff; border-end-end-radius: 4px; }
-  .bubble .ai-tag { display: block; font-size: 11.5px; font-weight: bold; color: var(--teal); margin-bottom: 3px; }
-  .bubble.user .ai-tag { color: #cde8e6; }
-  .bubble.typing { display: flex; gap: 5px; align-items: center; padding-block: 14px; }
-  .bubble.typing span { width: 7px; height: 7px; border-radius: 50%; background: #9db8bd; animation: aiDots 1.1s infinite; }
-  .bubble.typing span:nth-child(2) { animation-delay: .18s; }
-  .bubble.typing span:nth-child(3) { animation-delay: .36s; }
-  @keyframes aiDots { 0%, 60%, 100% { opacity: .35; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
-  @media (prefers-reduced-motion: reduce) { .bubble.typing span { animation: none; } }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   .chips button { font-size: 12.5px; padding: 7px 13px; min-height: 0; }
   .kbox { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -576,16 +591,13 @@
       </div>
       <div id="exportMsg" class="feedback" aria-live="polite"></div>
     </header>
-    <nav class="secnav" id="secnav" aria-label="بخش‌های گزارش"><div class="in"><a href="#sumSec">خلاصه</a><a href="#sDisc" id="secDisc">مغایرت‌ها</a><a href="#sFunds">صندوق‌ها</a><a href="#sTkts">کارنامه تیکت</a><a href="#sReg">ثبت‌نام و سود</a><a href="#sExpCmp">مقایسه کارشناسان</a><a href="#sExpBr">کارشناسان برنچ</a><a href="#sExpCrm">کارشناسان CRM</a><a href="#final">تطبیق مبالغ</a></div></nav>
+    <nav class="secnav" id="secnav" aria-label="بخش‌های گزارش"><div class="in"><a href="#sumSec">خلاصه</a><a href="#sDisc" id="secDisc">مغایرت‌ها</a><a href="#sTrend">روند ۳۰ روزه</a><a href="#sFunds">صندوق‌ها</a><a href="#sTkts">کارنامه تیکت</a><a href="#sReg">ثبت‌نام و سود</a><a href="#sExpCmp">مقایسه کارشناسان</a><a href="#sExpBr">کارشناسان برنچ</a><a href="#sExpCrm">کارشناسان CRM</a><a href="#final">تطبیق مبالغ</a></div></nav>
     <section id="sumSec" aria-labelledby="summaryTitle"><h2 id="summaryTitle" class="sr-only">خلاصه گزارش</h2><div id="verdict"></div><div id="kpis"></div></section>
     <div id="report"></div>
     <details class="card sec ok" id="final">
       <summary><h2><svg class="ic" aria-hidden="true"><use href="#i-scale"/></svg>تطبیق مبالغ اعلام‌شده</h2><span class="chev" aria-hidden="true"></span></summary>
       <div id="manualReport"></div>
     </details>
-  </div>
-  <div id="archiveOverlay" class="archive-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="archiveTitle">
-    <div class="archive-panel"><h3 id="archiveTitle">آرشیو گزارش‌ها</h3><ul id="archiveList"></ul><div class="actions"><button type="button" class="secondary" id="archiveClose">بستن</button></div></div>
   </div>
   <div id="checklistOverlay" class="archive-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="checklistTitle">
     <div class="archive-panel checklist-panel"><h3 id="checklistTitle">چک‌لیست پیگیری مغایرت‌ها</h3><div id="checklistBody"></div><div class="actions" id="checklistActions"><button type="button" id="checklistPrint">چاپ سند</button><button type="button" class="secondary" id="checklistSave">ذخیره فایل متنی</button><button type="button" class="secondary" id="checklistClose">بستن</button></div></div>
@@ -595,7 +607,7 @@
 
 <script>
 "use strict";
-const state = { step: 1, recipient: "", candidate: "", branchRows: [], scopes: new Map(), selected: null, reqs: [], tkts: [], manual: [], addedFunds: new Set(), paymentConfirmed: false, fileNames: {}, sourceFiles: {}, regBasis: null, regManual: [], regConfirmed: false };
+const state = { step: 1, recipient: "", candidate: "", branchRows: [], scopes: new Map(), selected: null, reqs: [], tkts: [], manual: [], addedFunds: new Set(), paymentConfirmed: false, fileNames: {}, sourceFiles: {}, regBasis: null, regManual: [], regConfirmed: false, trend: null };
 
 /* ---------- helpers ---------- */
 const asciiDigits = s => String(s ?? "").replace(/[۰-۹]/g, c => String(c.charCodeAt(0) - 1776)).replace(/[٠-٩]/g, c => String(c.charCodeAt(0) - 1632));
@@ -773,6 +785,36 @@ function jWeekday(jd) {
   const [gy, gm, gd] = jalaliToGregorian(Number(m[1]), Number(m[2]), Number(m[3]));
   return WEEKDAYS[new Date(gy, gm - 1, gd).getDay()];
 }
+/* بازگشت میلادی → شمسی و شمارش روزها؛ برای بازه‌های چندروزه (مثل روند ۳۰ روزه) لازم است */
+function gregorianToJalali(gy, gm, gd) {
+  const gDays = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+  const y = gy <= 1600 ? gy - 621 : gy - 1600;
+  const leapBase = gm > 2 ? y + 1 : y;
+  let jy = gy <= 1600 ? 0 : 979;
+  let days = 365 * y + Math.floor((leapBase + 3) / 4) - Math.floor((leapBase + 99) / 100) +
+    Math.floor((leapBase + 399) / 400) - 80 + gd + gDays[gm - 1];
+  jy += 33 * Math.floor(days / 12053); days %= 12053;
+  jy += 4 * Math.floor(days / 1461); days %= 1461;
+  if (days > 365) { jy += Math.floor((days - 1) / 365); days = (days - 1) % 365; }
+  const jm = days < 186 ? 1 + Math.floor(days / 31) : 7 + Math.floor((days - 186) / 30);
+  const jd = 1 + (days < 186 ? days % 31 : (days - 186) % 30);
+  return [jy, jm, jd];
+}
+const jSerial = jd => {
+  const m = String(jd ?? "").match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);
+  if (!m) return NaN;
+  const [gy, gm, gd] = jalaliToGregorian(Number(m[1]), Number(m[2]), Number(m[3]));
+  return Math.round(Date.UTC(gy, gm - 1, gd) / 86400000);
+};
+const jFromSerial = serial => {
+  const d = new Date(serial * 86400000);
+  const [jy, jm, jd] = gregorianToJalali(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+  return jy + "/" + String(jm).padStart(2, "0") + "/" + String(jd).padStart(2, "0");
+};
+const jAddDays = (jd, n) => {
+  const serial = jSerial(jd);
+  return Number.isFinite(serial) ? jFromSerial(serial + n) : "";
+};
 
 /* ---------- CSV parser (بدون کتابخانه) ---------- */
 function parseCSVText(text) {
@@ -1267,7 +1309,8 @@ function table(head, rows, numCols) {
   if (!rows.length) return '<p class="muted">موردی برای نمایش نیست.</p>';
   let h = '<div class="wrap" tabindex="0" role="region" aria-label="جدول گزارش؛ برای دیدن همه ستون‌ها افقی پیمایش کنید"><table><thead><tr>' + head.map((x, i) => '<th scope="col"' + (isNum(i) ? ' class="num"' : "") + ">" + x + "</th>").join("") + "</tr></thead><tbody>";
   for (const r of rows) {
-    h += "<tr" + (r.__total ? ' class="total"' : "") + ">" + r.map((c, i) => "<td" + (isNum(i) ? ' class="num"' : "") + ">" + c + "</td>").join("") + "</tr>";
+    const cls = [r.__total ? "total" : "", r.__class || ""].filter(Boolean).join(" ");
+    h += "<tr" + (cls ? ' class="' + cls + '"' : "") + ">" + r.map((c, i) => "<td" + (isNum(i) ? ' class="num"' : "") + ">" + c + "</td>").join("") + "</tr>";
   }
   return h + "</tbody></table></div>";
 }
@@ -1304,6 +1347,8 @@ function render() {
     "<summary><h2>" + (icon ? '<svg class="ic" aria-hidden="true"><use href="#i-' + icon + '"/></svg>' : "") + title + '</h2><span class="chev" aria-hidden="true"></span></summary>' +
     (note ? '<div class="muted note">' + note + "</div>" : "") + body + "</details>";
   let h = "";
+  h += sec("sTrend", "روند ۳۰ روزه شعبه", '<div id="trendBox" class="trend" aria-live="polite"><p class="muted">در حال خواندن آرشیو…</p></div>',
+    "سه خط: تعداد مغایرت، جمع صدور و جمع ابطال هر روز؛ ستون‌های کم‌رنگ، روزهای بدون گزارش را نشان می‌دهند. داده از گزارش‌های بایگانی‌شدهٔ همین شعبه در ۳۰ روز گذشته خوانده می‌شود.", "ok", "chart");
   const fundRows = state.fundPerf.map(f => [escHtml(f.fund), fa(f.buyN), money(f.buyA), fa(f.sellN), money(f.sellA),
     '<span class="' + (f.net >= 0 ? "tag-ok" : "tag-bad") + '">' + money(f.net) + "</span>", money(f.pos), fa(f.tBuy), fa(f.tSell)]);
   fundRows.push(["جمع کل", fa(T.buyN), money(T.buyA), fa(T.sellN), money(T.sellA), money(T.net), "—", fa(T.tBuy), fa(T.tSell)]);
@@ -1394,6 +1439,7 @@ function render() {
   const navDisc = document.querySelector('#secnav a[href="#sDisc"]');
   if (navDisc) navDisc.innerHTML = "مغایرت‌ها" + (issues ? ' <span class="cnt">' + fa(issues) + "</span>" : "");
   watchSections();
+  refreshTrend();
 }
 
 /* ---------- ناوبری بخش‌ها و چاپ ---------- */
@@ -1470,6 +1516,240 @@ function svgExperts() {
     '<b class="expert-total" aria-label="' + escXml("کل: " + fa(it.total) + "؛ حل‌شده: " + fa(it.done) + "؛ فعال: " + fa(it.active) + "؛ سایر: " + fa(it.total - it.active - it.done)) + '">' + fa(it.total) + '</b></div>').join("");
   return '<div class="expert-chart" role="list">' + rows + '</div>' +
     '<div class="expert-legend"><span><i class="done"></i>حل‌شده</span><span><i class="active"></i>فعال</span><span><i class="other"></i>سایر</span></div>';
+}
+
+/* ---------- روند ۳۰ روزه شعبه (بر پایهٔ گزارش‌های بایگانی‌شده) ---------- */
+const TREND_SPAN = 30;
+const faNum1 = n => (Math.round((Number(n) || 0) * 10) / 10).toLocaleString("fa-IR");
+/* همان معیارهای روزانه‌ای که در فهرست مغایرت‌ها دیده می‌شود: تعداد مغایرت، گردش، کارشناس و صندوق پرتکرار */
+function trendMetrics() {
+  const d = state.disc || {};
+  const experts = new Map(), funds = new Map();
+  const bump = (map, name) => { const k = String(name || "").trim(); if (k) map.set(k, (map.get(k) || 0) + 1); };
+  const fundName = f => fundCanon(f).display || String(f || "").trim();
+  for (const r of d.reqAlone || []) { bump(experts, expertName(r.reg)); bump(funds, fundName(r.fund)); }
+  for (const t of d.tktAlone || []) { bump(experts, t.owner); bump(funds, fundName(t.fund)); }
+  for (const t of d.tktDup || []) { bump(experts, t.owner); bump(funds, fundName(t.fund)); }
+  for (const p of d.amtDiff || []) {
+    bump(experts, expertName(p.req && p.req.reg) || (p.tkt && p.tkt.owner));
+    bump(funds, fundName((p.req && p.req.fund) || (p.tkt && p.tkt.fund)));
+  }
+  const top = map => {
+    const e = [...map.entries()].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]), "fa"))[0];
+    return e ? { name: e[0], n: e[1] } : { name: "", n: 0 };
+  };
+  const t = state.totals || {}, ex = top(experts), fu = top(funds);
+  return {
+    issues: (d.reqAlone || []).length + (d.tktAlone || []).length + (d.tktDup || []).length + (d.amtDiff || []).length,
+    buyA: Number(t.buyA) || 0, sellA: Number(t.sellA) || 0,
+    expert: ex.name, expertN: ex.n, fund: fu.name, fundN: fu.n
+  };
+}
+function trendSummary(days) {
+  const reported = days.filter(d => d.has);
+  const issues = reported.reduce((a, d) => a + (Number(d.issues) || 0), 0);
+  const pick = field => {
+    const m = new Map();
+    for (const d of reported) {
+      const k = String(d[field] || "").trim();
+      if (k) m.set(k, (m.get(k) || 0) + (Number(d[field + "N"]) || 0));
+    }
+    const e = [...m.entries()].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]), "fa"))[0];
+    return e ? { name: e[0], n: e[1] } : { name: "", n: 0 };
+  };
+  return {
+    reported: reported.length, missing: days.length - reported.length, issues,
+    avg: reported.length ? issues / reported.length : 0, expert: pick("expert"), fund: pick("fund")
+  };
+}
+async function readTrend() {
+  const sel = state.selected || {};
+  const day = jDay(sel.day || "");
+  const key = sel.key || (sel.branch ? branchKey(sel.branch) : "");
+  const stamp = key + "|" + day;
+  if (!day) return { stamp, days: [], summary: trendSummary([]), source: "none", live: false, legacy: 0 };
+  if (typeof desktop?.archiveList !== "function") return { stamp, days: [], summary: trendSummary([]), source: "unavailable", live: false, legacy: 0 };
+  let items = [];
+  try { items = (await desktop.archiveList()) || []; } catch { items = []; }
+  /* برای هر روز، تازه‌ترین بستهٔ بایگانی‌شدهٔ همین شعبه معیار است */
+  const byDay = new Map();
+  for (const it of items) {
+    if (!it || typeof it !== "object") continue;
+    if (key && branchKey(it.branch || "") !== key) continue;
+    const d = jDay(it.day || "");
+    if (!d) continue;
+    const saved = Date.parse(it.savedAt || "") || 0;
+    const prev = byDay.get(d);
+    if (!prev || saved >= prev.saved) byDay.set(d, { saved, item: it });
+  }
+  /* گزارش باز همین روز از خود صفحه خوانده می‌شود؛ نه از آرشیو */
+  const live = state.step === 6 && state.selected?.day === day ? trendMetrics() : null;
+  const days = [];
+  for (let i = TREND_SPAN - 1; i >= 0; i--) {
+    const d = jAddDays(day, -i);
+    const row = { day: d, has: false, issues: null, buyA: null, sellA: null, expert: "", expertN: 0, fund: "", fundN: 0 };
+    const hit = byDay.get(d);
+    if (d === day && live) Object.assign(row, live, { has: true });
+    else if (hit) {
+      const m = hit.item.metrics || null;
+      row.has = true;
+      row.issues = Number(hit.item.issues) || 0;
+      if (m) {
+        row.buyA = m.buyA === null || m.buyA === undefined ? null : Number(m.buyA) || 0;
+        row.sellA = m.sellA === null || m.sellA === undefined ? null : Number(m.sellA) || 0;
+        row.expert = String(m.expert || "");
+        row.expertN = Number(m.expertN) || 0;
+        row.fund = String(m.fund || "");
+        row.fundN = Number(m.fundN) || 0;
+      }
+    }
+    days.push(row);
+  }
+  return {
+    stamp, days, summary: trendSummary(days), source: "archive", live: !!live,
+    legacy: days.filter(d => d.has && d.buyA === null).length
+  };
+}
+let trendToken = 0;
+async function ensureTrend() {
+  const key = (state.selected?.key || "") + "|" + (state.selected?.day || "");
+  if (state.trend && state.trend.stamp === key) return state.trend;
+  state.trend = await readTrend();
+  return state.trend;
+}
+/* نمودار زیر به‌صورت غیرهم‌زمان از آرشیو پر می‌شود؛ خواندن‌های قدیمی با نشانه نادیده گرفته می‌شوند */
+function refreshTrend() {
+  const token = ++trendToken;
+  readTrend().then(t => {
+    if (token !== trendToken) return;
+    state.trend = t;
+    const box = $("trendBox");
+    if (box) box.innerHTML = trendInner(t);
+  }).catch(e => {
+    if (token !== trendToken) return;
+    state.trend = null;
+    const box = $("trendBox");
+    if (box) box.innerHTML = '<p class="muted">خواندن آرشیو ممکن نشد: ' + escHtml(e && e.message ? e.message : e) + "</p>";
+  });
+}
+function trendAmountUnit(max) {
+  if (max >= 1e12) return { f: 1e12, label: "هزار میلیارد ریال" };
+  if (max >= 1e9) return { f: 1e9, label: "میلیارد ریال" };
+  if (max >= 1e6) return { f: 1e6, label: "میلیون ریال" };
+  return { f: 1, label: "ریال" };
+}
+function trendAria(t) {
+  const days = t.days, s = t.summary || trendSummary(days);
+  return "نمودار خطی روند " + fa(days.length) + " روزه شعبه؛ از " + days[0].day + " تا " + days[days.length - 1].day +
+    "؛ " + fa(s.reported) + " روز دارای گزارش و " + fa(s.missing) + " روز بدون گزارش.";
+}
+function trendPointTitle(d, s) {
+  const when = dayLabel(d.day);
+  return s.key === "issues" ? when + " — تعداد مغایرت: " + fa(d.issues) + " مورد"
+    : when + " — " + s.label + ": " + money(d[s.key]);
+}
+/* خط‌های پیوسته فقط روی روزهای دارای گزارش کشیده می‌شوند؛ روز بی‌گزارش شکاف و ستون کم‌رنگ دارد */
+function svgTrend(t) {
+  const days = (t && t.days) || [];
+  if (!days.length) return "";
+  const W = 760, H = 330, padT = 18, padB = 54, padL = 58, padR = 46;
+  const plotW = W - padL - padR, plotH = H - padT - padB, base = padT + plotH;
+  const n = days.length, slot = plotW / n;
+  const xAt = i => padL + (i + 0.5) * slot;
+  const hasNum = v => v !== null && v !== undefined && v !== "";
+  const issuesMax = Math.max(1, ...days.map(d => Number(d.issues) || 0));
+  const amtMax = Math.max(1, ...days.map(d => Math.max(Number(d.buyA) || 0, Number(d.sellA) || 0)));
+  const unit = trendAmountUnit(amtMax);
+  const yIssues = v => padT + plotH * (1 - (Number(v) || 0) / issuesMax);
+  const yAmt = v => padT + plotH * (1 - (Number(v) || 0) / amtMax);
+  const series = [
+    { key: "issues", label: "تعداد مغایرت", color: "#b3261e", y: yIssues, known: d => d.has && hasNum(d.issues) },
+    { key: "buyA", label: "جمع صدور", color: "#16656d", y: yAmt, known: d => d.has && hasNum(d.buyA) },
+    { key: "sellA", label: "جمع ابطال", color: "#c98a2d", y: yAmt, known: d => d.has && hasNum(d.sellA) }
+  ];
+  let out = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + escXml(trendAria(t)) + '">';
+  for (let i = 0; i < n; i++) {
+    if (days[i].has) continue;
+    out += '<rect x="' + (xAt(i) - slot / 2).toFixed(1) + '" y="' + padT + '" width="' + slot.toFixed(1) +
+      '" height="' + plotH + '" fill="#eff4f3"/>';
+  }
+  for (let g = 0; g <= 4; g++) {
+    const y = padT + plotH * g / 4;
+    out += '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '" stroke="#e3e9e7" stroke-width="1"/>' +
+      '<text x="' + (padL - 8) + '" y="' + (y + 4).toFixed(1) + '" font-size="10.5" fill="#51666d" text-anchor="end">' +
+      escXml(faNum1(amtMax * (1 - g / 4) / unit.f)) + "</text>" +
+      '<text x="' + (W - padR + 8) + '" y="' + (y + 4).toFixed(1) + '" font-size="10.5" fill="#51666d" text-anchor="start">' +
+      escXml(faNum1(issuesMax * (1 - g / 4))) + "</text>";
+  }
+  for (const s of series) {
+    let path = "", open = false;
+    for (let i = 0; i < n; i++) {
+      const d = days[i];
+      if (!s.known(d)) { open = false; continue; }
+      path += (open ? " L" : " M") + xAt(i).toFixed(1) + " " + s.y(d[s.key]).toFixed(1);
+      open = true;
+    }
+    if (path) out += '<path d="' + path + '" fill="none" stroke="' + s.color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+  }
+  for (const s of series) {
+    for (let i = 0; i < n; i++) {
+      const d = days[i];
+      if (!s.known(d)) continue;
+      out += '<circle cx="' + xAt(i).toFixed(1) + '" cy="' + s.y(d[s.key]).toFixed(1) + '" r="2.6" fill="#fff" stroke="' + s.color +
+        '" stroke-width="1.8"><title>' + escXml(trendPointTitle(d, s)) + "</title></circle>";
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    if (i !== 0 && i !== n - 1 && (n - 1 - i) % 6 !== 0) continue;
+    out += '<text x="' + xAt(i).toFixed(1) + '" y="' + (base + 17) + '" font-size="10.5" fill="#51666d" text-anchor="middle">' +
+      escXml(pDigits(days[i].day.slice(5))) + "</text>";
+  }
+  out += '<line x1="' + padL + '" y1="' + base + '" x2="' + (W - padR) + '" y2="' + base + '" stroke="#b9c8c5" stroke-width="1"/>' +
+    '<text x="' + padL + '" y="' + (H - 8) + '" font-size="10.5" fill="#51666d" text-anchor="start">' + escXml("مبلغ — " + unit.label) + "</text>" +
+    '<text x="' + (W - padR) + '" y="' + (H - 8) + '" font-size="10.5" fill="#51666d" text-anchor="end">' + escXml("تعداد مغایرت") + "</text>" +
+    "</svg>";
+  return out;
+}
+function trendLegend(t) {
+  const missing = (t.summary || {}).missing || 0;
+  return '<div class="trend-legend">' +
+    '<span><i class="issues"></i>تعداد مغایرت (محور راست)</span>' +
+    '<span><i class="buy"></i>جمع صدور</span>' +
+    '<span><i class="sell"></i>جمع ابطال (مبلغ‌ها، محور چپ)</span>' +
+    '<span><i class="gap"></i>روز بدون گزارش' + (missing ? " (" + fa(missing) + ")" : "") + "</span></div>";
+}
+function trendSumLine(s) {
+  const expert = s.expert && s.expert.name ? escHtml(s.expert.name) + ' <span class="muted">(' + fa(s.expert.n) + " مورد)</span>" : "—";
+  const fund = s.fund && s.fund.name ? escHtml(s.fund.name) + ' <span class="muted">(' + fa(s.fund.n) + " مورد)</span>" : "—";
+  return "<span>میانگین مغایرت روزانه: <b>" + faNum1(s.avg) + "</b></span>" +
+    "<span>پرتکرارترین کارشناس مغایرت‌دار: <b>" + expert + "</b></span>" +
+    "<span>صندوقی که بیشترین مغایرت را داشته: <b>" + fund + "</b></span>";
+}
+function trendInner(t) {
+  if (t.source === "unavailable") return '<p class="muted">روند از گزارش‌های بایگانی‌شدهٔ همین رایانه ساخته می‌شود و در نسخهٔ نصب‌شدهٔ ویندوزی در دسترس است.</p>';
+  if (!t.days.length) return '<p class="muted">تاریخ گزارش مشخص نیست؛ روند ساخته نشد.</p>';
+  if (!t.summary.reported) return '<p class="muted">در ۳۰ روز گذشته گزارشی از این شعبه در آرشیو نیست. با ثبت گزارش روزانه، از فردا روند ساخته می‌شود.</p>';
+  return svgTrend(t) + trendLegend(t) + '<div class="trend-sum">' + trendSumLine(t.summary) + "</div>" +
+    (t.legacy ? '<p class="muted note">' + fa(t.legacy) + " روز از گزارش‌های قدیمی جمع صدور و ابطال را ذخیره نکرده‌اند؛ خط‌های مبلغ در آن روزها پیوسته نیست.</p>" : "");
+}
+/* شیت اکسل روند: یک سطر برای هر ۳۰ روز (با مشخص‌بودن روزهای بدون گزارش) و سطرهای جمع‌بندی */
+function trendSheetRows() {
+  const t = state.trend;
+  if (!t || !t.days || !t.days.length) return [["روند ۳۰ روزه شعبه"], ["دادهٔ آرشیو در دسترس نیست"]];
+  const rows = [["تاریخ", "وضعیت گزارش", "تعداد مغایرت", "جمع صدور (ریال)", "جمع ابطال (ریال)"]];
+  for (const d of t.days) {
+    rows.push([d.day, d.has ? "ثبت شده" : "بدون گزارش",
+      d.has && d.issues !== null && d.issues !== undefined ? d.issues : "",
+      d.buyA === null || d.buyA === undefined ? "" : d.buyA,
+      d.sellA === null || d.sellA === undefined ? "" : d.sellA]);
+  }
+  const s = t.summary || trendSummary(t.days);
+  rows.push([]);
+  rows.push(["میانگین مغایرت روزانه", "", Math.round((s.avg || 0) * 10) / 10]);
+  rows.push(["پرتکرارترین کارشناس مغایرت‌دار", (s.expert && s.expert.name) || "", (s.expert && s.expert.n) || 0]);
+  rows.push(["صندوقی که بیشترین مغایرت را داشته", (s.fund && s.fund.name) || "", (s.fund && s.fund.n) || 0]);
+  rows.push(["روزهای دارای گزارش / بدون گزارش", "", (s.reported || 0) + " / " + (s.missing || 0)]);
+  return rows;
 }
 
 /* ---------- خروجی اکسل (بدون کتابخانه) ---------- */
@@ -1597,6 +1877,7 @@ function buildExportSheets() {
     ["مشتریان یونیک CRM", uniCrm], ["مشتریان یونیک برنچ", uniBranch],
     ["کارشناسان CRM", state.expertCrm.map(o => o.name).join("، ")]
   ]});
+  sheets.push({ name: "روند ۳۰ روزه", rows: trendSheetRows() });
   const tb = state.ticketBreakdown || ticketBreakdown(state.tkts || []);
   sheets.push({ name: "کارنامه تیکت", rows: [["گروه", "دسته", "تعداد"], ...ticketBreakdownRows(tb)] });
   sheets.push({ name: "ثبت‌نام و سود", rows: [
@@ -1816,7 +2097,7 @@ function clearReport() {
   state.regBasis = null;
   if (state.sourceFiles) delete state.sourceFiles.crm;
   for (const id of ["scope", "reportLine", "verdict", "kpis", "report", "manualReport"]) $(id).textContent = "";
-  for (const key of ["disc", "totals", "fundPerf", "expertBranch", "expertCrm", "expertCompare", "days", "branches", "sites", "day", "ticketBreakdown"]) delete state[key];
+  for (const key of ["disc", "totals", "fundPerf", "expertBranch", "expertCrm", "expertCompare", "days", "branches", "sites", "day", "ticketBreakdown", "trend"]) delete state[key];
   $("tktFile").value = "";
   setFileName("tktFileName");
   $("regForm").classList.add("hidden");
@@ -2211,20 +2492,248 @@ for (const button of document.querySelectorAll("[data-back]")) button.onclick = 
   }
   showStep(to);
 };
-/* ---------- آرشیو نرم‌افزار دسکتاپ (فقط در پوسته ویندوزی) ---------- */
+/* ---------- بایگانی شعبه (فقط در پوسته ویندوزی): فهرست ماهانه، مقایسهٔ دو گزارش، بازکردن دوباره ---------- */
 const desktop = window.desktop || null;
-async function openArchive() {
-  const items = typeof desktop?.archiveList === "function" ? await desktop.archiveList() : [];
-  const kinds = [["xlsx", "فایل اکسل"], ["pdf", "فایل PDF"], ["branchFile", "فایل برنچ"], ["crmFile", "فایل CRM"]];
-  $("archiveList").innerHTML = items.length ? items.map(i =>
-    '<li class="archive-item"><div><b>' + escHtml(i.name) + '</b><div class="muted">' +
-    "توسط " + escHtml(i.recipient || "—") + " · " + escHtml(new Date(i.savedAt).toLocaleString("fa-IR")) + " · " +
-    (Number(i.issues) ? fa(i.issues) + " مغایرت" : "بدون مغایرت") +
-    '</div></div><div class="actions">' + kinds.filter(([k]) => i[k]).map(([k, label]) =>
-      '<button type="button" data-kind="' + k + '" data-id="' + i.id + '">' + label + "</button>").join("") +
-    '<button type="button" class="secondary" data-del="' + i.id + '">حذف</button></div></li>').join("")
-    : '<li class="muted">هنوز گزارشی ذخیره نشده است.</li>';
-  $("archiveOverlay").classList.remove("hidden");
+const BRANCH_MONTHS = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
+const pDigits = s => String(s ?? "").replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
+const signedNum = (n, fmt) => (n > 0 ? "+" : n < 0 ? "−" : "") + fmt(Math.abs(n));
+const fromBase64Bytes = b64 => {
+  const bin = atob(String(b64 || ""));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+};
+/* اعداد همین گزارش برای فهرست ماهانه و مقایسهٔ بایگانی؛ اعداد روند ۳۰ روزه هم با آن‌ها ذخیره می‌شوند */
+function archiveMetricsSnapshot() {
+  const d = state.disc || {}, t = state.totals || {};
+  return Object.assign(trendMetrics(), {
+    pairs: (d.pairs || []).length,
+    reqAlone: (d.reqAlone || []).length, tktAlone: (d.tktAlone || []).length,
+    tktDup: (d.tktDup || []).length, amtDiff: (d.amtDiff || []).length,
+    buyN: Number(t.buyN) || 0, sellN: Number(t.sellN) || 0, net: Number(t.net) || 0,
+    uniCrm: new Set((state.tkts || []).map(x => nidKey(x.nid)).filter(Boolean)).size,
+    uniBranch: new Set((state.reqs || []).map(x => nidKey(x.nid)).filter(Boolean)).size
+  });
+}
+const archiveMetricsOf = item => item && item.metrics && typeof item.metrics === "object" ? item.metrics : null;
+const archiveMonthKey = day => String(day || "").slice(0, 7);
+function archiveMonthLabel(day) {
+  const m = String(day || "").match(/^(\d{4})\/(\d{2})/);
+  if (!m) return "بدون تاریخ";
+  return (BRANCH_MONTHS[Number(m[2]) - 1] || "ماه " + m[2]) + " " + pDigits(m[1]);
+}
+/* گزارش‌های یک شعبه به تفکیک ماه: تازه‌ترین ماه و تازه‌ترین روز اول */
+function archiveMonths(items, key) {
+  const months = new Map();
+  for (const item of items || []) {
+    if (!item || typeof item !== "object") continue;
+    if (branchKey(item.branch) !== key) continue;
+    const month = archiveMonthKey(item.day) || "—";
+    if (!months.has(month)) months.set(month, { key: month, label: archiveMonthLabel(item.day), items: [] });
+    months.get(month).items.push(item);
+  }
+  for (const month of months.values())
+    month.items.sort((a, b) => String(b.day).localeCompare(String(a.day)) || String(b.savedAt).localeCompare(String(a.savedAt)));
+  return [...months.values()].sort((a, b) => b.key.localeCompare(a.key));
+}
+/* روز قبل: نزدیک‌ترین گزارش همان شعبه با تاریخ کوچک‌تر */
+function archivePrevItem(item, items) {
+  if (!item || !jDay(item.day)) return null;
+  let best = null;
+  for (const other of items || []) {
+    if (!other || typeof other !== "object") continue;
+    if (branchKey(other.branch) !== branchKey(item.branch)) continue;
+    const day = jDay(other.day);
+    if (!day || day >= String(item.day)) continue;
+    if (!best || day > String(best.day)) best = other;
+  }
+  return best;
+}
+/* جدول مقایسهٔ کنار هم: مغایرت‌ها، گردش، مشتریان یکتا و تغییرها نسبت به روز قبل */
+function archiveCompareRows(itemA, itemB, items) {
+  const show = (item, fn) => (archiveMetricsOf(item) ? fn(archiveMetricsOf(item)) : "—");
+  const num = (item, k) => show(item, m => fa(Number(m[k]) || 0));
+  const amount = (item, k) => show(item, m => (m[k] === null || m[k] === undefined ? "—" : money(m[k])));
+  const mix = item => show(item, m => "درخواست بدون تیکت " + fa(m.reqAlone || 0) + " · تیکت بدون درخواست " + fa(m.tktAlone || 0) +
+    " · تکراری " + fa(m.tktDup || 0) + " · اختلاف مبلغ " + fa(m.amtDiff || 0));
+  const change = (item, k, kind) => {
+    const cur = archiveMetricsOf(item), prev = archivePrevItem(item, items), old = archiveMetricsOf(prev);
+    if (!cur || !prev || !old) return "—";
+    const delta = (Number(cur[k]) || 0) - (Number(old[k]) || 0);
+    if (!delta) return "بدون تغییر";
+    const base = Math.abs(Number(old[k]) || 0);
+    const pct = kind === "money" && base ? " (" + fa(Math.round((Math.abs(delta) / base) * 100)) + "٪)" : "";
+    return signedNum(delta, kind === "money" ? money : fa) + pct + " · روز قبل " + pDigits(prev.day);
+  };
+  return [
+    ["تعداد مغایرت", num(itemA, "issues"), num(itemB, "issues")],
+    ["ترکیب مغایرت‌ها", mix(itemA), mix(itemB)],
+    ["جمع صدور", amount(itemA, "buyA"), amount(itemB, "buyA")],
+    ["جمع ابطال", amount(itemA, "sellA"), amount(itemB, "sellA")],
+    ["گردش خالص (صدور − ابطال)", amount(itemA, "net"), amount(itemB, "net")],
+    ["مشتریان یکتا در CRM", num(itemA, "uniCrm"), num(itemB, "uniCrm")],
+    ["مشتریان یکتا در برنچ", num(itemA, "uniBranch"), num(itemB, "uniBranch")],
+    ["تغییر مغایرت نسبت به روز قبل", change(itemA, "issues", "count"), change(itemB, "issues", "count")],
+    ["تغییر جمع صدور نسبت به روز قبل", change(itemA, "buyA", "money"), change(itemB, "buyA", "money")],
+    ["تغییر جمع ابطال نسبت به روز قبل", change(itemA, "sellA", "money"), change(itemB, "sellA", "money")]
+  ].map(([label, a, b]) => ({ label, a, b }));
+}
+
+/* وضعیت نمایش بایگانی (شعبهٔ انتخابی و دو گزارش انتخاب‌شده) */
+const archiveView = { items: [], branch: "", picked: [] };
+const arcMsg = (text = "", failed = false) => { const el = $("arcMsg"); if (el) feedback("arcMsg", text, failed); };
+const showArchiveHub = () => {
+  $("wizard").classList.add("hidden");
+  $("reportView").classList.add("hidden");
+  $("hub").classList.remove("hidden");
+  $("hubLogin").classList.add("hidden");
+  $("hubMenu").classList.remove("hidden");
+  $("hubView").classList.remove("hidden");
+  const open = readSessions().find(s => !s.out);
+  if (open) $("hubName").textContent = open.name;
+};
+async function openArchiveBranchView(presetBranch) {
+  showArchiveHub();
+  if (typeof desktop?.archiveList !== "function") {
+    $("hubView").innerHTML = "<h3>بایگانی شعبه</h3><p class=\"muted\">این بخش در نسخه نصب‌شده پوسته نیست؛ نصاب تازه پوسته را یک‌بار نصب کنید.</p>";
+    return;
+  }
+  $("hubView").innerHTML = "<h3>بایگانی شعبه</h3><p class=\"muted\">در حال خواندن گزارش‌های ذخیره‌شده…</p>";
+  try { archiveView.items = (await desktop.archiveList()) || []; } catch { archiveView.items = []; }
+  const key = presetBranch ? branchKey(presetBranch) : "";
+  if (key) archiveView.branch = key;
+  archiveView.picked = [];
+  renderArchiveBranchView();
+}
+function archiveRowActions(item) {
+  const kinds = [["xlsx", "اکسل"], ["pdf", "PDF"], ["branchFile", "برنچ"], ["crmFile", "CRM"]];
+  const canOpen = Boolean(item.branchFile?.b64 && item.crmFile?.b64);
+  return '<div class="arc-actions">' +
+    '<button type="button" data-open="' + item.id + '"' + (canOpen ? "" : ' disabled title="بستهٔ این گزارش فایل برنچ و CRM را ندارد"') + ">باز کردن</button>" +
+    kinds.filter(([k]) => item[k]).map(([k, label]) =>
+      '<button type="button" class="secondary" data-kind="' + k + '" data-id="' + item.id + '">' + label + "</button>").join("") +
+    '<button type="button" class="secondary" data-del="' + item.id + '">حذف</button></div>';
+}
+function archiveMonthHtml(month) {
+  const head = ["مقایسه", "تاریخ", "تعداد مغایرت", "جمع صدور", "جمع ابطال", "گزارش‌گیرنده", "عملیات"];
+  const rows = month.items.map(item => {
+    const m = archiveMetricsOf(item);
+    const picked = archiveView.picked.includes(item.id);
+    const row = [
+      '<input type="checkbox" class="arc-pick" data-pick="' + item.id + '" aria-label="انتخاب گزارش ' + escHtml(dayLabel(item.day) || pDigits(item.day)) + '"' +
+        (picked ? " checked" : "") + (!picked && archiveView.picked.length >= 2 ? " disabled" : "") + ">",
+      escHtml(dayLabel(item.day) || "—"),
+      m ? fa(m.issues || 0) : "—",
+      m ? (m.buyA === null || m.buyA === undefined ? "—" : money(m.buyA)) : "—",
+      m ? (m.sellA === null || m.sellA === undefined ? "—" : money(m.sellA)) : "—",
+      escHtml(item.recipient || "—"),
+      archiveRowActions(item)
+    ];
+    row.__class = picked ? "picked" : "";
+    return row;
+  });
+  return '<details class="arc-month" open><summary>' + escHtml(month.label) +
+    ' <span class="arc-count">' + fa(month.items.length) + " گزارش</span></summary>" +
+    table(head, rows, [2, 3, 4]) + "</details>";
+}
+function archiveCompareHtml() {
+  const picked = archiveView.picked.map(id => (archiveView.items || []).find(x => x.id === id)).filter(Boolean);
+  if (picked.length < 2) return '<p class="muted">برای مقایسهٔ کنار هم، دو گزارش را از فهرست بالا علامت بزنید.</p>';
+  const [a, b] = picked;
+  const head = ["شاخص", escHtml(dayLabel(a.day)) + '<div class="muted">' + escHtml(a.recipient || "—") + "</div>",
+    escHtml(dayLabel(b.day)) + '<div class="muted">' + escHtml(b.recipient || "—") + "</div>"];
+  const rows = archiveCompareRows(a, b, archiveView.items).map(r => [escHtml(r.label), escHtml(r.a), escHtml(r.b)]);
+  const legacy = !archiveMetricsOf(a) || !archiveMetricsOf(b);
+  return "<h3>مقایسهٔ دو گزارش</h3>" + table(head, rows, [1, 2]) +
+    (legacy ? '<p class="hub-note">برای گزارش‌های قدیمی، عددهای همین گزارش در بسته ذخیره نشده است؛ با «باز کردن» گزارش، نما و اعداد آن دوباره ساخته می‌شود.</p>' : "");
+}
+function renderArchiveBranchView() {
+  const items = (archiveView.items || []).filter(i => i && typeof i === "object");
+  const branches = new Map();
+  for (const item of items) {
+    const k = branchKey(item.branch);
+    if (k && !branches.has(k)) branches.set(k, String(item.branch || "").trim());
+  }
+  const options = [...branches.entries()].sort((a, b) => a[1].localeCompare(b[1], "fa"));
+  if (!branches.has(archiveView.branch)) archiveView.branch = options.length ? options[0][0] : "";
+  archiveView.picked = archiveView.picked.filter(id => items.some(i => i.id === id));
+  if (!items.length) {
+    $("hubView").innerHTML = "<h3>بایگانی شعبه</h3>" +
+      '<p class="muted">هنوز گزارشی در آرشیو این دستگاه ذخیره نشده است. گزارش هر روز، پس از ساخته‌شدن، خودکار در همین بایگانی ثبت می‌شود.</p>';
+    return;
+  }
+  const months = archiveMonths(items, archiveView.branch);
+  const total = months.reduce((n, m) => n + m.items.length, 0);
+  $("hubView").innerHTML = "<h3>بایگانی شعبه</h3>" +
+    '<p class="hub-note">گزارش‌های ذخیره‌شدهٔ شعبهٔ انتخابی، به تفکیک ماه. دو گزارش را برای مقایسهٔ کنار هم علامت بزنید؛ «باز کردن» همان گزارش را از بستهٔ ذخیره‌شده دوباره می‌سازد.</p>' +
+    '<div class="arc-toolbar"><div class="arc-field"><label class="field" for="arcBranch">شعبه</label><select class="control" id="arcBranch">' +
+    options.map(([k, name]) => '<option value="' + escHtml(k) + '"' + (k === archiveView.branch ? " selected" : "") + ">" + escHtml(name) + "</option>").join("") +
+    '</select></div><span class="arc-total">' + fa(total) + " گزارش در " + fa(months.length) + " ماه</span></div>" +
+    '<div id="arcMsg" class="feedback" aria-live="polite"></div>' +
+    '<div class="arc-months">' + months.map(archiveMonthHtml).join("") + "</div>" +
+    '<div id="arcCompare" class="arc-compare">' + archiveCompareHtml() + "</div>";
+}
+function archivePickChange(input) {
+  const id = input.dataset.pick;
+  const picked = new Set(archiveView.picked);
+  if (input.checked) picked.add(id); else picked.delete(id);
+  archiveView.picked = [...picked].slice(0, 2);
+  for (const box of $("hubView").querySelectorAll("input[data-pick]")) {
+    const on = archiveView.picked.includes(box.dataset.pick);
+    box.checked = on;
+    box.disabled = !on && archiveView.picked.length >= 2;
+    const tr = box.closest("tr");
+    if (tr) tr.classList.toggle("picked", on);
+  }
+  const box = $("arcCompare");
+  if (box) box.innerHTML = archiveCompareHtml();
+}
+/* بازکردن دوبارهٔ گزارش از بستهٔ JSON ذخیره‌شده در آرشیو (فایل برنچ و CRM همان روز) */
+async function openArchivedReport(id) {
+  const item = (archiveView.items || []).find(x => x.id === id);
+  if (!item) return;
+  const bf = item.branchFile || {}, cf = item.crmFile || {};
+  if (!bf.b64 || !cf.b64) { arcMsg("بستهٔ این گزارش فایل برنچ و CRM را ندارد؛ فقط خروجی اکسل/PDF آن در دسترس است.", true); return; }
+  const day = jDay(item.day) || String(item.day || "");
+  const key = branchKey(item.branch);
+  arcMsg("در حال بازکردن گزارش " + (dayLabel(day) || day) + "…");
+  try {
+    const branchRows = await readReportFile({ arrayBuffer: async () => fromBase64Bytes(bf.b64).buffer }, "branch");
+    const crmRows = await readReportFile({ arrayBuffer: async () => fromBase64Bytes(cf.b64).buffer }, "crm");
+    const reqs = branchRows.filter(r => r.day === day && branchKey(r.branch) === key);
+    if (!reqs.length) throw new Error("در فایل برنچ این بسته، ردیفی برای " + day + " و شعبهٔ «" + (item.branch || "") + "» نیست.");
+    const tkts = filterBranchTickets(scopedTickets(crmRows, { key, day }), reqs);
+    const d = reconcile(reqs, tkts);
+    const snap = item.report && typeof item.report === "object" ? item.report : {};
+    Object.assign(state, {
+      recipient: item.recipient || snap.recipient || "", candidate: "",
+      branchRows, scopes: findBranchScopes(branchRows), selected: { key, day, branch: item.branch },
+      reqs, tkts, funds: withDirectoryFunds(paymentFunds(reqs)), addedFunds: new Set(),
+      manual: Array.isArray(snap.manual) ? snap.manual : [], paymentConfirmed: true,
+      regManual: Array.isArray(snap.regManual) ? snap.regManual : [], regConfirmed: true,
+      fileNames: { branch: bf.name || "فایل برنچ", crm: cf.name || "فایل CRM" },
+      sourceFiles: { branch: { name: bf.name || "فایل برنچ", b64: bf.b64 }, crm: { name: cf.name || "فایل CRM", b64: cf.b64 } },
+      disc: d, totals: d.totals, fundPerf: d.fundPerf, expertBranch: d.expertBranch, expertCrm: d.expertCrm,
+      expertCompare: d.expertCompare, day, days: [day], branches: [item.branch],
+      sites: Array.isArray(snap.sites) && snap.sites.length ? snap.sites : [...new Set(tkts.map(t => t.site).filter(Boolean))],
+      ticketBreakdown: ticketBreakdown(tkts)
+    });
+    $("hub").classList.add("hidden");
+    render();
+    buildManualReport();
+    const dbgBtn = $("debugSaveBtn");
+    if (dbgBtn) dbgBtn.hidden = !(state.sourceFiles.branch && state.sourceFiles.crm);
+    feedback("exportMsg", "گزارش بایگانی‌شدهٔ " + (dayLabel(day) || day) + " از بستهٔ ذخیره‌شده باز شد.");
+    showStep(6);
+  } catch (e) {
+    arcMsg("بازکردن گزارش ممکن نشد: " + (e && e.message ? e.message : e), true);
+  }
+}
+async function archiveDeleteItem(id) {
+  if (typeof desktop?.archiveDelete !== "function") return;
+  try { await desktop.archiveDelete(id); } catch { /* حذف نشد؛ فهرست دوباره خوانده می‌شود */ }
+  archiveView.items = archiveView.items.filter(x => x.id !== id);
+  renderArchiveBranchView();
 }
 if (desktop) {
   for (const id of ["archiveListBtn"]) $(id).classList.remove("hidden");
@@ -2236,12 +2745,20 @@ if (desktop) {
       return {
         name: "گزارش تطبیق " + state.selected.branch + " " + state.selected.day.replace(/\//g, "-"),
         branch: state.selected.branch, day: state.selected.day, recipient: state.recipient,
-        issues: d.reqAlone.length + d.tktAlone.length + d.tktDup.length + d.amtDiff.length
+        issues: d.reqAlone.length + d.tktAlone.length + d.tktDup.length + d.amtDiff.length,
+        metrics: archiveMetricsSnapshot(),
+        /* ورودی‌های دستی همین گزارش، تا بازکردن دوباره همان نما را بسازد */
+        report: {
+          recipient: state.recipient, manual: state.manual, regManual: state.regManual,
+          sites: state.sites, branches: state.branches, fileNames: state.fileNames
+        }
       };
     };
     /* پوسته‌های قدیمی capturePdf/فایل‌ها را ندارند؛ در نبودشان، آرشیو بدون خطا اما کامل‌تر نشده ذخیره می‌شود */
     const fullShell = typeof desktop.capturePdf === "function";
     try {
+      /* شیت روند در همین بسته ذخیره می‌شود؛ پس آرشیو پیش از ساخت اکسل یک‌بار خوانده می‌شود */
+      await ensureTrend().catch(() => null);
       const pdf = fullShell ? await desktop.capturePdf().catch(() => "") : "";
       const sf = state.sourceFiles || {};
       await desktop.archiveSave(Object.assign(base(), {
@@ -2260,17 +2777,27 @@ if (desktop) {
       }
     }
   };
-  $("archiveListBtn").onclick = openArchive;
-  $("archiveClose").onclick = () => $("archiveOverlay").classList.add("hidden");
-  $("archiveList").onclick = async e => {
+  $("archiveListBtn").onclick = () => openArchiveBranchView(state.selected?.branch);
+  /* رویدادها یک‌بار روی ظرف نما گرفته می‌شوند؛ محتوای آن با هر نما عوض می‌شود */
+  $("hubView").addEventListener("click", async e => {
     const t = e.target.closest("button");
     if (!t) return;
-    if (t.dataset.kind) {
-      const p = await desktop.archiveExportFile(t.dataset.id, t.dataset.kind);
-      if (p) feedback("exportMsg", "فایل در «" + p + "» ذخیره شد.");
+    if (t.dataset.open) { openArchivedReport(t.dataset.open); return; }
+    if (t.dataset.kind && t.dataset.id) {
+      try {
+        const p = await desktop.archiveExportFile(t.dataset.id, t.dataset.kind);
+        if (p) arcMsg("فایل در «" + p + "» ذخیره شد.");
+      } catch (err) { arcMsg("ذخیره فایل ممکن نشد: " + (err && err.message ? err.message : err), true); }
+      return;
     }
-    if (t.dataset.del) { await desktop.archiveDelete(t.dataset.del); openArchive(); }
-  };
+    if (t.dataset.del) archiveDeleteItem(t.dataset.del);
+  });
+  $("hubView").addEventListener("change", e => {
+    const el = e.target;
+    if (!el || !el.dataset) return;
+    if (el.dataset.pick) { archivePickChange(el); return; }
+    if (el.id === "arcBranch") { archiveView.branch = el.value; archiveView.picked = []; renderArchiveBranchView(); }
+  });
   window.__archiveAutoSave = autoSave;
   /* بازگشت به منوی اصلی از هر جای گزارش */
   for (const id of ["homeBtn", "homeBtn1"]) $(id).classList.remove("hidden");
@@ -2308,6 +2835,8 @@ const saveDebugBundle = () => {
 $("debugSaveBtn").onclick = saveDebugBundle;
 $("pdfBtn").onclick = () => {
   if (state.step !== 6) return;
+  /* اگر رویداد afterprint چاپ چک‌لیست درنگذشته باشد، وضعیت چاپ گزارش به حالت عادی برمی‌گردد */
+  document.body.classList.remove("printing-checklist");
   const title = document.title;
   document.title = "گزارش تطبیق " + state.selected.branch + " " + state.selected.day.replace(/\//g, "-");
   feedback("exportMsg", "در پنجرهٔ چاپ، مقصد را «Save as PDF» یا «ذخیره به‌صورت PDF» انتخاب کنید. نام و تاریخ گزارش به‌عنوان نام فایل پیشنهاد می‌شود.");
@@ -2319,9 +2848,10 @@ $("pdfBtn").onclick = () => {
   window.addEventListener("afterprint", restore);
   window.print();
 };
-$("dlBtn").onclick = () => {
+$("dlBtn").onclick = async () => {
   if (state.step !== 6) return;
   try {
+    await ensureTrend().catch(() => null);
     const ab = writeXlsx(buildExportSheets());
     const blob = new Blob([ab], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
     const a = document.createElement("a");
@@ -2333,6 +2863,58 @@ $("dlBtn").onclick = () => {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   } catch {
     feedback("exportMsg", "فایل اکسل ساخته نشد. دوباره دکمه دانلود را بزنید.", true);
+  }
+};
+/* ---------- چک‌لیست پیگیری مغایرت‌ها: سند چاپی و فایل متنی از مغایرت‌های روز ---------- */
+function openChecklist() {
+  const groups = checklistGroups();
+  if (!groups.length) {
+    feedback("exportMsg", "برای این روز مغایرتی ثبت نشده است؛ چیزی برای پیگیری نیست.");
+    return;
+  }
+  $("checklistBody").innerHTML = checklistHtml(groups);
+  $("checklistOverlay").classList.remove("hidden");
+  $("checklistPrint").focus();
+}
+function closeChecklist() {
+  document.body.classList.remove("printing-checklist");
+  $("checklistOverlay").classList.add("hidden");
+}
+/* دکمهٔ بخش مغایرت‌ها با هر بار ساخت گزارش تازه می‌شود؛ رویداد در ریشهٔ گزارش گرفته می‌شود */
+$("report").addEventListener("click", e => { if (e.target.closest("[data-checklist]")) openChecklist(); });
+$("checklistClose").onclick = closeChecklist;
+$("checklistPrint").onclick = () => {
+  const groups = checklistGroups();
+  if (!groups.length) return;
+  const sel = state.selected || { branch: "", day: "" };
+  const title = document.title;
+  document.title = "چک‌لیست پیگیری " + [sel.branch, String(sel.day || "").replace(/\//g, "-")].filter(Boolean).join(" ");
+  document.body.classList.add("printing-checklist");
+  const restore = () => {
+    document.body.classList.remove("printing-checklist");
+    document.title = title;
+    window.removeEventListener("afterprint", restore);
+  };
+  window.addEventListener("afterprint", restore);
+  try { window.print(); } catch (e) { restore(); }
+};
+$("checklistSave").onclick = () => {
+  const groups = checklistGroups();
+  if (!groups.length) return;
+  const sel = state.selected || { branch: "", day: "" };
+  const label = [sel.branch, String(sel.day || "").replace(/\//g, "-")].filter(Boolean).join(" ");
+  try {
+    const blob = new Blob(["\uFEFF" + checklistText(groups)], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = ("چک‌لیست پیگیری " + label).trim().replace(/[\\/:*?"<>|]/g, "-") + ".txt";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    feedback("exportMsg", "فایل متنی چک‌لیست پیگیری دانلود شد (پوشه Downloads).");
+  } catch (e) {
+    feedback("exportMsg", "ساخت فایل متنی ممکن نشد: " + (e && e.message ? e.message : e), true);
   }
 };
 /* ---------- منوی اصلی نرم‌افزار (پوسته ویندوزی): کد ملی، ورود/خروج، گزارش‌های گذشته، عملکردها، تنظیمات، آموزش ---------- */
@@ -2374,10 +2956,7 @@ $("hubNew").onclick = () => {
   $("wizard").classList.remove("hidden");
   showStep(1);
 };
-$("hubPast").onclick = () => {
-  if (typeof desktop.archiveList !== "function") { $("hubView").classList.remove("hidden"); $("hubView").innerHTML = '<p class="muted">این بخش در نسخه نصب‌شده پوسته نیست؛ نصاب تازه (۱.۲.۰) را یک‌بار نصب کنید.</p>'; return; }
-  openArchive();
-};
+$("hubPast").onclick = () => openArchiveBranchView();
 $("hubStats").onclick = async () => {
   $("hubView").classList.remove("hidden");
   let items = [];
@@ -2633,55 +3212,9 @@ $("hubLearn").onclick = () => {
   $("hubView").classList.remove("hidden");
   $("hubView").innerHTML =
     "<h3>آموزش شعبه</h3>" +
-    '<div class="chips" style="margin-bottom:4px"><button type="button" class="on" id="learnTabAI">پرسش از دستیار</button><button type="button" class="secondary" id="learnTabBook">مرور و جست‌وجوی جزوه</button></div>' +
-    '<div id="learnPanelAI"></div>' +
-    '<div id="learnPanelBook" class="hidden"></div>' +
-    '<p class="hub-note">پاسخ دستیار بر پایهٔ جزوهٔ امور شعب است؛ مرجع نهایی ابلاغیه‌های امور شعب.</p>';
-  /* ---------- تب دستیار ---------- */
-  const CHAT_KEY = "gozareshgiri-ai-chat";
-  let chat = [];
-  try { chat = JSON.parse(localStorage.getItem(CHAT_KEY) || "[]") || []; } catch { chat = []; }
-  const saveChat = () => { try { localStorage.setItem(CHAT_KEY, JSON.stringify(chat.slice(-30))); } catch { /* محدودیت حافظه */ } };
-  const bubbleHtml = m => '<div class="bubble ' + (m.role === "user" ? "user" : "ai") + '">' +
-    (m.role === "user" ? "" : '<span class="ai-tag">دستیار آموزش</span>') + escHtml(m.text) + "</div>";
-  let busy = false;
-  const askAI = async () => {
-    if (busy) return;
-    const input = $("aiInput");
-    const q = input.value.trim();
-    if (!q) return;
-    busy = true;
-    input.value = "";
-    const history = chat.slice(-6).map(m => ({ role: m.role, text: m.text }));
-    chat.push({ role: "user", text: q });
-    saveChat();
-    const box = $("aiChat");
-    box.innerHTML = chat.map(bubbleHtml).join("") + '<div class="bubble ai typing" aria-hidden="true"><span></span><span></span><span></span></div>';
-    box.scrollTop = box.scrollHeight;
-    $("aiSend").disabled = true;
-    let r = null;
-    try {
-      if (typeof desktop.aiChat === "function") r = await desktop.aiChat({ question: q, context: [], history });
-      else {
-        const resp = await fetch("api/ai-chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: q, context: [], history }) });
-        try { r = await resp.json(); } catch { r = null; }
-      }
-    } catch { r = null; }
-    if (r && r.success && r.text) chat.push({ role: "ai", text: r.text });
-    else chat.push({ role: "ai", text: (r && r.message ? String(r.message) : "پاسخ دریافت نشد؛ دوباره تلاش کنید.") });
-    saveChat();
-    renderChat();
-    busy = false;
-  };
-  const renderChat = () => {
-    const box = $("aiChat");
-    box.innerHTML = chat.map(bubbleHtml).join("");
-    box.scrollTop = box.scrollHeight;
-    $("aiChips").innerHTML = chat.length ? "" :
-      ["سقف صدور پوز گنجینه چقدر است؟", "لغو ابطال صندوق طلا ممکن است؟", "کدام بانک‌ها برای حساب قابل قبول نیستند؟", "عودت سود و تتمه چه روزی است؟"]
-        .map(c => '<button type="button" class="secondary" data-chip="' + escHtml(c) + '">' + escHtml(c) + "</button>").join("");
-  };
-  /* ---------- تب مرور جزوه ---------- */
+    '<div id="learnPanelBook"></div>' +
+    '<p class="hub-note">بر پایهٔ جزوهٔ امور شعب؛ مرجع نهایی ابلاغیه‌های امور شعب.</p>';
+  /* ---------- مرور و جست‌وجوی جزوه ---------- */
   let curCat = "";
   const ALL = LEARN_KB.flatMap(c => c.items.map(([q, a]) => ({ q, a, cat: c.cat })));
   const words = s => String(s).replace(/[،.؟!()«»]/g, " ").split(/\s+/).filter(w => w.length > 1);
@@ -2757,38 +3290,7 @@ $("hubLearn").onclick = () => {
     el.classList.remove("hidden");
     $("learnSearch").focus();
   };
-  /* ---------- سوییچ تب‌ها ---------- */
-  const showTab = tab => {
-    const ai = tab === "ai";
-    $("learnTabAI").className = ai ? "on" : "secondary";
-    $("learnTabBook").className = ai ? "secondary" : "on";
-    if (ai) {
-      $("learnPanelAI").innerHTML =
-        '<p class="lead">سؤال را طبیعی بپرسید؛ پاسخ از سرویس هوش مصنوعی و بر پایهٔ جزوه می‌آید.</p>' +
-        '<div class="chat-box" id="aiChat"></div>' +
-        '<div class="chips" id="aiChips"></div>' +
-        '<div class="actions"><input class="control" id="aiInput" type="text" placeholder="سؤالت را بپرس… مثلاً: سقف صدور پوز گنجینه چقدر است؟" style="flex:1 1 240px" autocomplete="off" spellcheck="false"><button type="button" id="aiSend">پرسش</button><button type="button" class="secondary" id="aiClear">گفتگو از نو</button></div>';
-      $("aiSend").onclick = askAI;
-      $("aiInput").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); askAI(); } });
-      $("aiChips").onclick = e => {
-        const b = e.target.closest("button[data-chip]");
-        if (!b) return;
-        $("aiInput").value = b.dataset.chip;
-        askAI();
-      };
-      $("aiClear").onclick = () => { chat = []; saveChat(); renderChat(); };
-      renderChat();
-      $("learnPanelBook").classList.add("hidden");
-      $("aiInput").focus();
-    } else {
-      $("learnPanelBook").classList.remove("hidden");
-      $("learnPanelAI").innerHTML = "";
-      renderBook();
-    }
-  };
-  $("learnTabAI").onclick = () => showTab("ai");
-  $("learnTabBook").onclick = () => showTab("book");
-  showTab("ai");
+  renderBook();
 };
 /* تبدیل کارت به حساب/شبا و حساب به شبا — از سرویس‌بان (فینوتک سندباکس)، رایگان */
 $("hubConvert").onclick = () => {
@@ -2857,7 +3359,7 @@ document.addEventListener("click", e => {
   if (d && d.tagName === "DETAILS") d.open = true;
 });
 
-window.App = { state, findBranchScopes, scopedTickets, filterBranchTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows, fundOK, fundCanon, FUND_DIRECTORY, ticketBreakdown, regBasisCounts };
+window.App = { state, findBranchScopes, scopedTickets, filterBranchTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows, fundOK, fundCanon, FUND_DIRECTORY, ticketBreakdown, regBasisCounts, checklistGroups, checklistText, branchKey, archiveMonthLabel, archiveMonths, archivePrevItem, archiveCompareRows };
 </script>
 </body>
 </html>
