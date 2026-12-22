@@ -155,6 +155,22 @@
   .archive-item b { font-size: 13px; }
   .archive-item .actions { margin: 0; }
   .archive-item .muted { font-size: 12px; }
+  /* چک‌لیست پیگیری مغایرت‌ها: سند چاپی با جای علامت زدن و سطر یادداشت */
+  .disc-tools { margin: 0 14px 10px; }
+  .checklist-panel { width: min(940px, 100%); max-height: 86vh; }
+  .chk-head { border-bottom: 2px solid var(--teal); padding-bottom: 8px; margin-bottom: 10px; }
+  .chk-head h2 { font-size: 18px; margin: 0 0 6px; color: var(--teal-deep); }
+  .chk-meta { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 13px; }
+  .chk-meta b { color: var(--teal-deep); }
+  .chk-sign { display: flex; align-items: baseline; gap: 8px; font-size: 13px; margin-top: 10px; }
+  .chk-sign .chk-line { flex: 1 1 160px; min-width: 120px; border-bottom: 1px dotted var(--ink-2); height: 15px; }
+  .chk-note { font-size: 12.5px; color: var(--ink-2); margin: 0 0 10px; }
+  .chk-expert { font-size: 13.5px; margin: 14px 0 6px; padding: 4px 10px; color: var(--teal-deep); background: #eef4f5; border-inline-start: 4px solid var(--teal); border-radius: 6px; }
+  .chk-table th, .chk-table td { white-space: normal; vertical-align: middle; }
+  .chk-table th.chk-tick, .chk-table td.chk-tick { width: 34px; text-align: center; padding: 8px 6px; }
+  .chk-box { width: 15px; height: 15px; margin: 0; cursor: pointer; }
+  .chk-table td.chk-memo { min-width: 130px; }
+  .chk-write { display: block; min-height: 18px; border-bottom: 1px dotted var(--ink-2); }
   #hub .hub-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: clamp(18px, 3vw, 30px); max-width: 860px; margin: 40px auto; box-shadow: 0 2px 12px rgba(14,42,49,.06); }
   #hub h2 { font-size: clamp(20px, 3vw, 28px); margin: 0 0 10px; color: var(--teal-deep); }
   .hub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(138px, 1fr)); gap: 10px; margin-top: 16px; }
@@ -164,6 +180,11 @@
   .hub-tile .ticon .ic { width: 21px; height: 21px; }
   .hub-tile:hover .ticon { background: var(--teal); color: #fff; }
   .hub-view { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+  .ai-status { background: #fff; border: 1px solid var(--line); border-inline-start: 5px solid var(--teal); border-radius: 12px; padding: 10px 16px; margin: 10px 0; }
+  .ai-row { padding: 6px 0; border-bottom: 1px solid #edf0ef; }
+  .ai-row:last-of-type { border-bottom: none; }
+  .ai-row small { display: block; color: var(--ink-2); font-size: 11.5px; }
+  .ai-row b { font-size: 13px; color: var(--teal-deep); }
   .hub-user { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0; }
   .hub-note { color: var(--ink-2); font-size: 12.5px; margin: 10px 0 0; }
   .lan-urls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
@@ -379,6 +400,15 @@
     .wrap { overflow:visible; }
     th, td, td.num, th.num { white-space:normal; }
     #reportView, #reportView section { break-inside:auto; }
+    .disc-tools { display:none !important; }
+    /* چاپ چک‌لیست: فقط سند پیگیری روی کاغذ می‌رود */
+    body.printing-checklist .masthead, body.printing-checklist #wizard, body.printing-checklist #reportView,
+    body.printing-checklist #hub, body.printing-checklist #archiveOverlay, body.printing-checklist .foot,
+    body.printing-checklist .skip { display:none !important; }
+    body.printing-checklist #checklistOverlay { position:static; display:block; background:none; padding:0; }
+    body.printing-checklist .checklist-panel { width:100%; max-height:none; overflow:visible; border:0; box-shadow:none; padding:0; }
+    body.printing-checklist #checklistTitle, body.printing-checklist #checklistActions { display:none !important; }
+    .chk-expert-sec { break-inside:avoid; }
   }
   @media (prefers-reduced-motion: reduce) { * { transition:none !important; scroll-behavior:auto !important; } }
 </style>
@@ -413,6 +443,7 @@
   <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3.8l1.7 4.6 4.6 1.7-4.6 1.7L11 16.4l-1.7-4.6-4.6-1.7 4.6-1.7L11 3.8Z"/><path d="M18.3 15.6l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9.9-2.3Z"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></symbol>
   <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M8.5 20h7M5 7h14"/><path d="M7 7 4.9 11.6a2.5 2.5 0 0 0 4.2 0L7 7Z"/><path d="m17 7-2.1 4.6a2.5 2.5 0 0 0 4.2 0L17 7Z"/></symbol>
+  <symbol id="i-clipboard" viewBox="0 0 24 24"><path d="M9 4.6H7.2a1.7 1.7 0 0 0-1.7 1.7v13a1.7 1.7 0 0 0 1.7 1.7H12"/><path d="M15 4.6h1.8a1.7 1.7 0 0 1 1.7 1.7v5.2"/><path d="M9 3.4h6v2.2H9z"/><path d="M8.6 9.6h4M8.6 13h2.8"/><path d="m13.2 18.6 4.4-4.4 1.9 1.9-4.4 4.4-2.4.5.5-2.4Z"/></symbol>
 </svg>
 <header class="masthead">
   <div class="inner mast-grid">
@@ -555,6 +586,9 @@
   </div>
   <div id="archiveOverlay" class="archive-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="archiveTitle">
     <div class="archive-panel"><h3 id="archiveTitle">آرشیو گزارش‌ها</h3><ul id="archiveList"></ul><div class="actions"><button type="button" class="secondary" id="archiveClose">بستن</button></div></div>
+  </div>
+  <div id="checklistOverlay" class="archive-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="checklistTitle">
+    <div class="archive-panel checklist-panel"><h3 id="checklistTitle">چک‌لیست پیگیری مغایرت‌ها</h3><div id="checklistBody"></div><div class="actions" id="checklistActions"><button type="button" id="checklistPrint">چاپ سند</button><button type="button" class="secondary" id="checklistSave">ذخیره فایل متنی</button><button type="button" class="secondary" id="checklistClose">بستن</button></div></div>
   </div>
   <div class="foot">دفتر کنترل عملیات · طراحی <a href="https://128y.ir" target="_blank" rel="noopener" translate="no">128Y</a></div>
 </main>
@@ -1312,6 +1346,7 @@ function render() {
     (rows.length ? '<span class="badge bad">' + fa(rows.length) + "</span>" : '<span class="badge">۰</span>') + "</summary>" +
     (rows.length ? table(head, rows, numCols) : '<div class="none-ok">موردی یافت نشد</div>') + "</details>";
   const hDisc = '<details class="card sec bad" id="sDisc"><summary><h2><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>مغایرت‌ها</h2><span class="chev" aria-hidden="true"></span></summary>' +
+    '<div class="disc-tools"><button type="button" class="secondary" id="checklistBtn" data-checklist="1" title="ساخت سند پیگیری مغایرت‌ها برای هر کارشناس"><svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg>چک‌لیست پیگیری</button></div>' +
     (issues ? '<div class="none-ok">' + fa(issues) + " مورد در بخش‌های زیر فهرست شده است.</div>" : "") +
     discSection("درخواست بدون تیکت (در برنچ ثبت، در CRM نیست — برای هر مشتری یک سطر)",
       (() => groupDiscrepancies(d.reqAlone).map(g => [
@@ -1625,7 +1660,110 @@ function buildExportSheets() {
       return [nos, p.req.name, p.req.nid, p.req.fund, sum, p.tkt.amount, expertName(p.req.reg) || p.tkt.owner || "", p.tkt.id];
     })
   ]});
+  sheets.push({ name: "چک‌لیست پیگیری", rows: checklistSheetRows(checklistGroups()) });
   return sheets;
+}
+
+/* ---------- چک‌لیست پیگیری مغایرت‌ها (سند چاپی، فایل متنی و شیت اکسل) ---------- */
+/* هر مغایرت یک سطر پیگیری است: کارشناس مسئول، مشتری، صندوق، مبلغ، نوع مغایرت و شماره درخواست/شناسه تیکت */
+const CHECK_KINDS = ["درخواست بدون تیکت", "تیکت بدون درخواست", "تیکت تکراری", "اختلاف مبلغ"];
+function checklistItems(disc) {
+  const d = disc || state.disc;
+  if (!d) return [];
+  const items = [];
+  const add = (expert, order, kind, ref, name, fund, amount) => items.push({
+    expert: String(expert || "").replace(/\s+/g, " ").trim() || "نامشخص",
+    order, kind,
+    ref: String(ref || "").trim() || "—",
+    name: String(name || "").trim() || "—",
+    fund: String(fund || "").trim() || "—",
+    amount: Number(amount) || 0
+  });
+  for (const r of d.reqAlone || []) add(expertName(r.reg), 0, CHECK_KINDS[0], r.no, r.name, r.fund, r.amount);
+  for (const t of d.tktAlone || []) add(t.owner, 1, CHECK_KINDS[1], t.id, t.cust, t.fund, t.amount);
+  for (const t of d.tktDup || []) add(t.owner, 2, CHECK_KINDS[2], t.id, t.cust, t.fund, t.amount);
+  for (const p of d.amtDiff || []) {
+    const many = !!(p.reqs && p.reqs.length > 1);
+    add(expertName(p.req.reg) || p.tkt.owner, 3, CHECK_KINDS[3] + " (مبلغ تیکت: " + money(p.tkt.amount) + ")",
+      many ? p.reqs.map(r => r.no).join(" + ") : p.req.no,
+      p.req.name, p.req.fund,
+      many ? p.reqs.reduce((a, r) => a + (r.amount || 0), 0) : p.req.amount);
+  }
+  return items;
+}
+/* مغایرت‌های روز به تفکیک کارشناس؛ املای جزئی نام‌ها (فاصله یا نیم‌فاصله) یک کارشناس حساب می‌شود */
+function checklistGroups(disc) {
+  const by = new Map();
+  for (const it of checklistItems(disc)) {
+    const key = normPerson(it.expert) || it.expert;
+    let g = by.get(key);
+    if (!g) { g = { name: it.expert, rows: [] }; by.set(key, g); }
+    g.rows.push(it);
+  }
+  for (const g of by.values()) g.rows.sort((a, b) => a.order - b.order ||
+    a.name.localeCompare(b.name, "fa") || String(a.ref).localeCompare(String(b.ref)));
+  return [...by.values()].sort((a, b) => a.name.localeCompare(b.name, "fa"));
+}
+/* سرصفحهٔ سند: شعبه، تاریخ، گزارش‌گیرنده و سطر امضا */
+function checklistHeadRows() {
+  const sel = state.selected || { branch: "", day: "" };
+  return [
+    ["شعبه", sel.branch || "—"],
+    ["تاریخ", sel.day ? dayLabel(sel.day) : "—"],
+    ["گزارش‌گیرنده", state.recipient || "—"]
+  ];
+}
+function checklistHtml(groups) {
+  const total = groups.reduce((n, g) => n + g.rows.length, 0);
+  let h = '<header class="chk-head"><h2>چک‌لیست پیگیری مغایرت‌ها</h2><div class="chk-meta">' +
+    checklistHeadRows().map(([k, v]) => "<span>" + k + ": <b>" + escHtml(v) + "</b></span>").join("") +
+    "<span>کارشناسان: <b>" + fa(groups.length) + "</b></span><span>جمع مغایرت‌ها: <b>" + fa(total) + "</b></span></div>" +
+    '<div class="chk-sign">امضای گزارش‌گیرنده:<span class="chk-line" aria-hidden="true"></span></div></header>' +
+    '<p class="chk-note">هر مغایرت را پس از پیگیری علامت بزنید و نتیجه را در ستون یادداشت بنویسید.</p>';
+  for (const g of groups) {
+    h += '<section class="chk-expert-sec"><h3 class="chk-expert">کارشناس: ' + escHtml(g.name) + " — " + fa(g.rows.length) + ' مورد</h3>' +
+      '<div class="wrap"><table class="chk-table"><thead><tr>' +
+      '<th scope="col" class="chk-tick"><span class="sr-only">پیگیری شد</span></th>' +
+      '<th scope="col">مشتری</th><th scope="col">صندوق</th><th scope="col" class="num">مبلغ (ریال)</th>' +
+      '<th scope="col">نوع مغایرت</th><th scope="col">شماره درخواست / شناسه تیکت</th><th scope="col">یادداشت</th></tr></thead><tbody>';
+    for (const it of g.rows) {
+      h += '<tr><td class="chk-tick"><input type="checkbox" class="chk-box" aria-label="' +
+        escHtml("پیگیری شد: " + it.name + " — " + it.kind) + '"></td>' +
+        "<td>" + escHtml(it.name) + "</td><td>" + escHtml(it.fund) + "</td>" +
+        '<td class="num">' + Number(it.amount).toLocaleString("en-US") + "</td>" +
+        "<td>" + escHtml(it.kind) + "</td><td>" + escHtml(it.ref) + "</td>" +
+        '<td class="chk-memo"><span class="chk-write" aria-hidden="true"></span></td></tr>';
+    }
+    h += "</tbody></table></div></section>";
+  }
+  return h;
+}
+/* همان سند به‌صورت فایل متنی ساده، برای ارسال یا یادداشت دستی */
+function checklistText(groups) {
+  const [branch, day, recipient] = checklistHeadRows().map(r => r[1]);
+  const lines = ["چک‌لیست پیگیری مغایرت‌ها",
+    "شعبه: " + branch + "     تاریخ: " + day,
+    "گزارش‌گیرنده: " + recipient,
+    "امضا: " + ".".repeat(48),
+    "",
+    "هر مغایرت را پس از پیگیری علامت بزنید و نتیجه را در سطر یادداشت بنویسید.",
+    ""];
+  for (const g of groups) {
+    lines.push("کارشناس: " + g.name + " — " + fa(g.rows.length) + " مورد");
+    g.rows.forEach((it, i) => {
+      lines.push("  [ ] " + fa(i + 1) + ". مشتری: " + it.name + "  |  صندوق: " + it.fund +
+        "  |  مبلغ: " + Number(it.amount).toLocaleString("en-US") + " ریال  |  نوع: " + it.kind +
+        "  |  شماره: " + it.ref);
+      lines.push("      یادداشت: " + ".".repeat(44));
+    });
+    lines.push("");
+  }
+  return lines.join("\r\n") + "\r\n";
+}
+function checklistSheetRows(groups) {
+  const rows = checklistHeadRows().concat([["امضا", ""], []], [["کارشناس", "ردیف", "مشتری", "صندوق", "مبلغ (ریال)", "نوع مغایرت", "شماره درخواست / شناسه تیکت", "پیگیری شد", "یادداشت"]]);
+  for (const g of groups) g.rows.forEach((it, i) => rows.push([g.name, i + 1, it.name, it.fund, it.amount, it.kind, it.ref, "", ""]));
+  return rows;
 }
 
 /* ---------- مسیر مرحله‌ای ---------- */
@@ -2271,12 +2409,10 @@ $("hubSettings").onclick = async () => {
   const canFin = typeof desktop.settingsSetFin === "function";
   let finSaved = false, finMask = "";
   if (canFin) { try { const f = await desktop.settingsGetFin(); finSaved = !!f.saved; finMask = f.clientIdMask || ""; } catch { /* نسخه‌های قدیمی */ } }
-  const canAI = typeof desktop.settingsSetAi === "function";
-  let aiSaved = false, aiMask = "";
-  if (canAI) { try { const a = await desktop.settingsGetAi(); aiSaved = !!a.saved; aiMask = a.mask || ""; } catch { /* نسخه‌های قدیمی */ } }
-  const canGH = typeof desktop.settingsSetGithub === "function";
-  let ghSaved = false, ghMask = "";
-  if (canGH) { try { const g = await desktop.settingsGetGithub(); ghSaved = !!g.saved; ghMask = g.mask || ""; } catch { /* نسخه‌های قدیمی */ } }
+  const canAI = typeof desktop.settingsGetAi === "function";
+  let aiSaved = false, aiMask = "", aiSource = "none";
+  if (canAI) { try { const a = await desktop.settingsGetAi(); aiSaved = !!a.saved; aiMask = a.mask || ""; aiSource = a.source || (a.saved ? "settings" : "none"); } catch { /* نسخه‌های قدیمی */ } }
+  const aiSourceLabel = { settings: "از تنظیمات (نسخهٔ قدیمی پوسته — همچنان معتبر)", env: "متغیر محیطی FREEMODEL_API_KEY", userdata: "فایل freemodel.key در پوشهٔ دادهٔ نرم‌افزار", documents: "فایل freemodel.key در پوشهٔ Documents", none: "تنظیم نشده — دستیار با پشتیبان گیت‌هاب پاسخ می‌دهد" }[aiSource] || "نامشخص";
   const lanOk = lanInfo && Array.isArray(lanInfo.urls) && lanInfo.urls.length;
   $("hubView").innerHTML =
     "<h3>تنظیمات</h3>" + table(["بخش", "وضعیت"], [
@@ -2309,15 +2445,14 @@ $("hubSettings").onclick = async () => {
       '<div class="actions"><button type="button" id="finSave">ذخیره کلیدها</button></div>' +
       '<div id="finMsg" class="feedback" aria-live="polite"></div>' :
       '<p class="hub-note">برای این قابلیت، نصاب تازه پوسته (نسخه ۱.۶.۰) را یک‌بار نصب کنید.</p>') +
-    "<h3>دستیار هوشمند آموزش (سرویس: FreeModel)</h3>" +
-    '<p class="hub-note">' + (aiSaved ? "کلید دستیار روی این سیستم نصب است (" + escHtml(aiMask) + ") و موتور اصلی دستیار فعال است؛ روی سایر سیستم‌های شعبه نیازی به کلید نیست و از طریق شبکه از همین رایانه سرویس می‌گیرند." : "روی این سیستم کلید نصب نیست؛ دستیار با زنجیرهٔ پشتیبان رایگان پاسخ می‌دهد. برای موتور اصلی، در رایانهٔ اصلی شعبه فایل متنی «freemodel.key» حاوی کلید را در پوشهٔ دادهٔ نرم‌افزار یا پوشهٔ Documents بگذارید — بدون هیچ فیلدی برای کاربر.") + "</p>" +
-    "<h3>کانال گیت‌هاب دستیار (توصیه‌شده — پایدارتر)</h3>" +
-    '<p class="hub-note">سؤال‌های دستیار از کانال گیت‌هاب عبور می‌کند: سؤال به‌صورت گفتگوی محافظت‌شده به مخزن خصوصی می‌رود و پاسخ هوش مصنوعی از همان‌جا برمی‌گردد؛ اتصال مستقیم هم به‌صورت پشتیبان فعال می‌ماند تا معطلی پیش نیاید. توکن: GitHub → Settings → Developer settings → Fine-grained tokens، فقط مخزن «excel-analysis» و Permissions → Issues → Read and write.</p>' +
-    (canGH ?
-      '<div class="scope-fields"><div><label class="field" for="ghAiToken">توکن گیت‌هاب (Issues)</label><input class="control" id="ghAiToken" type="password" autocomplete="off" spellcheck="false" placeholder="' + (ghMask ? "ذخیره شده (" + escHtml(ghMask) + ") — برای تغییر دوباره وارد کنید" : "github_pat_…") + '"></div></div>' +
-      '<div class="actions"><button type="button" id="ghAiSave">ذخیره توکن</button></div>' +
-      '<div id="ghAiMsg" class="feedback" aria-live="polite"></div>' :
-      '<p class="hub-note">برای این قابلیت، نصاب تازه پوسته (نسخه ۱.۷.۰) را یک‌بار نصب کنید.</p>') +
+    "<h3>دستیار هوشمند آموزش — کارت وضعیت</h3>" +
+    '<div class="ai-status">' +
+    '<div class="ai-row"><small>مسیر کلید FreeModel</small><b>' + (aiSaved ? escHtml(aiMask) + " — " : "") + escHtml(aiSourceLabel) + "</b></div>" +
+    '<div class="ai-row"><small>زنجیرهٔ پشتیبان</small><b>FreeModel ← گیت‌هاب (مدل‌ها و کانال واسط) ← Pollinations' + "</b></div>" +
+    '<div class="ai-row"><small>سرویس‌دهی LAN دستیار</small><b>' + (lanOk ? "فعال — سایر سیستم‌های شعبه از همین نشانی‌ها سرویس می‌گیرند:" : typeof desktop.lanGet === "function" ? "در انتظار اتصال شبکه" : "نیازمند نصاب تازه پوسته") + "</b>" +
+    (lanOk ? '<div class="lan-urls">' + lanInfo.urls.map(u => '<code dir="ltr">' + escHtml(u) + "</code>").join("") + "</div>" : "") + "</div>" +
+    '<p class="hub-note">' + (aiSaved ? "موتور اصلی دستیار روی این رایانه فعال است؛ روی سایر سیستم‌های شعبه نیازی به کلید نیست. " : "برای موتور اصلی، در رایانهٔ اصلی شعبه فایل متنی «freemodel.key» حاوی کلید را در پوشهٔ دادهٔ نرم‌افزار یا پوشهٔ Documents بگذارید — بدون هیچ فیلدی برای کاربر. ") + "کلیدها هرگز در تنظیمات قابل مشاهده یا ویرایش نیستند و فقط از همین مسیرها خوانده می‌شوند.</p>" +
+    "</div>" +
     '<div class="actions"><button type="button" class="secondary" id="hubClearArchive"' + (canClear ? "" : " disabled") + ">پاک کردن کامل آرشیو</button></div>" +
     '<p class="hub-note">پاک‌کردن آرشیو برگشت‌پذیر نیست؛ پیش از آن در «عملکردها» یا «گزارش‌های گذشته» خروجی فایل‌ها را بگیرید.</p>';
   const clearBtn = $("hubClearArchive");
@@ -2353,18 +2488,6 @@ $("hubSettings").onclick = async () => {
         $("finClientSecret").placeholder = "ذخیره شد ✓";
         feedback("finMsg", "کلیدهای فینوتک ذخیره شد؛ ابزار «تبدیل کارت و شبا» فعال است.");
       } catch (e) { feedback("finMsg", "ذخیره ممکن نشد: " + (e && e.message ? e.message : e), true); }
-    };
-  }
-  if (canGH) {
-    $("ghAiSave").onclick = async () => {
-      const token = $("ghAiToken").value.trim();
-      if (!token) { feedback("ghAiMsg", "توکن را وارد کنید.", true); return; }
-      try {
-        await desktop.settingsSetGithub({ token });
-        $("ghAiToken").value = "";
-        $("ghAiToken").placeholder = "ذخیره شد ✓ — برای تغییر دوباره وارد کنید";
-        feedback("ghAiMsg", "توکن ذخیره شد؛ سؤال‌های دستیار از کانال گیت‌هاب می‌گذرد.");
-      } catch (e) { feedback("ghAiMsg", "ذخیره ممکن نشد: " + (e && e.message ? e.message : e), true); }
     };
   }
 };

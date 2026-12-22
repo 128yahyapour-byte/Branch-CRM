@@ -265,7 +265,7 @@ app.whenReady().then(async () => {
       const get = await attempt("https://text.pollinations.ai/" + encodeURIComponent(prompt.slice(0, 3500)) + "?model=" + model + "&referrer=gozareshgiri", { signal: AbortSignal.timeout(18000) });
       if (get.success) return get;
     }
-    return { success: false, code: "ai-unreachable", message: "سرویس آزاد پاسخ نداد؛ در تنظیمات، توکن گیت‌هاب را ذخیره کنید تا مدل‌های رایگان گیت‌هاب استفاده شود." };
+    return { success: false, code: "ai-unreachable", message: "سرویس آزاد پاسخ نداد؛ زنجیرهٔ پشتیبان هم پاسخ معتبری برنگرداند." };
   };
   /* مدل‌های رایگان گیت‌هاب (GitHub Models): همان توکن گیت‌هاب، بدون هزینه، از ایران مستقیم وصل می‌شود */
   const githubModels = async payload => {
@@ -386,27 +386,25 @@ app.whenReady().then(async () => {
       aiCache.set(ck, result.text);
       if (aiCache.size > 100) aiCache.delete(aiCache.keys().next().value);
     }
-    return result || { success: false, message: "پاسخی دریافت نشد؛ دوباره تلاش کنید یا توکن گیت‌هاب را در تنظیمات ذخیره کنید." };
+    return result || { success: false, message: "پاسخی دریافت نشد؛ دوباره تلاش کنید." };
   };
   ipcMain.handle("ai:chat", (e, payload) => aiCall(payload));
-  ipcMain.handle("settings:set-ai", async (e, f) => {
-    const s = await readSettings();
-    await fsp.writeFile(settingsFile(), JSON.stringify(Object.assign(s, { fmKey: String(f?.key || "").trim() })));
-    return true;
-  });
+  /* وضعیت دستیار: کلید FreeModel از کدام مسیر خوانده شد — بدون هیچ فیلدی برای کاربر */
   ipcMain.handle("settings:get-ai", async () => {
+    const s = await readSettings();
+    let source = "none";
+    if (s.fmKey) source = "settings";
+    else if (process.env.FREEMODEL_API_KEY) source = "env";
+    else {
+      for (const [k, f] of [
+        ["userdata", path.join(app.getPath("userData"), "freemodel.key")],
+        ["documents", path.join(app.getPath("documents"), "freemodel.key")]
+      ]) {
+        try { const t = (await fsp.readFile(f, "utf8")).trim(); if (t) { source = k; break; } } catch { /* فایل نیست */ }
+      }
+    }
     const key = await fmKeyCandidates();
-    return { saved: Boolean(key), mask: key ? key.slice(0, 6) + "…" : "" };
-  });
-  ipcMain.handle("settings:set-github", async (e, f) => {
-    const s = await readSettings();
-    await fsp.writeFile(settingsFile(), JSON.stringify(Object.assign(s, { githubToken: String(f?.token || "").trim() })));
-    return true;
-  });
-  ipcMain.handle("settings:get-github", async () => {
-    const s = await readSettings();
-    const token = s.githubToken || process.env.GH_AI_TOKEN || "";
-    return { saved: Boolean(token), mask: token ? token.slice(0, 6) + "…" : "" };
+    return { saved: Boolean(key), mask: key ? key.slice(0, 6) + "…" : "", source };
   });
   ipcMain.handle("settings:set-fin", async (e, f) => {
     const s = await readSettings();

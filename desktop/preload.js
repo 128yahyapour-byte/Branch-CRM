@@ -17,8 +17,5 @@ contextBridge.exposeInMainWorld("desktop", {
   settingsSetFin: f => ipcRenderer.invoke("settings:set-fin", f),
   settingsGetFin: () => ipcRenderer.invoke("settings:get-fin"),
   aiChat: payload => ipcRenderer.invoke("ai:chat", payload),
-  settingsSetAi: f => ipcRenderer.invoke("settings:set-ai", f),
-  settingsGetAi: () => ipcRenderer.invoke("settings:get-ai"),
-  settingsSetGithub: f => ipcRenderer.invoke("settings:set-github", f),
-  settingsGetGithub: () => ipcRenderer.invoke("settings:get-github")
+  settingsGetAi: () => ipcRenderer.invoke("settings:get-ai")
 });
