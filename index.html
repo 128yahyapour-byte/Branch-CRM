@@ -222,7 +222,22 @@
   .learn-item:first-child { border-top: 0; }
   .learn-item b { color: var(--teal-deep); }
   .learn-item p { margin: 4px 0 0; line-height: 1.9; }
-  .learn-item .learn-cat { display: block; margin-top: 3px; font-size: 11.5px; }
+  /* هر آیتم جزوه با کلیک باز می‌شود؛ همان باز شدن، شمارش «پرپرسش‌ترین» را می‌سازد */
+  .learn-item > summary { display: flex; align-items: flex-start; gap: 6px; cursor: pointer; list-style: none; }
+  .learn-item > summary::-webkit-details-marker { display: none; }
+  .learn-item > summary::after { content: "▾"; flex: none; color: var(--ink-2); font-size: 12px; line-height: 1.9; transition: transform .15s; }
+  .learn-item[open] > summary::after { transform: rotate(180deg); }
+  .learn-q { flex: 1 1 auto; }
+  .learn-fav { flex: none; background: none; border: 0; box-shadow: none; min-height: 0; height: 20px; padding: 0 2px; color: #a7b5b3; border-radius: 6px; line-height: 1; }
+  .learn-fav:hover { background: #eef4f5; color: var(--gold); }
+  .learn-fav .ic { width: 15px; height: 15px; }
+  .learn-fav.on { color: var(--gold); }
+  .learn-fav.on .ic { fill: currentColor; }
+  .learn-label { margin: 10px 0 -2px; font-size: 12px; }
+  .chips button.learn-chip { max-width: min(100%, 330px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .learn-item .learn-cat { display: inline-block; margin: 2px 4px 10px; padding: 1px 10px; border: 1px solid var(--line); background: #f2f8f8; border-radius: 999px; font-size: 11.5px; color: var(--teal-deep); }
+  .learn-count { font-size: 12.5px; color: var(--ink-2); margin: 8px 0 4px; }
+  .learn-count b { color: var(--teal-deep); }
   .learn-item mark { background: var(--gold-soft); color: inherit; padding: 0 1px; border-radius: 3px; }
   .chips button.on { border-color: var(--teal); color: var(--teal); background: #e9f2f3; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
@@ -415,10 +430,21 @@
     .wrap { overflow:visible; }
     th, td, td.num, th.num { white-space:normal; }
     #reportView, #reportView section { break-inside:auto; }
+    /* آموزش: جست‌وجو و فیلترها روی کاغذ نمی‌آیند، اما ستارهٔ علاقه‌مندی‌ها می‌آید */
+    #learnSearch, #learnChips, #learnCats, #learnHistory, #learnPrint, .learn-label { display:none !important; }
+    .learn-item > summary { cursor:default; }
+    .learn-item > summary::after { display:none !important; }
+    .learn-fav { background:none !important; border:0 !important; box-shadow:none !important; min-height:0 !important; height:auto !important; padding:0 3px !important; color:#8d9b99 !important; }
+    .learn-fav.on { color:#9a6b00 !important; }
+    .learn-fav.on .ic { fill:currentColor; }
+    .learn-fav:not(.on) .ic { fill:none; }
+    .learn-fav .ic { width:13px; height:13px; }
+    body.printing-learn .masthead, body.printing-learn .foot, body.printing-learn #hub .hub-grid,
+    body.printing-learn #hub .hub-user, body.printing-learn #hub .crest { display:none !important; }
     .disc-tools { display:none !important; }
     /* چاپ چک‌لیست: فقط سند پیگیری روی کاغذ می‌رود */
     body.printing-checklist .masthead, body.printing-checklist #wizard, body.printing-checklist #reportView,
-    body.printing-checklist #hub, body.printing-checklist #archiveOverlay, body.printing-checklist .foot,
+    body.printing-checklist #hub, body.printing-checklist .foot,
     body.printing-checklist .skip { display:none !important; }
     body.printing-checklist #checklistOverlay { position:static; display:block; background:none; padding:0; }
     body.printing-checklist .checklist-panel { width:100%; max-height:none; overflow:visible; border:0; box-shadow:none; padding:0; }
@@ -458,6 +484,7 @@
   <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3.8l1.7 4.6 4.6 1.7-4.6 1.7L11 16.4l-1.7-4.6-4.6-1.7 4.6-1.7L11 3.8Z"/><path d="M18.3 15.6l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9.9-2.3Z"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></symbol>
   <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M8.5 20h7M5 7h14"/><path d="M7 7 4.9 11.6a2.5 2.5 0 0 0 4.2 0L7 7Z"/><path d="m17 7-2.1 4.6a2.5 2.5 0 0 0 4.2 0L17 7Z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.8 2.6 5.4 5.9.8-4.3 4.1 1.1 5.9-5.3-2.9-5.3 2.9 1.1-5.9-4.3-4.1 5.9-.8L12 3.8Z"/></symbol>
   <symbol id="i-clipboard" viewBox="0 0 24 24"><path d="M9 4.6H7.2a1.7 1.7 0 0 0-1.7 1.7v13a1.7 1.7 0 0 0 1.7 1.7H12"/><path d="M15 4.6h1.8a1.7 1.7 0 0 1 1.7 1.7v5.2"/><path d="M9 3.4h6v2.2H9z"/><path d="M8.6 9.6h4M8.6 13h2.8"/><path d="m13.2 18.6 4.4-4.4 1.9 1.9-4.4 4.4-2.4.5.5-2.4Z"/></symbol>
 </svg>
 <header class="masthead">
@@ -1729,7 +1756,7 @@ function trendInner(t) {
   if (t.source === "unavailable") return '<p class="muted">روند از گزارش‌های بایگانی‌شدهٔ همین رایانه ساخته می‌شود و در نسخهٔ نصب‌شدهٔ ویندوزی در دسترس است.</p>';
   if (!t.days.length) return '<p class="muted">تاریخ گزارش مشخص نیست؛ روند ساخته نشد.</p>';
   if (!t.summary.reported) return '<p class="muted">در ۳۰ روز گذشته گزارشی از این شعبه در آرشیو نیست. با ثبت گزارش روزانه، از فردا روند ساخته می‌شود.</p>';
-  return svgTrend(t) + trendLegend(t) + '<div class="trend-sum">' + trendSumLine(t.summary) + "</div>" +
+  return trendLegend(t) + svgTrend(t) + '<div class="trend-sum">' + trendSumLine(t.summary) + "</div>" +
     (t.legacy ? '<p class="muted note">' + fa(t.legacy) + " روز از گزارش‌های قدیمی جمع صدور و ابطال را ذخیره نکرده‌اند؛ خط‌های مبلغ در آن روزها پیوسته نیست.</p>" : "");
 }
 /* شیت اکسل روند: یک سطر برای هر ۳۰ روز (با مشخص‌بودن روزهای بدون گزارش) و سطرهای جمع‌بندی */
@@ -2516,6 +2543,7 @@ function archiveMetricsSnapshot() {
   });
 }
 const archiveMetricsOf = item => item && item.metrics && typeof item.metrics === "object" ? item.metrics : null;
+const arcDayLabel = day => (jDay(day) ? dayLabel(jDay(day)) : "—");
 const archiveMonthKey = day => String(day || "").slice(0, 7);
 function archiveMonthLabel(day) {
   const m = String(day || "").match(/^(\d{4})\/(\d{2})/);
@@ -2620,9 +2648,9 @@ function archiveMonthHtml(month) {
     const m = archiveMetricsOf(item);
     const picked = archiveView.picked.includes(item.id);
     const row = [
-      '<input type="checkbox" class="arc-pick" data-pick="' + item.id + '" aria-label="انتخاب گزارش ' + escHtml(dayLabel(item.day) || pDigits(item.day)) + '"' +
+      '<input type="checkbox" class="arc-pick" data-pick="' + item.id + '" aria-label="انتخاب گزارش ' + escHtml(arcDayLabel(item.day)) + '"' +
         (picked ? " checked" : "") + (!picked && archiveView.picked.length >= 2 ? " disabled" : "") + ">",
-      escHtml(dayLabel(item.day) || "—"),
+      escHtml(arcDayLabel(item.day)),
       m ? fa(m.issues || 0) : "—",
       m ? (m.buyA === null || m.buyA === undefined ? "—" : money(m.buyA)) : "—",
       m ? (m.sellA === null || m.sellA === undefined ? "—" : money(m.sellA)) : "—",
@@ -2640,8 +2668,8 @@ function archiveCompareHtml() {
   const picked = archiveView.picked.map(id => (archiveView.items || []).find(x => x.id === id)).filter(Boolean);
   if (picked.length < 2) return '<p class="muted">برای مقایسهٔ کنار هم، دو گزارش را از فهرست بالا علامت بزنید.</p>';
   const [a, b] = picked;
-  const head = ["شاخص", escHtml(dayLabel(a.day)) + '<div class="muted">' + escHtml(a.recipient || "—") + "</div>",
-    escHtml(dayLabel(b.day)) + '<div class="muted">' + escHtml(b.recipient || "—") + "</div>"];
+  const head = ["شاخص", escHtml(arcDayLabel(a.day)) + '<div class="muted">' + escHtml(a.recipient || "—") + "</div>",
+    escHtml(arcDayLabel(b.day)) + '<div class="muted">' + escHtml(b.recipient || "—") + "</div>"];
   const rows = archiveCompareRows(a, b, archiveView.items).map(r => [escHtml(r.label), escHtml(r.a), escHtml(r.b)]);
   const legacy = !archiveMetricsOf(a) || !archiveMetricsOf(b);
   return "<h3>مقایسهٔ دو گزارش</h3>" + table(head, rows, [1, 2]) +
@@ -2696,7 +2724,7 @@ async function openArchivedReport(id) {
   if (!bf.b64 || !cf.b64) { arcMsg("بستهٔ این گزارش فایل برنچ و CRM را ندارد؛ فقط خروجی اکسل/PDF آن در دسترس است.", true); return; }
   const day = jDay(item.day) || String(item.day || "");
   const key = branchKey(item.branch);
-  arcMsg("در حال بازکردن گزارش " + (dayLabel(day) || day) + "…");
+  arcMsg("در حال بازکردن گزارش " + arcDayLabel(day) + "…");
   try {
     const branchRows = await readReportFile({ arrayBuffer: async () => fromBase64Bytes(bf.b64).buffer }, "branch");
     const crmRows = await readReportFile({ arrayBuffer: async () => fromBase64Bytes(cf.b64).buffer }, "crm");
@@ -2723,7 +2751,7 @@ async function openArchivedReport(id) {
     buildManualReport();
     const dbgBtn = $("debugSaveBtn");
     if (dbgBtn) dbgBtn.hidden = !(state.sourceFiles.branch && state.sourceFiles.crm);
-    feedback("exportMsg", "گزارش بایگانی‌شدهٔ " + (dayLabel(day) || day) + " از بستهٔ ذخیره‌شده باز شد.");
+    feedback("exportMsg", "گزارش بایگانی‌شدهٔ " + arcDayLabel(day) + " از بستهٔ ذخیره‌شده باز شد.");
     showStep(6);
   } catch (e) {
     arcMsg("بازکردن گزارش ممکن نشد: " + (e && e.message ? e.message : e), true);
@@ -2750,7 +2778,7 @@ if (desktop) {
         /* ورودی‌های دستی همین گزارش، تا بازکردن دوباره همان نما را بسازد */
         report: {
           recipient: state.recipient, manual: state.manual, regManual: state.regManual,
-          sites: state.sites, branches: state.branches, fileNames: state.fileNames
+          sites: state.sites, branches: state.branches
         }
       };
     };
@@ -3218,45 +3246,135 @@ $("hubLearn").onclick = () => {
   let curCat = "";
   const ALL = LEARN_KB.flatMap(c => c.items.map(([q, a]) => ({ q, a, cat: c.cat })));
   const words = s => String(s).replace(/[،.؟!()«»]/g, " ").split(/\s+/).filter(w => w.length > 1);
-  const SYN = { "ناو": "nav نرخ قیمت", "کارتخوان": "پوز", "واریز": "صدور واریز", "برداشت": "ابطال برداشت", "شبا": "شبا شناسه پرداخت", "بالاسری": "امور شعب", "سودسازی": "سود", "تمکن": "گواهی تمکن مالی", "قیمت": "ناو نرخ", "عوض": "تغییر", "قبض": "سود ماهانه" };
+  const SYN = { "ناو": "nav نرخ قیمت", "کارتخوان": "پوز", "واریز": "صدور واریز", "برداشت": "ابطال برداشت", "شبا": "شبا شناسه پرداخت", "بالاسری": "امور شعب", "سودسازی": "سود", "تمکن": "گواهی تمکن مالی", "قیمت": "ناو نرخ", "عوض": "تغییر", "قبض": "سود ماهانه",
+    "کارمزد": "کارمزد هزینه درصد", "توقف": "توقف سود ذخیره ارزشیابی", "ارزشیابی": "ذخیره ارزشیابی سود توقف", "برنامه": "برنامه‌ریزی‌شده برداشت سررسید", "برنامه‌ریزی‌شده": "برداشت برنامه‌ریزی‌شده سررسید", "سجام": "سجام ثبت‌نام احراز هویت", "otp": "کد یک‌بارمصرف پیامک otp", "یک‌بارمصرف": "کد یک‌بارمصرف پیامک otp", "پیامک": "پیامکی کد otp" };
+  /* تطبیق حروف بزرگ/کوچک لاتین (otp/OTP) بی‌اهمیت است */
+  const lower = s => String(s ?? "").toLowerCase();
   const scoreOf = (x, ws) => {
     let s = 0;
+    const q = lower(x.q), a = lower(x.a);
     for (const w of ws) {
-      if (x.q.includes(w)) s += 6;
-      if (x.a.includes(w)) s += 3;
-      const ex = SYN[w];
-      if (ex) for (const t of words(ex)) { if (x.q.includes(t)) s += 4; if (x.a.includes(t)) s += 2; }
+      const lw = lower(w);
+      if (q.includes(lw)) s += 6;
+      if (a.includes(lw)) s += 6;   /* متن پاسخ هم با وزن کامل شمرده می‌شود */
+      const ex = SYN[lw];
+      if (ex) for (const t of words(ex)) { if (q.includes(lower(t))) s += 4; if (a.includes(lower(t))) s += 4; }
     }
     return s;
   };
   const hi = (text, ws) => {
     let t = escHtml(text);
     for (const w of ws) {
-      try { t = t.replace(new RegExp("(" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "g"), "<mark>$1</mark>"); } catch { /* الگوی نامعتبر */ }
+      try { t = t.replace(new RegExp("(" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "gi"), "<mark>$1</mark>"); } catch { /* الگوی نامعتبر */ }
     }
     return t;
   };
-  const itemHtml = (q, a, ws) => '<div class="learn-item"><b>' + (ws ? hi(q, ws) : escHtml(q)) + "</b><p>" + (ws ? hi(a, ws) : escHtml(a)) + "</p></div>";
+  /* ---------- علاقه‌مندی‌ها و پرپرسش‌ترین‌ها (بدون ورود کاربر، فقط در همین دستگاه) ---------- */
+  const FAV_KEY = "gozareshgiri-learn-favs";
+  const HIT_KEY = "gozareshgiri-learn-hits";
+  const FAV_CAT = "علاقه‌مندی‌ها";
+  const readStore = (key, fallback) => { try { const v = JSON.parse(localStorage.getItem(key) || "null"); return v == null ? fallback : v; } catch { return fallback; } };
+  const writeStore = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* محدودیت حافظه نادیده گرفته می‌شود */ } };
+  const favs = new Set((readStore(FAV_KEY, []) || []).filter(x => typeof x === "string"));
+  const stored = readStore(HIT_KEY, {});
+  const hitMap = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+  const hitOf = q => Number(hitMap[q]) || 0;
+  const saveFavs = () => writeStore(FAV_KEY, [...favs]);
+  const isFav = q => favs.has(q);
+  /* هر بار که آیتمی از نتیجه‌ها باز شود یک بار شمرده می‌شود؛ چیپ‌های پرپرسش‌ترین از همین عدد مرتب می‌شوند */
+  const bumpHit = q => { if (!q) return; hitMap[q] = hitOf(q) + 1; writeStore(HIT_KEY, hitMap); };
+  const starTitle = q => (isFav(q) ? "برداشتن «" : "افزودن «") + q + (isFav(q) ? "» از علاقه‌مندی‌ها" : "» به علاقه‌مندی‌ها");
+  const starHtml = q => '<button type="button" class="learn-fav' + (isFav(q) ? " on" : "") + '" data-fav="' + escHtml(q) +
+    '" aria-pressed="' + (isFav(q) ? "true" : "false") + '" title="' + escHtml(starTitle(q)) + '" aria-label="' + escHtml(starTitle(q)) +
+    '"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></button>';
+  const itemHtml = (q, a, ws) => '<details class="learn-item" data-q="' + escHtml(q) + '"><summary><b class="learn-q">' +
+    (ws ? hi(q, ws) : escHtml(q)) + "</b>" + starHtml(q) + "</summary><p>" + (ws ? hi(a, ws) : escHtml(a)) + "</p></details>";
   const QUICK = ["سقف صدور", "فیش مجازی", "لغو ابطال", "تغییر شماره حساب", "سود روزشمار", "گواهی تمکن", "وثیقه", "مدارک وکیل"];
   const renderBook = () => {
     const el = $("learnPanelBook");
     if (!el.dataset.built) {
       el.innerHTML =
-        '<p class="lead">سؤالت را بنویس — با چند حرفِ اولِ کلمه، پاسخ همین‌جا و بدون باز کردن هیچ بخشی نشان داده می‌شود.</p>' +
-        '<div class="actions"><input class="control" id="learnSearch" type="search" placeholder="جست‌وجوی سریع… مثلاً: سقف، فیش مجازی، لغو ابطال، تمکن" style="flex:1 1 240px" autocomplete="off" spellcheck="false"></div>' +
+        '<p class="lead">سؤالت را بنویس — با چند حرفِ اولِ کلمه، پاسخ همین‌جا و بدون باز کردن هیچ بخشی نشان داده می‌شود. کنار هر پرسش، ستاره را بزن تا در دستهٔ «علاقه‌مندی‌ها» بالا بماند.</p>' +
+        '<div class="actions"><input class="control" id="learnSearch" type="search" placeholder="جست‌وجوی سریع… مثلاً: سقف، فیش مجازی، لغو ابطال، تمکن" style="flex:1 1 240px" autocomplete="off" spellcheck="false"><button type="button" class="secondary" id="learnPrint" title="چاپ آموزش همراه ستاره‌ها">چاپ آموزش</button></div>' +
+        '<div class="chips" id="learnHistory"></div>' +
+        '<div class="learn-label muted">پرپرسش‌ترین</div>' +
         '<div class="chips" id="learnChips"></div>' +
+        '<div class="learn-label muted">دسته‌ها</div>' +
         '<div class="chips" id="learnCats" style="margin-top:6px"></div>' +
         '<div id="learnBody"></div>';
       el.dataset.built = "1";
+      /* ---------- تاریخچهٔ جست‌وجو (۱۰ مورد آخر) ---------- */
+      const HIST_KEY = "gozareshgiri-learn-history";
+      const readHist = () => { try { const v = JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); return Array.isArray(v) ? v.filter(x => typeof x === "string") : []; } catch { return []; } };
+      const saveHist = list => { try { localStorage.setItem(HIST_KEY, JSON.stringify(list.slice(0, 10))); } catch { /* محدودیت حافظه */ } };
+      const rememberSearch = q => {
+        const v = String(q || "").trim();
+        if (!words(v).length) return;
+        saveHist([v].concat(readHist().filter(x => x !== v)));
+        renderHistory();
+      };
+      const renderHistory = () => {
+        const el = $("learnHistory");
+        if (!el) return;
+        const list = readHist();
+        el.innerHTML = list.length
+          ? '<span class="muted">جست‌وجوهای اخیر:</span>' +
+            list.map(c => '<button type="button" class="secondary" data-hist="' + escXml(c) + '">' + escHtml(c) + "</button>").join("")
+          : "";
+      };
+      /* دستهٔ علاقه‌مندی‌ها: آیتم‌های ستاره‌دار، بدون تکرار */
+      const favBody = () => {
+        const seen = new Set(), picked = [];
+        for (const x of ALL) if (isFav(x.q) && !seen.has(x.q)) { seen.add(x.q); picked.push(x); }
+        if (!picked.length) return '<div class="msg pending">هنوز پرسشی ستاره نخورده است؛ کنار هر پرسش ستاره را بزنید تا این‌جا جمع شود.</div>';
+        return '<details class="card sec ok" open><summary><h2><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg>' + FAV_CAT +
+          '</h2><span class="chev" aria-hidden="true"></span></summary>' +
+          picked.map(x => itemHtml(x.q, x.a) + '<span class="learn-cat">' + escHtml(x.cat) + "</span>").join("") + "</details>";
+      };
+      /* پرپرسش‌ترین: بیشترین باز شدن، و اگر هنوز چیزی باز نشده، پرسش‌های پیشنهادی */
+      const renderChips = () => {
+        const box = $("learnChips");
+        if (!box) return;
+        const top = Object.keys(hitMap).filter(q => hitOf(q) > 0)
+          .sort((a, b) => hitOf(b) - hitOf(a) || String(a).localeCompare(String(b), "fa")).slice(0, 8);
+        const list = top.concat(QUICK.filter(q => !top.includes(q))).slice(0, 8);
+        box.innerHTML = list.map(q => '<button type="button" class="secondary learn-chip" data-q="' + escHtml(q) + '" title="' +
+          escHtml(hitOf(q) ? "باز شده " + fa(hitOf(q)) + " بار" : "پرسش پیشنهادی") + '">' + escHtml(q) + "</button>").join("");
+      };
+      /* ستاره‌ها را در همان آیتم‌ها به‌روز می‌کند تا با یک ستاره، متن باز خوانده‌شده بسته نشود */
+      const paintStars = q => {
+        const body = $("learnBody");
+        if (!body) return;
+        const on = isFav(q);
+        for (const b of body.querySelectorAll("[data-fav]")) {
+          if (b.getAttribute("data-fav") !== q) continue;
+          b.classList.toggle("on", on);
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+          b.title = starTitle(q);
+          b.setAttribute("aria-label", starTitle(q));
+        }
+      };
+      const toggleFav = q => {
+        if (favs.has(q)) favs.delete(q); else favs.add(q);
+        saveFavs();
+        paintStars(q);
+        renderCats();
+        if (curCat === FAV_CAT) renderLearn($("learnSearch").value);
+      };
       const renderLearn = q => {
         const ws = words(q);
+        const pool = curCat === FAV_CAT ? ALL.filter(x => isFav(x.q)) : (curCat ? ALL.filter(x => x.cat === curCat) : ALL);
         let body;
         if (ws.length) {
-          const hits = ALL.filter(x => !curCat || x.cat === curCat)
+          const hits = pool
             .map(x => ({ x, s: scoreOf(x, ws) })).filter(z => z.s > 0).sort((a, b) => b.s - a.s).slice(0, 30);
           body = hits.length
-            ? hits.map(z => itemHtml(z.x.q, z.x.a, ws) + '<span class="muted learn-cat">' + escHtml(z.x.cat) + "</span>").join("")
+            ? '<div class="learn-count"><b>' + fa(hits.length) + '</b> نتیجه برای «' + escHtml(String(q).trim()) + "»</div>" +
+              hits.map(z => itemHtml(z.x.q, z.x.a, ws) + '<span class="learn-cat">' + escHtml(z.x.cat) + "</span>").join("")
             : '<div class="msg err">چیزی یافت نشد؛ کلمهٔ دیگری امتحان کنید یا فیلتر دسته را «همه» کنید.</div>';
+          rememberSearch(q);
+        } else if (curCat === FAV_CAT) {
+          body = favBody();
         } else if (curCat) {
           const c = LEARN_KB.find(x => x.cat === curCat);
           body = c ? '<details class="card sec ok" open><summary><h2><svg class="ic" aria-hidden="true"><use href="#i-' + c.icon + '"/></svg>' + escHtml(c.cat) + '</h2><span class="chev" aria-hidden="true"></span></summary>' + c.items.map(([a, b]) => itemHtml(a, b)).join("") + "</details>" : "";
@@ -3266,12 +3384,20 @@ $("hubLearn").onclick = () => {
         $("learnBody").innerHTML = body;
       };
       $("learnSearch").oninput = e => renderLearn(e.target.value);
+      $("learnSearch").addEventListener("keydown", e => { if (e.key === "Enter") rememberSearch(e.target.value); });
+      $("learnSearch").addEventListener("blur", e => rememberSearch(e.target.value));
       $("learnChips").innerHTML = QUICK.map(c => '<button type="button" class="secondary" data-q="' + escHtml(c) + '">' + escHtml(c) + "</button>").join("");
       $("learnChips").onclick = e => {
         const b = e.target.closest("button[data-q]");
         if (!b) return;
         $("learnSearch").value = b.dataset.q;
         renderLearn(b.dataset.q);
+      };
+      $("learnHistory").onclick = e => {
+        const b = e.target.closest("button[data-hist]");
+        if (!b) return;
+        $("learnSearch").value = b.dataset.hist;
+        renderLearn(b.dataset.hist);
       };
       const renderCats = () => {
         $("learnCats").innerHTML = ['<button type="button" class="secondary' + (curCat ? "" : " on") + '" data-cat="">همه دسته‌ها</button>']
@@ -3359,7 +3485,7 @@ document.addEventListener("click", e => {
   if (d && d.tagName === "DETAILS") d.open = true;
 });
 
-window.App = { state, findBranchScopes, scopedTickets, filterBranchTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows, fundOK, fundCanon, FUND_DIRECTORY, ticketBreakdown, regBasisCounts, checklistGroups, checklistText, branchKey, archiveMonthLabel, archiveMonths, archivePrevItem, archiveCompareRows };
+window.App = { state, findBranchScopes, scopedTickets, filterBranchTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows, fundOK, fundCanon, FUND_DIRECTORY, ticketBreakdown, regBasisCounts, checklistGroups, checklistText, branchKey, archiveMonthLabel, archiveMonths, archivePrevItem, archiveCompareRows, archiveMetricsSnapshot, money, jAddDays, jSerial, trendMetrics, trendSummary, svgTrend, trendSheetRows, refreshTrend };
 </script>
 </body>
 </html>
