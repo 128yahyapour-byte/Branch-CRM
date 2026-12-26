@@ -3732,7 +3732,7 @@ $("hubLoginForm").addEventListener("submit", e => {
   $("hubView").classList.add("hidden");
   feedback("hubLoginMsg");
 });
-$("hubLogout").onclick = () => { endHubSession(); startHub(); };
+$("hubLogout").onclick = () => { endHubSession(); lockSettings(); startHub(); };
 $("hubNew").onclick = () => {
   $("hub").classList.add("hidden");
   $("wizard").classList.remove("hidden");
@@ -3759,7 +3759,164 @@ $("hubStats").onclick = async () => {
       escHtml(s.name), escHtml(new Date(s["in"]).toLocaleString("fa-IR")), s.out ? escHtml(new Date(s.out).toLocaleString("fa-IR")) : "در حال کار"
     ])) + '<p class="hub-note">فهرست‌ها از آرشیو و سوابق همین دستگاه خوانده می‌شود؛ هیچ داده‌ای به بیرون فرستاده نمی‌شود.</p>';
 };
+/* ---------- رمز تنظیمات: ورود به نرم‌افزار و گزارش‌گیری بدون رمز است؛ فقط بخش تنظیمات رمز می‌خواهد ---------- */
+const SETTINGS_LOCK_SALT = "3f9a7c15d2846b0e5a1f8c27b4d39e60";
+const SETTINGS_LOCK_HASH = "84b8cffd7691f1c5f5421e1a9c1b1e37a969955a27613bf0f2fb69ebaccb7c42";
+const SETTINGS_LOCK_ITER = 600000;
+const SETTINGS_LOCK_KEY = "gozareshgiri-settings-unlocked";
+const lockHexBytes = hex => Uint8Array.from(hex.match(/../g), h => parseInt(h, 16));
+const settingsUnlocked = () => { try { return sessionStorage.getItem(SETTINGS_LOCK_KEY) === "1"; } catch { return false; } };
+const lockSettings = () => { try { sessionStorage.removeItem(SETTINGS_LOCK_KEY); } catch { /* محدودیت حافظه نادیده گرفته می‌شود */ } };
+const unlockSettings = () => { try { sessionStorage.setItem(SETTINGS_LOCK_KEY, "1"); } catch { /* محدودیت حافظه نادیده گرفته می‌شود */ } };
+/* PBKDF2-HMAC-SHA256 در جاوااسکریپت خالص: روی شبکهٔ شعبه (http بدون WebCrypto) هم کار می‌کند.
+   حالت ipad/opad یک‌بار حساب می‌شود تا هر دور فقط دو بلوک هش شود. */
+function settingsPbkdf2(pw, salt, iter, dkLen) {
+  const K = new Int32Array([0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2]);
+  const IV = new Int32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
+  const W = new Int32Array(64), H = new Int32Array(8);
+  const sha = (data, off) => {
+    for (let i = 0; i < 16; i++) W[i] = (data[off + i * 4] << 24) | (data[off + i * 4 + 1] << 16) | (data[off + i * 4 + 2] << 8) | data[off + i * 4 + 3];
+    for (let i = 16; i < 64; i++) {
+      const x = W[i - 15], y = W[i - 2];
+      const s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3);
+      const s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10);
+      W[i] = (W[i - 16] + s0 + W[i - 7] + s1) | 0;
+    }
+    let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (let i = 0; i < 64; i++) {
+      const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + S1 + ch + K[i] + W[i]) | 0;
+      const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+    H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+  };
+  const hashBytes = data => {
+    const len = data.length;
+    const total = ((len + 9 + 63) >> 6) << 6;
+    const buf = new Uint8Array(total);
+    buf.set(data);
+    buf[len] = 0x80;
+    const bits = len * 8;
+    const dv = new DataView(buf.buffer);
+    dv.setUint32(total - 8, Math.floor(bits / 4294967296));
+    dv.setUint32(total - 4, bits >>> 0);
+    H.set(IV);
+    for (let o = 0; o < total; o += 64) sha(buf, o);
+    const out = new Uint8Array(32), odv = new DataView(out.buffer);
+    for (let i = 0; i < 8; i++) odv.setUint32(i * 4, H[i] >>> 0);
+    return out;
+  };
+  const key = pw.length > 64 ? hashBytes(pw) : pw;
+  const ipad = new Uint8Array(64), opad = new Uint8Array(64);
+  ipad.fill(0x36); opad.fill(0x5c);
+  for (let i = 0; i < key.length; i++) { ipad[i] ^= key[i]; opad[i] ^= key[i]; }
+  H.set(IV); sha(ipad, 0); const inState = Int32Array.from(H);
+  H.set(IV); sha(opad, 0); const outState = Int32Array.from(H);
+  const inner2 = new Uint8Array(64), outer2 = new Uint8Array(64);
+  /* HMAC با پیام حداکثر ۳۲ بایت؛ بلوک اول ipad/opad از پیش هش شده است */
+  const hmac = (msg, msgLen, out) => {
+    inner2.fill(0);
+    for (let i = 0; i < msgLen; i++) inner2[i] = msg[i];
+    inner2[msgLen] = 0x80;
+    const bits = (64 + msgLen) * 8;
+    inner2[60] = (bits >>> 24) & 255; inner2[61] = (bits >>> 16) & 255; inner2[62] = (bits >>> 8) & 255; inner2[63] = bits & 255;
+    H.set(inState);
+    sha(inner2, 0);
+    outer2.fill(0);
+    for (let i = 0; i < 8; i++) {
+      const v = H[i];
+      outer2[i * 4] = (v >>> 24) & 255; outer2[i * 4 + 1] = (v >>> 16) & 255; outer2[i * 4 + 2] = (v >>> 8) & 255; outer2[i * 4 + 3] = v & 255;
+    }
+    outer2[32] = 0x80;
+    const bits2 = 96 * 8;
+    outer2[60] = 0; outer2[61] = 0; outer2[62] = (bits2 >>> 8) & 255; outer2[63] = bits2 & 255;
+    H.set(outState);
+    sha(outer2, 0);
+    for (let i = 0; i < 8; i++) {
+      const v = H[i];
+      out[i * 4] = (v >>> 24) & 255; out[i * 4 + 1] = (v >>> 16) & 255; out[i * 4 + 2] = (v >>> 8) & 255; out[i * 4 + 3] = v & 255;
+    }
+  };
+  const blocks = Math.ceil(dkLen / 32);
+  const out = new Uint8Array(blocks * 32);
+  const U = new Uint8Array(32), T = new Uint8Array(32);
+  const msg = new Uint8Array(salt.length + 4);
+  for (let b = 1; b <= blocks; b++) {
+    msg.set(salt);
+    msg[salt.length] = (b >>> 24) & 255; msg[salt.length + 1] = (b >>> 16) & 255; msg[salt.length + 2] = (b >>> 8) & 255; msg[salt.length + 3] = b & 255;
+    hmac(msg, msg.length, U);
+    T.set(U);
+    for (let i = 1; i < iter; i++) {
+      hmac(U, 32, U);
+      for (let j = 0; j < 32; j++) T[j] ^= U[j];
+    }
+    out.set(T, (b - 1) * 32);
+  }
+  return out.slice(0, dkLen);
+}
+async function settingsCodeOk(code) {
+  const enc = new TextEncoder().encode(String(code));
+  const salt = lockHexBytes(SETTINGS_LOCK_SALT);
+  const expected = lockHexBytes(SETTINGS_LOCK_HASH);
+  let bits = null;
+  const subtle = typeof crypto !== "undefined" && crypto && crypto.subtle;
+  if (subtle) {
+    try {
+      const key = await subtle.importKey("raw", enc, "PBKDF2", false, ["deriveBits"]);
+      bits = new Uint8Array(await subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: SETTINGS_LOCK_ITER }, key, 256));
+    } catch { bits = null; }
+  }
+  if (!bits) {
+    await new Promise(r => setTimeout(r, 30)); /* پیام «در حال بررسی…» پیش از محاسبهٔ سنگین دیده شود */
+    bits = settingsPbkdf2(enc, salt, SETTINGS_LOCK_ITER, 32);
+  }
+  let d = bits.length ^ expected.length;
+  for (let i = 0; i < bits.length && i < expected.length; i++) d |= bits[i] ^ expected[i];
+  return d === 0;
+}
+function openSettingsLock() {
+  $("hubView").classList.remove("hidden");
+  $("hubView").innerHTML =
+    "<h3>ورود به تنظیمات</h3>" +
+    '<p class="hub-note">ورود به نرم‌افزار و گزارش‌گیری بدون رمز است؛ فقط بخش تنظیمات رمز می‌خواهد. رمز همان رمز دسترسی قبلی است.</p>' +
+    '<form id="settingsLockForm" novalidate>' +
+    '<label class="field" for="settingsCode">رمز تنظیمات</label>' +
+    '<input class="control" id="settingsCode" type="password" autocomplete="off" spellcheck="false">' +
+    '<div id="settingsLockMsg" class="feedback" aria-live="polite"></div>' +
+    '<div class="actions"><button type="submit" id="settingsLockSubmit">ورود به تنظیمات</button><button type="button" class="secondary" id="settingsLockBack">بازگشت</button></div>' +
+    "</form>";
+  $("settingsLockBack").onclick = () => { $("hubView").classList.add("hidden"); };
+  $("settingsLockForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const input = $("settingsCode"), btn = $("settingsLockSubmit");
+    if (!input || !btn || btn.disabled) return;
+    const code = input.value.trim();
+    if (!code) { feedback("settingsLockMsg", "رمز تنظیمات را وارد کنید.", true); return; }
+    btn.disabled = true; input.readOnly = true;
+    feedback("settingsLockMsg", "در حال بررسی رمز…");
+    try {
+      if (await settingsCodeOk(code)) { unlockSettings(); await openSettingsPanel(); return; }
+      feedback("settingsLockMsg", "رمز تنظیمات نادرست است. دوباره تلاش کنید.", true);
+      input.value = "";
+      input.focus();
+    } catch {
+      feedback("settingsLockMsg", "بررسی رمز ممکن نشد؛ دوباره تلاش کنید.", true);
+    } finally {
+      if (btn.isConnected) { btn.disabled = false; input.readOnly = false; }
+    }
+  });
+  $("settingsCode").focus();
+}
 $("hubSettings").onclick = async () => {
+  if (!settingsUnlocked()) { openSettingsLock(); return; }
+  await openSettingsPanel();
+};
+async function openSettingsPanel() {
   $("hubView").classList.remove("hidden");
   const canSaveDir = typeof desktop?.settingsChooseSaveDir === "function";
   let dirNow = "";
@@ -3793,7 +3950,7 @@ $("hubSettings").onclick = async () => {
     (lanOk ?
       '<p class="hub-note">نرم‌افزار روی همین رایانه به‌صورت صفحه شبکه (LAN) هم باز می‌شود. در سایر سیستم‌های شعبه یکی از این نشانی‌ها را در مرورگر باز کنید (هر دو رایانه به یک مودم/سوئیچ وصل باشند):</p>' +
       '<div class="lan-urls">' + lanInfo.urls.map(u => '<code dir="ltr">' + escHtml(u) + "</code>").join("") + "</div>" +
-      '<p class="hub-note">بار اول ویندوز ممکن است در «فایروال» اجازه بخواهد — گزینه Allow access را بزنید. رمز دسترسی گزارش همان رمز سایت است. آرشیو و مسیر ذخیره فقط روی همین رایانه اصلی ثبت می‌شود؛ گزارش‌گیری در هر مرورگر جدا کار می‌کند.</p>' :
+      '<p class="hub-note">بار اول ویندوز ممکن است در «فایروال» اجازه بخواهد — گزینه Allow access را بزنید. ورود از رایانه‌های دیگر شعبه بدون رمز است؛ رمز فقط برای بخش تنظیمات است. آرشیو و مسیر ذخیره فقط روی همین رایانه اصلی ثبت می‌شود؛ گزارش‌گیری در هر مرورگر جدا کار می‌کند.</p>' :
       '<p class="hub-note">برای این قابلیت، نصاب تازه پوسته (نسخه ۱.۵.۰) را یک‌بار نصب کنید و اجازه دسترسی فایروال ویندوز را بدهید.</p>') +
     "<h3>سرویس تبدیل (فینوتک سندباکس — رایگان)</h3>" +
     '<p class="hub-note">برای تبدیل کارت به حساب/شبا، یک‌بار در console.finnotech.ir (رایگان) ثبت‌نام کنید، یک اپلیکیشن سندباکس با اسکوپ‌های «facility:card-to-iban:get» و «facility:cc-deposit-iban:get» بسازید و سه مقدار را همین‌جا ذخیره کنید. کلیدها فقط روی همین رایانه می‌مانند.</p>' +
@@ -3866,7 +4023,7 @@ $("hubSettings").onclick = async () => {
       } catch (e) { feedback("finMsg", "ذخیره ممکن نشد: " + (e && e.message ? e.message : e), true); }
     };
   }
-};
+}
 /* ---------- آموزش شعبه: بانک دانش دسته‌بندی‌شده و جست‌وجوپذیر (بازسازی جزوه امور شعب ۱۴۰۵/۰۵/۳۱ + بروزرسانی از ibshop.ir) ---------- */
 /* ---------- پیوند آموزش و گزارش: آیتم جزوه ← بخش گزارش، و برعکس ---------- */
 /* هر آیتم جزوه که به دادهٔ گزارش مربوط است، به همان بخش گزارش می‌رود:
@@ -4534,7 +4691,7 @@ document.addEventListener("click", e => {
   if (d && d.tagName === "DETAILS") d.open = true;
 });
 
-window.App = { state, findBranchScopes, scopedTickets, filterBranchTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows, fundOK, fundCanon, FUND_DIRECTORY, ticketBreakdown, regBasisCounts, checklistGroups, checklistText, LEARN_KB, learnReportTarget, LEARN_REPORT_RULES, REPORT_SECTION_GUIDES, openReportSection, openLearnItem, branchKey, archiveMonthLabel, archiveMonths, archivePrevItem, archiveCompareRows, archiveMetricsSnapshot, archiveIssueCount, money, jAddDays, jSerial, trendMetrics, trendSummary, svgTrend, trendSheetRows, refreshTrend, readMonthSummary, ensureMonthSummary, monthSummarySheetRows, monthSummaryOfBranch, monthSummaryFromItems, arcPrevLatest, arcPrevLiveItem, arcPrevHtml, refreshArcPrev, render, applyDiscFilter, checklistHtml, discNotesForReport, archiveMonthHtml, calcProfit, CALC_FUNDS, openFundCalc, faWords, calcGroupDigits };
+window.App = { state, findBranchScopes, scopedTickets, filterBranchTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows, fundOK, fundCanon, FUND_DIRECTORY, ticketBreakdown, regBasisCounts, checklistGroups, checklistText, LEARN_KB, learnReportTarget, LEARN_REPORT_RULES, REPORT_SECTION_GUIDES, openReportSection, openLearnItem, branchKey, archiveMonthLabel, archiveMonths, archivePrevItem, archiveCompareRows, archiveMetricsSnapshot, archiveIssueCount, money, jAddDays, jSerial, trendMetrics, trendSummary, svgTrend, trendSheetRows, refreshTrend, readMonthSummary, ensureMonthSummary, monthSummarySheetRows, monthSummaryOfBranch, monthSummaryFromItems, arcPrevLatest, arcPrevLiveItem, arcPrevHtml, refreshArcPrev, render, applyDiscFilter, checklistHtml, discNotesForReport, archiveMonthHtml, calcProfit, CALC_FUNDS, openFundCalc, faWords, calcGroupDigits, settingsPbkdf2, settingsUnlocked };
 </script>
 </body>
 </html>

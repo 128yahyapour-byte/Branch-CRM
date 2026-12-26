@@ -294,6 +294,7 @@ eq(noteCmp.find(r => r.label === "یادداشت‌ها").b, "—", "the other r
 const noteMonth = App.archiveMonthHtml({ label: "آذر ۱۴۰۵", items: noteArc });
 eq(noteMonth.includes("پیگیری با مشتری انجام شد"), true, "archive branch view shows the saved notes");
 eq(noteMonth.includes("data-del"), false, "archive rows carry no delete button — nothing is ever deleted");
+window.sessionStorage.setItem("gozareshgiri-settings-unlocked", "1");
 window.document.querySelector("#hubSettings").click();
 await new Promise(r => setTimeout(r, 0));
 eq(window.document.querySelector("#hubClearArchive"), null, "settings no longer offer clearing the archive");
@@ -989,8 +990,23 @@ const cpB = App.calcProfit(100000000, 180, 30, false);
 eq(cpB.finalValue < cpA.finalValue, true, "simple interest stays below compound interest");
 eq(Math.round(cpB.finalValue), Math.round(100000000 * (1 + 0.3 * 180 / 365)), "simple interest follows principal × (1 + rate × days / 365)");
 eq(App.CALC_FUNDS.map(f => f.id), ["ganjineh", "tadavom", "edbi", "padash"], "fund calculator lists the ibshop funds");
+/* رمز تنظیمات: PBKDF2-HMAC-SHA256 جاوااسکریپتی با بردارهای معلوم سنجیده می‌شود (روی http شبکهٔ شعبه WebCrypto نیست) */
+const lockEncoder = new window.TextEncoder();
+const lockHex = bytes => [...bytes].map(b => b.toString(16).padStart(2, "0")).join("");
+eq(lockHex(App.settingsPbkdf2(lockEncoder.encode("password"), lockEncoder.encode("salt"), 1, 32)),
+  "120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b", "pure-JS PBKDF2-SHA256 matches the known test vector (1 round)");
+eq(lockHex(App.settingsPbkdf2(lockEncoder.encode("password"), lockEncoder.encode("salt"), 4096, 32)),
+  "c5e478d59288c841aa530db6845c4c8d962893a001ce4e11a4963873aa98134a", "pure-JS PBKDF2-SHA256 matches the known test vector (4096 rounds)");
 /* نرخ سود را تنظیمات می‌پرسد؛ بدون دریافت اینترنتی */
 window.localStorage.removeItem("gozareshgiri-fund-rates");
+/* رمز فقط برای تنظیمات: بدون رمز، اول فرم رمز می‌آید */
+window.sessionStorage.removeItem("gozareshgiri-settings-unlocked");
+window.document.querySelector("#hubSettings").click();
+await new Promise(r => setTimeout(r, 0));
+eq(!!window.document.querySelector("#settingsLockForm"), true, "settings ask for the password first");
+eq(window.document.querySelector("#hubView").textContent.includes("ورود به تنظیمات"), true, "the settings lock title is shown");
+eq(window.document.querySelectorAll('#hubView input[id^="rate_"]').length, 0, "settings panel stays closed before the password");
+window.sessionStorage.setItem("gozareshgiri-settings-unlocked", "1");
 window.document.querySelector("#hubSettings").click();
 await new Promise(r => setTimeout(r, 0));
 eq(window.document.querySelectorAll('#hubView input[id^="rate_"]').length, 4, "settings ask for the annual rate of every fund");

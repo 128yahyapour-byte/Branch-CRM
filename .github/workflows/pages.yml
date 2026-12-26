@@ -20,7 +20,7 @@ jobs:
           node-version: 22
       - name: Install build dependencies
         run: npm install --no-audit --no-fund
-      - name: Build locked site (gate + obfuscated app bundle)
+      - name: Build site (obfuscated app bundle, no entry gate)
         run: node tools/build-site.mjs _site
       - name: Smoke-test built bundle
         run: npm install jsdom@24 --no-save --no-audit --no-fund && node tools/smoke-built.mjs _site

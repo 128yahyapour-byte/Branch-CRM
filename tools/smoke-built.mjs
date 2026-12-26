@@ -1,4 +1,4 @@
-/* آزمون دودِ باندل‌های ساخته‌شده: app.js و gate.js مبهم‌شده در jsdom اجرا می‌شوند تا مطمئن شویم
+/* آزمون دودِ باندل‌های ساخته‌شده: app.js مبهم‌شده در jsdom اجرا می‌شود تا مطمئن شویم
    مبهم‌سازی و مسیر دسکتاپ (بدون لمس) رابط گزارش را نشکسته است. Usage: node tools/smoke-built.mjs [outDir] */
 import { readdirSync, readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
@@ -7,7 +7,6 @@ const dir = process.argv[2] || "dist";
 const appFile = readdirSync(dir).find(f => f.startsWith("app."));
 const gateFile = readdirSync(dir).find(f => f.startsWith("gate."));
 if (!appFile || !gateFile) { console.error("FAIL: built bundles not found in", dir); process.exit(1); }
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 const checks = [];
 
 /* باندل برنامه در jsdom (maxTouchPoints=0، یعنی مسیر دسکتاپ) */
@@ -30,20 +29,12 @@ checks.push(
   [typeof dom.window.App === "object", "App exposed"],
 );
 
-/* صفحه قفل در jsdom: باید فرم را فعال کند و به submit واکنش نشان دهد */
-const gdom = new JSDOM('<!doctype html><html><body><main class="card" id="gateCard"><form id="gateForm" novalidate><input id="gateCode"><button id="gateSubmit" type="submit">ورود</button></form><div id="gateMsg" aria-live="polite"></div></main></body></html>', {
-  url: "https://report.local/",
-  runScripts: "dangerously",
-});
-const gel = gdom.window.document.createElement("script");
-gel.textContent = readFileSync(`${dir}/${gateFile}`, "utf8");
-gdom.window.document.body.appendChild(gel);
-const gdoc = gdom.window.document;
-gdoc.getElementById("gateForm").dispatchEvent(new gdom.window.Event("submit", { cancelable: true, bubbles: true }));
-await sleep(100);
+/* صفحهٔ ورودی بدون قفل رمز: باید باندل برنامه را مستقیم صدا بزند */
+const indexHtml = readFileSync(`${dir}/index.html`, "utf8");
 checks.push(
-  [!gdoc.querySelector("#gateCard").textContent.includes("فقط روی کامپیوتر"), "gate desktop path keeps the form"],
-  [gdoc.getElementById("gateMsg").textContent.length > 0, "gate reacts to submit"],
+  [indexHtml.includes(appFile), "index page loads the app bundle directly"],
+  [!indexHtml.includes("gateCode") && !indexHtml.includes("gateForm"), "index page has no password gate"],
+  [readFileSync(`${dir}/${gateFile}`, "utf8").length > 0, "gate stub is published for installed desktop shells"],
 );
 
 let ok = true;

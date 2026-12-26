@@ -1,7 +1,7 @@
 {
   "name": "branch-crm-report",
   "private": true,
-  "description": "گزارش تطبیق برنچ و CRM — نسخه منتشرشده: صفحه قفل رمز + باندل obfuscate",
+  "description": "گزارش تطبیق برنچ و CRM — نسخه منتشرشده: باندل obfuscate؛ رمز فقط برای بخش تنظیمات",
   "scripts": {
     "build": "node tools/build-site.mjs && node tools/smoke-built.mjs"
   },
