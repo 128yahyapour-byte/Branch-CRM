@@ -113,6 +113,25 @@ app.whenReady().then(async () => {
     if (saveDir && fs.existsSync(saveDir)) { shell.openPath(saveDir); return true; }
     return false;
   });
+  /* نرخ سود صندوق‌ها: روی رایانهٔ اصلی شعبه نگه داشته می‌شود و از نشانی شبکه به بقیه هم داده می‌شود */
+  const cleanFundRates = input => {
+    const out = {};
+    if (input && typeof input === "object") {
+      for (const k of ["ganjineh", "tadavom", "edbi", "padash"]) {
+        const v = Number(input[k]);
+        if (Number.isFinite(v) && v > 0 && v <= 200) out[k] = v;
+      }
+    }
+    return out;
+  };
+  const saveFundRates = async rates => {
+    const s = await readSettings();
+    s.fundRates = cleanFundRates(rates);
+    await fsp.writeFile(settingsFile(), JSON.stringify(s, null, 2));
+    return s.fundRates;
+  };
+  ipcMain.handle("settings:get-fund-rates", async () => ({ rates: cleanFundRates((await readSettings()).fundRates) }));
+  ipcMain.handle("settings:set-fund-rates", async (e, rates) => ({ ok: true, rates: await saveFundRates(rates) }));
 
   /* تبدیل کارت به حساب/شبا و حساب به شبا — آداپتور سندباکس فینوتک (استاندارد سرویس‌بان) */
   const FIN_BASE = "https://sandboxapi.finnotech.ir";
@@ -436,6 +455,28 @@ app.whenReady().then(async () => {
           const u = new URL(req.url, "http://lan");
           const pathname = u.pathname;
           /* API تبدیل و دستیار برای سایر سیستم‌های شعبه (همان مبدأ، بدون CORS) */
+          if (pathname === "/api/fund-rates") {
+            if (req.method === "POST") {
+              let raw = "";
+              req.on("data", c => { raw += c; if (raw.length > 65536) req.destroy(); });
+              req.on("end", async () => {
+                try {
+                  const body = JSON.parse(raw || "{}");
+                  const rates = await saveFundRates(body && body.rates);
+                  res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+                  res.end(JSON.stringify({ ok: true, rates }));
+                } catch {
+                  try { res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" }); res.end(JSON.stringify({ ok: false })); } catch { /* پاسخ بسته شده */ }
+                }
+              });
+              return;
+            }
+            readSettings().then(s => {
+              res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+              res.end(JSON.stringify({ rates: cleanFundRates(s && s.fundRates) }));
+            }).catch(() => { try { res.writeHead(500); res.end(); } catch { /* پاسخ بسته شده */ } });
+            return;
+          }
           if (req.method === "POST" && (pathname === "/api/card-to-iban" || pathname === "/api/account-to-iban" || pathname === "/api/ai-chat")) {
             let raw = "";
             req.on("data", c => { raw += c; if (raw.length > 262144) req.destroy(); });

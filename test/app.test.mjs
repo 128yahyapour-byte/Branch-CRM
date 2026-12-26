@@ -998,6 +998,14 @@ eq(lockHex(App.settingsPbkdf2(lockEncoder.encode("password"), lockEncoder.encode
   "120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b", "pure-JS PBKDF2-SHA256 matches the known test vector (1 round)");
 eq(lockHex(App.settingsPbkdf2(lockEncoder.encode("password"), lockEncoder.encode("salt"), 4096, 32)),
   "c5e478d59288c841aa530db6845c4c8d962893a001ce4e11a4963873aa98134a", "pure-JS PBKDF2-SHA256 matches the known test vector (4096 rounds)");
+/* نرخ سود صندوق‌ها از رایانهٔ اصلی شبکه (لینک شبکه) هم خوانده می‌شود */
+window.localStorage.removeItem("gozareshgiri-fund-rates");
+window.fetch = async () => ({ ok: true, json: async () => ({ rates: { ganjineh: 30, tadavom: 38.9 } }) });
+eq(await App.refreshFundRates(), true, "fund rates arrive over the LAN link");
+eq(JSON.parse(window.localStorage.getItem("gozareshgiri-fund-rates")).ganjineh, 30, "rates from the main computer are stored on this computer");
+eq(await App.refreshFundRates(), false, "unchanged remote rates do not rewrite local storage");
+delete window.fetch;
+window.localStorage.removeItem("gozareshgiri-fund-rates");
 /* نرخ سود را تنظیمات می‌پرسد؛ بدون دریافت اینترنتی */
 window.localStorage.removeItem("gozareshgiri-fund-rates");
 /* رمز فقط برای تنظیمات: بدون رمز، اول فرم رمز می‌آید */

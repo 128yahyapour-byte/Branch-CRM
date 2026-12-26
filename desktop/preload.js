@@ -14,6 +14,8 @@ contextBridge.exposeInMainWorld("desktop", {
   convertAccountToIban: (account, bank) => ipcRenderer.invoke("convert:account-to-iban", account, bank),
   settingsSetFin: f => ipcRenderer.invoke("settings:set-fin", f),
   settingsGetFin: () => ipcRenderer.invoke("settings:get-fin"),
+  settingsGetFundRates: () => ipcRenderer.invoke("settings:get-fund-rates"),
+  settingsSetFundRates: rates => ipcRenderer.invoke("settings:set-fund-rates", rates),
   aiChat: payload => ipcRenderer.invoke("ai:chat", payload),
   settingsGetAi: () => ipcRenderer.invoke("settings:get-ai")
 });

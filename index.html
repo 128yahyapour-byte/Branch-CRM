@@ -3859,7 +3859,7 @@ function settingsPbkdf2(pw, salt, iter, dkLen) {
   }
   return out.slice(0, dkLen);
 }
-async function settingsCodeOk(code) {
+async function settingsCodeVerify(code) {
   const enc = new TextEncoder().encode(String(code));
   const salt = lockHexBytes(SETTINGS_LOCK_SALT);
   const expected = lockHexBytes(SETTINGS_LOCK_HASH);
@@ -3878,6 +3878,17 @@ async function settingsCodeOk(code) {
   let d = bits.length ^ expected.length;
   for (let i = 0; i < bits.length && i < expected.length; i++) d |= bits[i] ^ expected[i];
   return d === 0;
+}
+/* رمز ممکن است با رقم فارسی/عربی هم تایپ شود؛ همان رمز با رقم لاتین هم پذیرفته می‌شود */
+async function settingsCodeOk(code) {
+  const raw = String(code ?? "").trim();
+  if (!raw) return false;
+  const ascii = asciiDigits(raw);
+  const tries = ascii && ascii !== raw ? [ascii, raw] : [raw];
+  for (const candidate of tries) {
+    if (await settingsCodeVerify(candidate)) return true;
+  }
+  return false;
 }
 function openSettingsLock() {
   $("hubView").classList.remove("hidden");
@@ -3898,7 +3909,7 @@ function openSettingsLock() {
     const code = input.value.trim();
     if (!code) { feedback("settingsLockMsg", "رمز تنظیمات را وارد کنید.", true); return; }
     btn.disabled = true; input.readOnly = true;
-    feedback("settingsLockMsg", "در حال بررسی رمز…");
+    feedback("settingsLockMsg", "در حال بررسی رمز… (روی شبکهٔ شعبه ممکن است چند ثانیه طول بکشد)");
     try {
       if (await settingsCodeOk(code)) { unlockSettings(); await openSettingsPanel(); return; }
       feedback("settingsLockMsg", "رمز تنظیمات نادرست است. دوباره تلاش کنید.", true);
@@ -3931,6 +3942,7 @@ async function openSettingsPanel() {
   if (canAI) { try { const a = await desktop.settingsGetAi(); aiSaved = !!a.saved; aiMask = a.mask || ""; aiSource = a.source || (a.saved ? "settings" : "none"); } catch { /* نسخه‌های قدیمی */ } }
   const aiSourceLabel = { settings: "از تنظیمات (نسخهٔ قدیمی پوسته — همچنان معتبر)", env: "متغیر محیطی FREEMODEL_API_KEY", userdata: "فایل freemodel.key در پوشهٔ دادهٔ نرم‌افزار", documents: "فایل freemodel.key در پوشهٔ Documents", none: "تنظیم نشده — دستیار با پشتیبان گیت‌هاب پاسخ می‌دهد" }[aiSource] || "نامشخص";
   const lanOk = lanInfo && Array.isArray(lanInfo.urls) && lanInfo.urls.length;
+  await refreshFundRates();
   const fundRates = readFundRates();
   $("hubView").innerHTML =
     "<h3>تنظیمات</h3>" + table(["بخش", "وضعیت"], [
@@ -3972,7 +3984,7 @@ async function openSettingsPanel() {
     '<p class="hub-note">' + (aiSaved ? "موتور اصلی دستیار روی این رایانه فعال است؛ روی سایر سیستم‌های شعبه نیازی به کلید نیست. " : "برای موتور اصلی، در رایانهٔ اصلی شعبه فایل متنی «freemodel.key» حاوی کلید را در پوشهٔ دادهٔ نرم‌افزار یا پوشهٔ Documents بگذارید — بدون هیچ فیلدی برای کاربر. ") + "کلیدها هرگز در تنظیمات قابل مشاهده یا ویرایش نیستند و فقط از همین مسیرها خوانده می‌شوند.</p>" +
     "</div>" +
     "<h3>سود صندوق‌ها (نرخ سالانه)</h3>" +
-    '<p class="hub-note">نرخ سود سالانهٔ هر صندوق را به درصد وارد کنید؛ ماشین حساب صندوق‌ها سود را با همین نرخ‌ها حساب می‌کند و این عددها فقط روی همین دستگاه می‌مانند.</p>' +
+    '<p class="hub-note">نرخ سود سالانهٔ هر صندوق را به درصد وارد کنید؛ ماشین حساب صندوق‌ها سود را با همین نرخ‌ها حساب می‌کند. نرخ‌ها روی رایانهٔ اصلی شعبه ذخیره و از نشانی شبکه به رایانه‌های دیگر شعبه هم داده می‌شود تا همه یک عدد ببینند.</p>' +
     '<div class="scope-fields">' +
     CALC_FUNDS.map(f => {
       const rate = Number(fundRates[f.id]) > 0 ? String(fundRates[f.id]) : "";
@@ -3983,7 +3995,7 @@ async function openSettingsPanel() {
     '<div class="feedback" id="fundRatesMsg" aria-live="polite"></div>' +
     '<div class="actions"><button type="button" id="saveFundRates">ذخیرهٔ نرخ سود صندوق‌ها</button></div>' +
     '<p class="hub-note">آرشیو فقط اضافه می‌شود؛ هیچ گزارش و داده‌ای پاک نمی‌شود.</p>';
-  $("saveFundRates").onclick = () => {
+  $("saveFundRates").onclick = async () => {
     const map = readFundRates();
     let n = 0, bad = 0;
     for (const f of CALC_FUNDS) {
@@ -3995,6 +4007,7 @@ async function openSettingsPanel() {
     }
     writeFundRates(map);
     feedback("fundRatesMsg", bad ? "نرخ " + fa(bad) + " صندوق خوانده نشد؛ عددی بین ۱ تا ۲۰۰ وارد کنید." : (n ? "نرخ " + fa(n) + " صندوق ذخیره شد." : "نرخی وارد نشد."), bad > 0);
+    try { await pushFundRates(map); } catch { /* ذخیرهٔ همین دستگاه کافی است */ }
   };
   if (canSaveDir) {
     $("chooseSaveDir").onclick = async () => {
@@ -4526,7 +4539,8 @@ const CALC_FUNDS = [
   { id: "edbi", name: "صندوق سرمایه‌گذاری اندوخته توسعه صادرات آرمانی", short: "اندوخته آرمانی", manager: "تأمین سرمایه تمدن", site: "edbifund.ir" },
   { id: "padash", name: "صندوق سرمایه‌گذاری پاداش اعتماد تمدن", short: "پاداش اعتماد تمدن", manager: "تأمین سرمایه تمدن", site: "padashetemadfund.ir" }
 ];
-/* نرخ سود سالانه‌ای که کاربر در «تنظیمات» وارد می‌کند، فقط روی همین دستگاه می‌ماند */
+/* نرخ سود سالانه‌ای که کاربر در «تنظیمات» وارد می‌کند. روی رایانهٔ اصلی شعبه در تنظیمات پوسته هم
+   نگه داشته می‌شود و از نشانی شبکه به رایانه‌های دیگر داده می‌شود تا همه یک عدد را ببینند. */
 const FUND_RATES_KEY = "gozareshgiri-fund-rates";
 function readFundRates() {
   try {
@@ -4536,6 +4550,55 @@ function readFundRates() {
 }
 function writeFundRates(map) {
   try { localStorage.setItem(FUND_RATES_KEY, JSON.stringify(map)); } catch { /* حافظه در دسترس نیست */ }
+}
+const cleanFundRates = input => {
+  const out = {};
+  for (const f of CALC_FUNDS) {
+    const v = Number(input && input[f.id]);
+    if (Number.isFinite(v) && v > 0 && v <= 200) out[f.id] = v;
+  }
+  return out;
+};
+/* نرخ‌ها را از پوستهٔ ویندوزی یا رایانهٔ اصلی شبکه می‌خواند؛ اگر تازه‌تر بود، همین‌جا ذخیره و true برمی‌گرداند */
+async function refreshFundRates() {
+  if (typeof desktop?.settingsGetFundRates === "function") {
+    try {
+      const r = await desktop.settingsGetFundRates();
+      const remote = cleanFundRates(r && r.rates);
+      if (Object.keys(remote).length) {
+        if (JSON.stringify(remote) === JSON.stringify(readFundRates())) return false;
+        writeFundRates(remote);
+        return true;
+      }
+      /* بار اول: نرخ‌هایی که در همین رایانه بوده به تنظیمات پوسته منتقل می‌شود */
+      const local = cleanFundRates(readFundRates());
+      if (Object.keys(local).length) await desktop.settingsSetFundRates(local);
+      return false;
+    } catch { return false; }
+  }
+  if (typeof fetch !== "function") return false;
+  try {
+    const resp = await fetch("api/fund-rates", { cache: "no-store" });
+    if (!resp || !resp.ok) return false;
+    const j = await resp.json();
+    const remote = cleanFundRates(j && j.rates);
+    if (!Object.keys(remote).length) return false;
+    if (JSON.stringify(remote) === JSON.stringify(readFundRates())) return false;
+    writeFundRates(remote);
+    return true;
+  } catch { return false; }
+}
+/* ذخیرهٔ نرخ‌ها برای همهٔ رایانه‌های شبکهٔ شعبه */
+async function pushFundRates(map) {
+  if (typeof desktop?.settingsSetFundRates === "function") { await desktop.settingsSetFundRates(map); return; }
+  if (typeof fetch !== "function") return;
+  try {
+    await fetch("api/fund-rates", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ rates: map })
+    });
+  } catch { /* روی سایت عمومی فقط همین دستگاه ذخیره می‌شود */ }
 }
 /* مدت‌های نگهداری برای کلیدهای انتخاب مدت، و نرخ سپردهٔ بانکی مقایسه (پیش‌فرض SettingsStore اپ ibshop) */
 const CALC_PERIODS = [["۱ ماه", 30], ["۳ ماه", 90], ["۶ ماه", 180], ["۱ سال", 365]];
@@ -4594,7 +4657,7 @@ function openFundCalc() {
     '<div id="calcTable" aria-live="polite"></div>' +
     '<div class="actions"><button type="button" class="secondary" id="calcSettings">تنظیم نرخ سود صندوق‌ها</button></div>' +
     '<p class="hub-note" id="calcBasis"></p>';
-  const rates = readFundRates();
+  let rates = readFundRates();
   const amountNum = () => Number(digits($("calcAmount").value)) || 0;
   const draw = () => {
     const amount = amountNum();
@@ -4669,6 +4732,12 @@ function openFundCalc() {
   };
   $("calcSettings").onclick = () => { if (typeof $("hubSettings").onclick === "function") $("hubSettings").onclick(); };
   draw();
+  /* شاید روی رایانهٔ اصلی شبکه نرخ تازه‌تری ثبت شده باشد؛ اگر بود، جدول دوباره کشیده می‌شود */
+  refreshFundRates().then(changed => {
+    if (!changed || !$("calcAmount") || !$("calcTable")) return;
+    rates = readFundRates();
+    draw();
+  });
 }
 $("hubCalc").onclick = openFundCalc;
 /* صفحهٔ اول نرم‌افزار (منوی اصلی) در همهٔ جاها نشان داده می‌شود؛ هم در پوستهٔ ویندوزی و هم در مرورگرها */
@@ -4692,7 +4761,7 @@ document.addEventListener("click", e => {
   if (d && d.tagName === "DETAILS") d.open = true;
 });
 
-window.App = { state, findBranchScopes, scopedTickets, filterBranchTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows, fundOK, fundCanon, FUND_DIRECTORY, ticketBreakdown, regBasisCounts, checklistGroups, checklistText, LEARN_KB, learnReportTarget, LEARN_REPORT_RULES, REPORT_SECTION_GUIDES, openReportSection, openLearnItem, branchKey, archiveMonthLabel, archiveMonths, archivePrevItem, archiveCompareRows, archiveMetricsSnapshot, archiveIssueCount, money, jAddDays, jSerial, trendMetrics, trendSummary, svgTrend, trendSheetRows, refreshTrend, readMonthSummary, ensureMonthSummary, monthSummarySheetRows, monthSummaryOfBranch, monthSummaryFromItems, arcPrevLatest, arcPrevLiveItem, arcPrevHtml, refreshArcPrev, render, applyDiscFilter, checklistHtml, discNotesForReport, archiveMonthHtml, calcProfit, CALC_FUNDS, openFundCalc, faWords, calcGroupDigits, settingsPbkdf2, settingsUnlocked };
+window.App = { state, findBranchScopes, scopedTickets, filterBranchTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows, fundOK, fundCanon, FUND_DIRECTORY, ticketBreakdown, regBasisCounts, checklistGroups, checklistText, LEARN_KB, learnReportTarget, LEARN_REPORT_RULES, REPORT_SECTION_GUIDES, openReportSection, openLearnItem, branchKey, archiveMonthLabel, archiveMonths, archivePrevItem, archiveCompareRows, archiveMetricsSnapshot, archiveIssueCount, money, jAddDays, jSerial, trendMetrics, trendSummary, svgTrend, trendSheetRows, refreshTrend, readMonthSummary, ensureMonthSummary, monthSummarySheetRows, monthSummaryOfBranch, monthSummaryFromItems, arcPrevLatest, arcPrevLiveItem, arcPrevHtml, refreshArcPrev, render, applyDiscFilter, checklistHtml, discNotesForReport, archiveMonthHtml, calcProfit, CALC_FUNDS, openFundCalc, faWords, calcGroupDigits, settingsPbkdf2, settingsUnlocked, refreshFundRates };
 </script>
 </body>
 </html>
