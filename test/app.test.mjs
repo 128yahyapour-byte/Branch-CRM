@@ -1077,6 +1077,51 @@ const defaultRows = [...window.document.querySelectorAll("#calcTable tbody tr")]
 eq(defaultRows.length, 5, "every fund row is filled from the built-in rates with no settings at all");
 eq([...defaultRows[0].querySelectorAll("td")][1], App.money(App.calcProfit(100000000, 1, 29, true).profit), "ganjineh uses its built-in default rate (29%)");
 
+/* شبکهٔ شعبه: همهٔ سیستم‌ها آرشیو، یادداشت و فایل‌ها را از رایانهٔ اصلی می‌خوانند و همان‌جا ثبت می‌کنند */
+window.localStorage.removeItem("gozareshgiri-disc-notes");
+const lanCalls = [];
+const lanItems = [
+  { id: "L1", branch: "مشهد", day: "1405/09/19", recipient: "حسین یحیی پور", issues: 2, savedAt: "2025-12-21T10:00:00Z",
+    has: { xlsx: true, pdf: true, branchFile: true, crmFile: true }, hasFiles: true,
+    branchFile: { name: "branch.csv" }, crmFile: { name: "crm.xlsx" },
+    metrics: { issues: 2, buyA: 1000000000, sellA: 0, net: 1000000000, uniCrm: 1, uniBranch: 1 } },
+  { id: "L2", branch: "مشهد", day: "1405/09/18", recipient: "حسین یحیی پور", issues: 1, savedAt: "2025-12-20T10:00:00Z",
+    has: { xlsx: false, pdf: false, branchFile: false, crmFile: false }, hasFiles: false,
+    metrics: { issues: 1, buyA: 500000000, sellA: 0, net: 500000000 } }
+];
+window.fetch = async (url, opts) => {
+  lanCalls.push({ url: String(url), method: (opts && opts.method) || "GET", body: opts && opts.body ? JSON.parse(opts.body) : null });
+  if (String(url).startsWith("api/archive/list")) return { ok: true, json: async () => ({ ok: true, items: lanItems }) };
+  if (String(url).startsWith("api/disc-notes")) {
+    if (opts && opts.method === "POST") return { ok: true, json: async () => ({ ok: true, notes: {} }) };
+    return { ok: true, json: async () => ({ ok: true, notes: { k1: "یادداشت از سیستم دیگر" } }) };
+  }
+  if (String(url).startsWith("api/archive/save")) return { ok: true, json: async () => ({ ok: true }) };
+  return { ok: false, status: 404, json: async () => ({}) };
+};
+App.state.step = 1;
+eq(await App.detectShared(true), "lan", "the shared branch server is found on the network");
+eq(App.SHARED.kind, "lan", "shared data mode switches on");
+eq(window.document.querySelector("#archiveListBtn").classList.contains("hidden"), false, "archive button appears on network systems");
+eq(window.document.querySelector("#arcPrevBtn").disabled, false, "compare-with-archive button turns on from the network archive");
+const lanList = await App.sharedArchiveList();
+eq(lanList.length, 2, "archive list comes from the main computer");
+const lanMonth = App.archiveMonthHtml({ label: "آذر ۱۴۰۵", items: lanList });
+eq(lanMonth.includes('data-open="L1"') && !lanMonth.includes('data-open="L1" disabled'), true, "archived report with files can be reopened from the network list");
+eq(lanMonth.includes('data-open="L2" disabled'), true, "archived report without files keeps its reopen button disabled");
+eq(lanMonth.includes('data-kind="xlsx"'), true, "export buttons follow the files the server reports");
+eq(lanMonth.includes('data-kind="branchFile"'), true, "branch file export is offered from the shared archive");
+eq(lanMonth.includes('data-kind="pdf"'), true, "a report with PDF offers its PDF button");
+const lanMonthBare = App.archiveMonthHtml({ label: "آذر ۱۴۰۵", items: [lanItems[1]] });
+eq(lanMonthBare.includes("data-kind="), false, "a report without files offers no export button");
+await App.sharedArchiveSave({ name: "گزارش", branch: "مشهد", day: "1405/09/19" });
+eq(lanCalls.some(c => c.url.startsWith("api/archive/save") && c.method === "POST" && c.body.branch === "مشهد"), true, "reports from other systems are saved to the shared archive");
+eq(await App.refreshDiscNotes(), true, "notes saved on the main computer arrive on other systems");
+eq(JSON.parse(window.localStorage.getItem("gozareshgiri-disc-notes")).k1, "یادداشت از سیستم دیگر", "shared note is kept locally");
+App.saveDiscNote("k2", "پیگیری از این سیستم");
+eq(lanCalls.some(c => c.url.startsWith("api/disc-notes") && c.method === "POST" && c.body.key === "k2" && c.body.text === "پیگیری از این سیستم"), true, "a note saved here goes to the shared server");
+delete window.fetch;
+
 /* keep a copy for the python/openpyxl validation step */
 writeFileSync("test-out.xlsx", Buffer.from(xlsxAb));
 console.log(failed === 0 ? "ALL TESTS PASSED" : failed + " FAILURES");

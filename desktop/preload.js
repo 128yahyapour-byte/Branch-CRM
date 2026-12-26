@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld("desktop", {
   archiveList: () => ipcRenderer.invoke("archive:list"),
   archiveSave: item => ipcRenderer.invoke("archive:save", item),
   archiveExportFile: (id, kind) => ipcRenderer.invoke("archive:export-file", id, kind),
+  notesGet: () => ipcRenderer.invoke("notes:get"),
+  notesSet: (key, text) => ipcRenderer.invoke("notes:set", key, text),
   settingsGetSaveDir: () => ipcRenderer.invoke("settings:get-save-dir"),
   settingsChooseSaveDir: () => ipcRenderer.invoke("settings:choose-save-dir"),
   settingsOpenSaveDir: () => ipcRenderer.invoke("settings:open-save-dir"),

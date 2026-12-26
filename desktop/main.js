@@ -92,6 +92,30 @@ app.whenReady().then(async () => {
   /* آرشیو گزارش‌ها: در پوشه داده خود نرم‌افزار (AppData) نگه‌داری می‌شود؛ فقط اضافه می‌شود و حذف ندارد */
   ipcMain.handle("archive:list", async () => (await readJSON(archiveFile(), { items: [] })).items || []);
   ipcMain.handle("app:version", () => app.getVersion());
+  /* یادداشت‌های پیگیری مغایرت‌ها: روی رایانهٔ اصلی شعبه نگه داشته می‌شود و از شبکه به همهٔ سیستم‌ها داده می‌شود.
+     یادداشت پاک‌شده به‌صورت رشتهٔ خالی می‌ماند تا پاک شدنش روی سیستم‌های دیگر هم اعمال شود. */
+  const notesFile = () => path.join(app.getPath("userData"), "disc-notes.json");
+  const noteText = t => String(t ?? "").replace(/\s+/g, " ").trim().slice(0, 280);
+  const readDiscNotes = async () => {
+    const raw = await readJSON(notesFile(), {});
+    const out = {};
+    if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+      for (const [k, v] of Object.entries(raw)) {
+        if (typeof k === "string" && k && k.length <= 400 && typeof v === "string") out[k] = noteText(v);
+      }
+    }
+    return out;
+  };
+  const setDiscNote = async (key, text) => {
+    const k = String(key ?? "").trim().slice(0, 400);
+    if (!k) return { ok: false };
+    const map = await readDiscNotes();
+    map[k] = noteText(text);
+    await fsp.writeFile(notesFile(), JSON.stringify(map));
+    return { ok: true, notes: map };
+  };
+  ipcMain.handle("notes:get", async () => readDiscNotes());
+  ipcMain.handle("notes:set", async (e, key, text) => setDiscNote(key, text));
 
   /* تنظیمات: پوشه ذخیره گزارش‌ها روی دیسک کاربر (ساختار: گزارشات روزانه/شعبه/سال/ماه/روز/ساعت و شماره گزارش) */
   const settingsFile = () => path.join(app.getPath("userData"), "settings.json");
@@ -446,6 +470,16 @@ app.whenReady().then(async () => {
   /* دسترسی شعبه: همان گزارش به‌صورت صفحه شبکه (LAN) سرو می‌شود تا در سایر سیستم‌های شعبه هم باز شود */
   const lan = { server: null, port: 0 };
   const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".css": "text/css; charset=utf-8" };
+  const MIME_FILE = { ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ".pdf": "application/pdf", ".csv": "text/csv" };
+  const sendJson = (res, code, obj) => {
+    try { res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }); res.end(JSON.stringify(obj)); } catch { /* پاسخ بسته شده */ }
+  };
+  const readBody = (req, limit) => new Promise((resolve, reject) => {
+    let raw = "";
+    req.on("data", c => { raw += c; if (raw.length > limit) { reject(new Error("too-large")); try { req.destroy(); } catch { /* بسته شده */ } } });
+    req.on("end", () => resolve(raw));
+    req.on("error", reject);
+  });
   function startLanServer() {
     const ports = [8089, 8090, 8091, 8092];
     const tryListen = i => {
@@ -454,6 +488,48 @@ app.whenReady().then(async () => {
         try {
           const u = new URL(req.url, "http://lan");
           const pathname = u.pathname;
+          /* ---------- داده‌های مشترک شعبه: همهٔ سیستم‌های شبکه آرشیو، یادداشت‌ها و نرخ‌ها را از این سرور می‌گیرند ---------- */
+          if (pathname === "/api/archive/list" && req.method === "GET") {
+            archiveItems().then(items => sendJson(res, 200, { ok: true, items: items.map(it => compactArchiveItem(it, u.searchParams.get("xlsx") === "1")) }))
+              .catch(() => sendJson(res, 500, { ok: false, items: [] }));
+            return;
+          }
+          if (pathname === "/api/archive/item" && req.method === "GET") {
+            const id = u.searchParams.get("id") || "";
+            archiveItems().then(items => sendJson(res, 200, { ok: true, item: items.find(x => x && x.id === id) || null }))
+              .catch(() => sendJson(res, 500, { ok: false, item: null }));
+            return;
+          }
+          if (pathname === "/api/archive/export" && req.method === "GET") {
+            const id = u.searchParams.get("id") || "", kind = u.searchParams.get("kind") || "";
+            const pick = ARCHIVE_FIELDS[kind];
+            archiveItems().then(items => {
+              const item = items.find(x => x && x.id === id);
+              if (!item || !pick) return sendJson(res, 404, { ok: false });
+              const [defaultName, b64, ext] = pick(item);
+              if (!b64) return sendJson(res, 404, { ok: false });
+              sendJson(res, 200, { ok: true, name: String(defaultName || item.name || "file").replace(/[\\/:*?"<>|]/g, "-") + ext, mime: MIME_FILE[ext] || "application/octet-stream", b64 });
+            }).catch(() => sendJson(res, 500, { ok: false }));
+            return;
+          }
+          if (pathname === "/api/archive/save" && req.method === "POST") {
+            readBody(req, 80 * 1024 * 1024).then(async raw => {
+              await saveArchiveItem(JSON.parse(raw || "{}"));
+              sendJson(res, 200, { ok: true });
+            }).catch(() => { try { sendJson(res, 400, { ok: false }); } catch { /* پاسخ بسته شده */ } });
+            return;
+          }
+          if (pathname === "/api/disc-notes") {
+            if (req.method === "POST") {
+              readBody(req, 262144).then(async raw => {
+                const body = JSON.parse(raw || "{}");
+                sendJson(res, 200, await setDiscNote(body && body.key, body && body.text));
+              }).catch(() => { try { sendJson(res, 400, { ok: false }); } catch { /* پاسخ بسته شده */ } });
+              return;
+            }
+            readDiscNotes().then(notes => sendJson(res, 200, { ok: true, notes })).catch(() => sendJson(res, 500, { ok: false, notes: {} }));
+            return;
+          }
           /* API تبدیل و دستیار برای سایر سیستم‌های شعبه (همان مبدأ، بدون CORS) */
           if (pathname === "/api/fund-rates") {
             if (req.method === "POST") {
@@ -578,7 +654,26 @@ app.whenReady().then(async () => {
       sites: names(r.sites), branches: names(r.branches)
     };
   };
-  ipcMain.handle("archive:save", async (e, item) => {
+  async function archiveItems() {
+    const data = await readJSON(archiveFile(), { items: [] });
+    return Array.isArray(data.items) ? data.items : [];
+  }
+  /* برای فهرست شبکه، فایل‌های سنگین (PDF، اکسل و فایل‌های برنچ/CRM) فرستاده نمی‌شوند تا فهرست تند بیاید؛
+     فقط وجود و نام آن‌ها می‌ماند و هنگام باز کردن یا دانلود کامل خوانده می‌شوند */
+  const compactArchiveItem = (it, keepXlsx) => {
+    const out = Object.assign({}, it);
+    out.has = {
+      xlsx: Boolean(it.xlsx), pdf: Boolean(it.pdf),
+      branchFile: Boolean(it.branchFile && it.branchFile.b64), crmFile: Boolean(it.crmFile && it.crmFile.b64)
+    };
+    out.hasFiles = out.has.branchFile && out.has.crmFile;
+    delete out.pdf;
+    if (!keepXlsx) delete out.xlsx;
+    if (out.branchFile) out.branchFile = { name: String(it.branchFile.name || "") };
+    if (out.crmFile) out.crmFile = { name: String(it.crmFile.name || "") };
+    return out;
+  };
+  async function saveArchiveItem(item) {
     const data = await readJSON(archiveFile(), { items: [] });
     data.items = data.items || [];
     data.items.unshift({
@@ -591,7 +686,8 @@ app.whenReady().then(async () => {
     await fsp.writeFile(archiveFile(), JSON.stringify(data));
     try { await writeReportFiles(item); } catch (err) { console.log("structured save skipped:", err.message); }
     return true;
-  });
+  }
+  ipcMain.handle("archive:save", async (e, item) => saveArchiveItem(item));
   ipcMain.handle("archive:pdf", async e => {
     const win = BrowserWindow.fromWebContents(e.sender);
     if (!win) return null;

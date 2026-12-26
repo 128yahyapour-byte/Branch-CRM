@@ -1598,6 +1598,7 @@ function saveDiscNote(key, text) {
   const value = String(text ?? "").replace(/\s+/g, " ").trim().slice(0, DISC_NOTE_MAX);
   if (value) map[k] = value; else delete map[k];
   writeDiscNotes(map);
+  pushDiscNote(k, value);
   return value;
 }
 const noteClip = (s, n) => {
@@ -2039,9 +2040,10 @@ async function readTrend() {
   const key = sel.key || (sel.branch ? branchKey(sel.branch) : "");
   const stamp = key + "|" + day;
   if (!day) return { stamp, days: [], summary: trendSummary([]), source: "none", live: false, legacy: 0 };
-  if (typeof desktop?.archiveList !== "function") return { stamp, days: [], summary: trendSummary([]), source: "unavailable", live: false, legacy: 0 };
+  if (!archiveAvailable()) { if (!useDesktopArchive()) await detectShared(); }
+  if (!archiveAvailable()) return { stamp, days: [], summary: trendSummary([]), source: "unavailable", live: false, legacy: 0 };
   let items = [];
-  try { items = (await desktop.archiveList()) || []; } catch { items = []; }
+  try { items = (await sharedArchiveList()) || []; } catch { items = []; }
   /* برای هر روز، تازه‌ترین بستهٔ بایگانی‌شدهٔ همین شعبه معیار است */
   const byDay = new Map();
   for (const it of items) {
@@ -2349,9 +2351,10 @@ async function readMonthSummary() {
   const stamp = monthSummaryStamp();
   const branches = (state.branches || []).map(b => String(b || "").trim()).filter(Boolean);
   if (!branches.length) return { stamp, source: "none", branches: [] };
-  if (typeof desktop?.archiveList !== "function") return { stamp, source: "unavailable", branches: [] };
+  if (!archiveAvailable()) { if (!useDesktopArchive()) await detectShared(); }
+  if (!archiveAvailable()) return { stamp, source: "unavailable", branches: [] };
   let items = [];
-  try { items = (await desktop.archiveList()) || []; } catch { return { stamp, source: "unavailable", branches: [] }; }
+  try { items = (await sharedArchiveList(true)) || []; } catch { return { stamp, source: "unavailable", branches: [] }; }
   return { stamp, source: "archive", branches: await monthSummaryFromItems(branches, items) };
 }
 async function ensureMonthSummary() {
@@ -3070,6 +3073,8 @@ function showReport() {
   const dbgBtn = $("debugSaveBtn");
   if (dbgBtn) dbgBtn.hidden = !(state.sourceFiles?.branch && state.sourceFiles?.crm);
   if (window.__archiveAutoSave) window.__archiveAutoSave();
+  /* یادداشت‌های ثبت‌شده روی سیستم‌های دیگر شعبه هم در همین گزارش دیده شوند */
+  refreshDiscNotes().then(changed => { if (changed && state.step === 6) render(); }).catch(() => false);
 }
 async function handleUpload(input, type) {
   const branch = type === "branch", step = branch ? 2 : 5;
@@ -3154,6 +3159,121 @@ const fromBase64Bytes = b64 => {
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out;
 };
+/* ---------- دادهٔ مشترک شعبه: آرشیو گزارش‌ها، یادداشت‌ها، نرخ سود و فایل‌ها روی رایانهٔ اصلی شعبه ذخیره می‌شوند
+   و همهٔ سیستم‌های شبکه و پوستهٔ ویندوزی از همان یک منبع می‌خوانند و در همان ثبت می‌کنند ---------- */
+const SHARED = { kind: "none", items: null };
+const useDesktopArchive = () => Boolean(desktop && typeof desktop.archiveList === "function");
+const archiveAvailable = () => useDesktopArchive() || SHARED.kind === "lan";
+const sharedFetch = async (path, opts, ms) => {
+  if (typeof fetch !== "function") throw new Error("fetch-unavailable");
+  const o = Object.assign({ cache: "no-store" }, opts || {});
+  const ctl = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = ctl ? setTimeout(() => { try { ctl.abort(); } catch { /* پایان یافته */ } }, ms || 8000) : null;
+  try {
+    const r = await fetch(path, ctl ? Object.assign(o, { signal: ctl.signal }) : o);
+    if (!r || !r.ok) throw new Error("HTTP " + (r && r.status));
+    return await r.json();
+  } finally { if (timer) clearTimeout(timer); }
+};
+const sharedPost = (path, body, ms) => sharedFetch(path, {
+  method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body || {})
+}, ms);
+/* فهرست آرشیو شعبه: در پوستهٔ ویندوزی از حافظهٔ خود برنامه، در مرورگرهای شبکه از سرور رایانهٔ اصلی */
+async function sharedArchiveList(withXlsx) {
+  if (useDesktopArchive()) return (await desktop.archiveList()) || [];
+  const j = await sharedFetch("api/archive/list" + (withXlsx ? "?xlsx=1" : ""), null, 15000);
+  if (!j || !j.ok || !Array.isArray(j.items)) throw new Error("archive-unavailable");
+  SHARED.items = j.items;
+  return j.items;
+}
+/* یک گزارش کامل (با فایل‌های برنچ و CRM) برای بازکردن دوباره */
+async function sharedArchiveItem(id) {
+  if (useDesktopArchive()) return ((await desktop.archiveList()) || []).find(x => x && x.id === id) || null;
+  const j = await sharedFetch("api/archive/item?id=" + encodeURIComponent(id), null, 60000);
+  return j && j.ok && j.item ? j.item : null;
+}
+/* ذخیرهٔ گزارش از هر سیستم شعبه در همان آرشیو مشترک رایانهٔ اصلی */
+async function sharedArchiveSave(item) {
+  if (desktop && typeof desktop.archiveSave === "function") return desktop.archiveSave(item);
+  const j = await sharedPost("api/archive/save", item, 300000);
+  if (!j || !j.ok) throw new Error("ذخیره روی سرور شعبه ممکن نشد.");
+  return true;
+}
+/* دریافت فایل‌های یک گزارش بایگانی: در پوستهٔ ویندوزی با پنجرهٔ ذخیره، در مرورگر با دانلود مستقیم */
+async function sharedArchiveExport(id, kind) {
+  if (desktop && typeof desktop.archiveExportFile === "function") {
+    const p = await desktop.archiveExportFile(id, kind);
+    return p ? { name: String(p).split(/[\\/]/).pop() || p, path: p } : null;
+  }
+  const j = await sharedFetch("api/archive/export?id=" + encodeURIComponent(id) + "&kind=" + encodeURIComponent(kind), null, 120000);
+  if (!j || !j.ok || !j.b64) return null;
+  const blob = new Blob([fromBase64Bytes(j.b64)], { type: j.mime || "application/octet-stream" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = j.name || "گزارش";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  return { name: j.name || "گزارش", path: "" };
+}
+/* یادداشت‌های پیگیری هم روی سرور شعبه ذخیره می‌شوند تا همهٔ سیستم‌ها یک‌جا ببینند */
+async function sharedNotesPull() {
+  if (desktop && typeof desktop.notesGet === "function") {
+    try { const n = await desktop.notesGet(); return n && typeof n === "object" ? n : null; } catch { return null; }
+  }
+  try {
+    const j = await sharedFetch("api/disc-notes", null, 5000);
+    return j && j.ok && j.notes && typeof j.notes === "object" ? j.notes : null;
+  } catch { return null; }
+}
+function pushDiscNote(key, text) {
+  const k = String(key || "");
+  if (!k) return;
+  if (desktop && typeof desktop.notesSet === "function") { Promise.resolve(desktop.notesSet(k, text)).catch(() => {}); return; }
+  if (typeof fetch !== "function") return;
+  sharedPost("api/disc-notes", { key: k, text: String(text ?? "") }, 5000).catch(() => {});
+}
+let notesSyncing = false;
+/* یادداشت‌های سرور شعبه را با حافظهٔ همین سیستم یکی می‌کند؛ اگر چیزی تازه آمد true برمی‌گرداند */
+async function refreshDiscNotes() {
+  if (notesSyncing) return false;
+  notesSyncing = true;
+  try {
+    const remote = await sharedNotesPull();
+    if (!remote) return false;
+    const local = readDiscNotes();
+    let changed = false;
+    for (const [k, v] of Object.entries(remote)) {
+      const text = String(v ?? "").trim();
+      if (text) { if (local[k] !== text) { local[k] = text; changed = true; } }
+      else if (local[k]) { delete local[k]; changed = true; }
+    }
+    writeDiscNotes(local);
+    /* یادداشت‌هایی که فقط روی همین سیستم ثبت شده‌اند (مثلاً وقتی سرور در دسترس نبود) به سرور هم فرستاده می‌شوند */
+    for (const [k, v] of Object.entries(local)) if (!(k in remote) && String(v ?? "").trim()) pushDiscNote(k, v);
+    return changed;
+  } finally { notesSyncing = false; }
+}
+/* بررسی یک‌بار سرور شبکهٔ شعبه: اگر در دسترس بود، بخش‌های آرشیو و مقایسه برای این مرورگر هم فعال می‌شوند */
+let sharedProbeAt = 0;
+async function detectShared(force) {
+  if (useDesktopArchive()) { SHARED.kind = "desktop"; enableArchiveUi(); return "desktop"; }
+  if (typeof fetch !== "function") return "none";
+  const now = Date.now();
+  if (!force && now - sharedProbeAt < 15000) return SHARED.kind === "lan" ? "lan" : "none";
+  sharedProbeAt = now;
+  try {
+    const j = await sharedFetch("api/archive/list", null, 4000);
+    if (j && j.ok && Array.isArray(j.items)) {
+      SHARED.kind = "lan";
+      SHARED.items = j.items;
+      enableArchiveUi();
+      return "lan";
+    }
+  } catch { /* سرور شبکهٔ شعبه در دسترس نیست */ }
+  return "none";
+}
 /* اعداد همین گزارش برای فهرست ماهانه و مقایسهٔ بایگانی؛ اعداد روند ۳۰ روزه هم با آن‌ها ذخیره می‌شوند */
 function archiveMetricsSnapshot() {
   const d = state.disc || {}, t = state.totals || {};
@@ -3304,10 +3424,11 @@ async function refreshArcPrev(listFn) {
   const box = $("arcPrevBox");
   if (!box) return;
   const sel = state.selected || {};
+  if (typeof listFn !== "function" && !archiveAvailable() && !useDesktopArchive()) await detectShared(true);
   const list = typeof listFn === "function" ? listFn
-    : (typeof desktop?.archiveList === "function" ? () => desktop.archiveList() : null);
+    : (archiveAvailable() ? () => sharedArchiveList() : null);
   if (!list) {
-    box.innerHTML = '<p class="muted">آرشیو در این نشست در دسترس نیست؛ مقایسه با آخرین روز بایگانی فقط در نسخهٔ نصب‌شدهٔ ویندوزی ساخته می‌شود.</p>';
+    box.innerHTML = '<p class="muted">آرشیو در این نشست در دسترس نیست؛ مقایسه با آخرین روز بایگانی فقط در پوستهٔ ویندوزی یا از شبکهٔ شعبه ساخته می‌شود.</p>';
     return;
   }
   box.innerHTML = '<p class="muted">در حال خواندن آخرین روز بایگانی این شعبه…</p>';
@@ -3345,12 +3466,13 @@ const showArchiveHub = () => {
 };
 async function openArchiveBranchView(presetBranch) {
   showArchiveHub();
-  if (typeof desktop?.archiveList !== "function") {
-    $("hubView").innerHTML = "<h3>بایگانی شعبه</h3><p class=\"muted\">این بخش در نسخه نصب‌شده پوسته نیست؛ نصاب تازه پوسته را یک‌بار نصب کنید.</p>";
+  if (!archiveAvailable()) await detectShared(true);
+  if (!archiveAvailable()) {
+    $("hubView").innerHTML = "<h3>بایگانی شعبه</h3><p class=\"muted\">آرشیو مشترک شعبه در دسترس نیست. نرم‌افزار را از نشانی شبکهٔ رایانهٔ اصلی شعبه باز کنید (نشانی‌ها در «تنظیمات» رایانهٔ اصلی نشان داده می‌شود) یا نصاب تازهٔ پوسته را یک‌بار نصب کنید.</p>";
     return;
   }
   $("hubView").innerHTML = "<h3>بایگانی شعبه</h3><p class=\"muted\">در حال خواندن گزارش‌های ذخیره‌شده…</p>";
-  try { archiveView.items = (await desktop.archiveList()) || []; } catch { archiveView.items = []; }
+  try { await refreshDiscNotes().catch(() => false); archiveView.items = (await sharedArchiveList()) || []; } catch { archiveView.items = []; }
   const key = presetBranch ? branchKey(presetBranch) : "";
   if (key) archiveView.branch = key;
   archiveView.picked = [];
@@ -3359,10 +3481,12 @@ async function openArchiveBranchView(presetBranch) {
 /* عملیات هر گزارش بایگانی؛ حذف ندارد چون هیچ داده‌ای پاک نمی‌شود */
 function archiveRowActions(item) {
   const kinds = [["xlsx", "اکسل"], ["pdf", "PDF"], ["branchFile", "برنچ"], ["crmFile", "CRM"]];
-  const canOpen = Boolean(item.branchFile?.b64 && item.crmFile?.b64);
+  /* در فهرست شبکه، فایل‌های سنگین فرستاده نمی‌شوند؛ وجودشان با has و hasFiles مشخص است */
+  const has = k => (item.has && typeof item.has === "object" ? Boolean(item.has[k]) : Boolean(item[k]));
+  const hasOpen = Boolean(item.hasFiles || (item.branchFile?.b64 && item.crmFile?.b64));
   return '<div class="arc-actions">' +
-    '<button type="button" data-open="' + item.id + '"' + (canOpen ? "" : ' disabled title="بستهٔ این گزارش فایل برنچ و CRM را ندارد"') + ">باز کردن</button>" +
-    kinds.filter(([k]) => item[k]).map(([k, label]) =>
+    '<button type="button" data-open="' + item.id + '"' + (hasOpen ? "" : ' disabled title="بستهٔ این گزارش فایل برنچ و CRM را ندارد"') + ">باز کردن</button>" +
+    kinds.filter(([k]) => has(k)).map(([k, label]) =>
       '<button type="button" class="secondary" data-kind="' + k + '" data-id="' + item.id + '">' + label + "</button>").join("") + "</div>";
 }
 function archiveMonthHtml(month) {
@@ -3413,7 +3537,7 @@ function renderArchiveBranchView() {
   archiveView.picked = archiveView.picked.filter(id => items.some(i => i.id === id));
   if (!items.length) {
     $("hubView").innerHTML = "<h3>بایگانی شعبه</h3>" +
-      '<p class="muted">هنوز گزارشی در آرشیو این دستگاه ذخیره نشده است. گزارش هر روز، پس از ساخته‌شدن، خودکار در همین بایگانی ثبت می‌شود.</p>';
+      '<p class="muted">هنوز گزارشی در آرشیو مشترک شعبه ذخیره نشده است. گزارش هر روز، پس از ساخته‌شدن، خودکار در همین بایگانی ثبت می‌شود و روی همهٔ سیستم‌های شبکه دیده می‌شود.</p>';
     return;
   }
   const months = archiveMonths(items, archiveView.branch);
@@ -3444,13 +3568,17 @@ function archivePickChange(input) {
 }
 /* بازکردن دوبارهٔ گزارش از بستهٔ JSON ذخیره‌شده در آرشیو (فایل برنچ و CRM همان روز) */
 async function openArchivedReport(id) {
-  const item = (archiveView.items || []).find(x => x.id === id);
+  let item = (archiveView.items || []).find(x => x.id === id);
   if (!item) return;
+  arcMsg("در حال بازکردن گزارش " + arcDayLabel(jDay(item.day) || String(item.day || "")) + "…");
+  /* در فهرست شبکه فقط خلاصه آمده؛ بستهٔ کامل (با فایل برنچ و CRM) جداگانه خوانده می‌شود */
+  if (!(item.branchFile?.b64 && item.crmFile?.b64)) {
+    try { const full = await sharedArchiveItem(id); if (full) item = full; } catch { /* پیام پایین */ }
+  }
   const bf = item.branchFile || {}, cf = item.crmFile || {};
   if (!bf.b64 || !cf.b64) { arcMsg("بستهٔ این گزارش فایل برنچ و CRM را ندارد؛ فقط خروجی اکسل/PDF آن در دسترس است.", true); return; }
   const day = jDay(item.day) || String(item.day || "");
   const key = branchKey(item.branch);
-  arcMsg("در حال بازکردن گزارش " + arcDayLabel(day) + "…");
   try {
     const branchRows = await readReportFile({ arrayBuffer: async () => fromBase64Bytes(bf.b64).buffer }, "branch");
     const crmRows = await readReportFile({ arrayBuffer: async () => fromBase64Bytes(cf.b64).buffer }, "crm");
@@ -3483,77 +3611,90 @@ async function openArchivedReport(id) {
     arcMsg("بازکردن گزارش ممکن نشد: " + (e && e.message ? e.message : e), true);
   }
 }
-if (desktop) {
-  for (const id of ["archiveListBtn"]) $(id).classList.remove("hidden");
-  /* دکمهٔ «مقایسه با آخرین روز بایگانی» فقط با داشتن آرشیو فعال می‌شود؛ بدون آن غیرفعال می‌ماند */
-  if (typeof desktop.archiveList === "function") $("arcPrevBtn").disabled = false;
-  /* ذخیره خودکار: بدون پرسش، همراه با فایل برنچ، فایل CRM، نمایش گزارش، PDF و اکسل؛ به نام گزارش‌گیرنده و با زمان ثبت */
-  const autoSave = async () => {
-    if (state.step !== 6) return;
-    const base = () => {
-      const d = state.disc || { reqAlone: [], tktAlone: [], tktDup: [], amtDiff: [] };
-      return {
-        name: "گزارش تطبیق " + state.selected.branch + " " + state.selected.day.replace(/\//g, "-"),
-        branch: state.selected.branch, day: state.selected.day, recipient: state.recipient,
-        issues: d.reqAlone.length + d.tktAlone.length + d.tktDup.length + d.amtDiff.length,
-        metrics: archiveMetricsSnapshot(),
-        /* ورودی‌های دستی همین گزارش، تا بازکردن دوباره همان نما را بسازد */
-        report: {
-          recipient: state.recipient, manual: state.manual, regManual: state.regManual,
-          sites: state.sites, branches: state.branches
-        }
-      };
+/* ---------- آرشیو مشترک شعبه: ذخیرهٔ خودکار گزارش، بایگانی، مقایسه و بازکردن دوباره ---------- */
+/* این بخش هم در پوستهٔ ویندوزی کار می‌کند و هم در مرورگر سیستم‌های شبکه که از سرور رایانهٔ اصلی باز شده‌اند */
+const canSaveArchive = () => useDesktopArchive() || SHARED.kind === "lan";
+/* ذخیره خودکار: بدون پرسش، همراه با فایل برنچ، فایل CRM، نمایش گزارش، PDF و اکسل؛ به نام گزارش‌گیرنده و با زمان ثبت */
+let autoSaveBusy = false;
+const autoSave = async () => {
+  if (state.step !== 6 || !canSaveArchive() || autoSaveBusy) return;
+  autoSaveBusy = true;
+  const base = () => {
+    const d = state.disc || { reqAlone: [], tktAlone: [], tktDup: [], amtDiff: [] };
+    return {
+      name: "گزارش تطبیق " + state.selected.branch + " " + state.selected.day.replace(/\//g, "-"),
+      branch: state.selected.branch, day: state.selected.day, recipient: state.recipient,
+      issues: d.reqAlone.length + d.tktAlone.length + d.tktDup.length + d.amtDiff.length,
+      metrics: archiveMetricsSnapshot(),
+      /* ورودی‌های دستی همین گزارش، تا بازکردن دوباره همان نما را بسازد */
+      report: {
+        recipient: state.recipient, manual: state.manual, regManual: state.regManual,
+        sites: state.sites, branches: state.branches
+      }
     };
-    /* پوسته‌های قدیمی capturePdf/فایل‌ها را ندارند؛ در نبودشان، آرشیو بدون خطا اما کامل‌تر نشده ذخیره می‌شود */
-    const fullShell = typeof desktop.capturePdf === "function";
-    try {
-      /* شیت روند و جمع‌بندی ماهانه در همین بسته ذخیره می‌شوند؛ پس آرشیو پیش از ساخت اکسل یک‌بار خوانده می‌شود */
-      await ensureTrend().catch(() => null);
-      await ensureMonthSummary().catch(() => null);
-      /* خروجی PDF بایگانی هم افقی (لندسکیپ) گرفته می‌شود */
-      let pdf = "";
-      if (fullShell) {
-        document.body.classList.add("printing-report");
-        try { pdf = await desktop.capturePdf().catch(() => ""); } finally { document.body.classList.remove("printing-report"); }
-      }
-      const sf = state.sourceFiles || {};
-      await desktop.archiveSave(Object.assign(base(), {
-        xlsx: toBase64Bytes(writeXlsx(buildExportSheets())), pdf,
-        branchFile: sf.branch || null, crmFile: sf.crm || null
-      }));
-      feedback("exportMsg", fullShell ? "گزارش به‌همراه فایل‌ها و خروجی‌ها در آرشیو ذخیره شد."
-        : "گزارش در آرشیو ذخیره شد. برای آرشیو کامل (فایل برنچ/CRM و PDF)، نصاب تازه پوسته را یک‌بار دیگر نصب کنید.");
-    } catch (e1) {
-      /* اگر ذخیره کامل (مثلاً به‌خاطر حجم فایل‌ها) نشد، حداقلِ گزارش حتماً ذخیره می‌شود */
-      try {
-        await desktop.archiveSave(Object.assign(base(), { xlsx: toBase64Bytes(writeXlsx(buildExportSheets())) }));
-        feedback("exportMsg", "گزارش در آرشیو ذخیره شد؛ اما فایل‌های ضمیمه ذخیره نشدند. جزئیات: " + (e1 && e1.message ? e1.message : e1), true);
-      } catch (e2) {
-        feedback("exportMsg", "ذخیره آرشیو ممکن نشد. جزئیات: " + (e2 && e2.message ? e2.message : e2), true);
-      }
-    }
   };
-  $("archiveListBtn").onclick = () => openArchiveBranchView(state.selected?.branch);
-  /* رویدادها یک‌بار روی ظرف نما گرفته می‌شوند؛ محتوای آن با هر نما عوض می‌شود */
-  $("hubView").addEventListener("click", async e => {
-    const t = e.target.closest("button");
-    if (!t) return;
-    if (t.dataset.open) { openArchivedReport(t.dataset.open); return; }
-    if (t.dataset.kind && t.dataset.id) {
-      try {
-        const p = await desktop.archiveExportFile(t.dataset.id, t.dataset.kind);
-        if (p) arcMsg("فایل در «" + p + "» ذخیره شد.");
-      } catch (err) { arcMsg("ذخیره فایل ممکن نشد: " + (err && err.message ? err.message : err), true); }
-      return;
+  /* پوستهٔ قدیمی یا مرورگر شبکه capturePdf ندارد؛ در نبودش آرشیو بدون خطا اما بدون PDF ذخیره می‌شود */
+  const fullShell = typeof desktop?.capturePdf === "function";
+  try {
+    /* شیت روند و جمع‌بندی ماهانه در همین بسته ذخیره می‌شوند؛ پس آرشیو پیش از ساخت اکسل یک‌بار خوانده می‌شود */
+    await ensureTrend().catch(() => null);
+    await ensureMonthSummary().catch(() => null);
+    /* خروجی PDF بایگانی هم افقی (لندسکیپ) گرفته می‌شود */
+    let pdf = "";
+    if (fullShell) {
+      document.body.classList.add("printing-report");
+      try { pdf = await desktop.capturePdf().catch(() => ""); } finally { document.body.classList.remove("printing-report"); }
     }
-  });
-  $("hubView").addEventListener("change", e => {
-    const el = e.target;
-    if (!el || !el.dataset) return;
-    if (el.dataset.pick) { archivePickChange(el); return; }
-    if (el.id === "arcBranch") { archiveView.branch = el.value; archiveView.picked = []; renderArchiveBranchView(); }
-  });
+    const sf = state.sourceFiles || {};
+    await sharedArchiveSave(Object.assign(base(), {
+      xlsx: toBase64Bytes(writeXlsx(buildExportSheets())), pdf,
+      branchFile: sf.branch || null, crmFile: sf.crm || null
+    }));
+    feedback("exportMsg", fullShell ? "گزارش به‌همراه فایل‌ها و خروجی‌ها در آرشیو مشترک شعبه ذخیره شد؛ همهٔ سیستم‌های شبکه آن را می‌بینند."
+      : "گزارش به‌همراه فایل برنچ و CRM در آرشیو مشترک شعبه ذخیره شد؛ همهٔ سیستم‌های شبکه آن را می‌بینند.");
+  } catch (e1) {
+    /* اگر ذخیره کامل (مثلاً به‌خاطر حجم فایل‌ها) نشد، حداقلِ گزارش حتماً ذخیره می‌شود */
+    try {
+      await sharedArchiveSave(Object.assign(base(), { xlsx: toBase64Bytes(writeXlsx(buildExportSheets())) }));
+      feedback("exportMsg", "گزارش در آرشیو شعبه ذخیره شد؛ اما فایل‌های ضمیمه ذخیره نشدند. جزئیات: " + (e1 && e1.message ? e1.message : e1), true);
+    } catch (e2) {
+      feedback("exportMsg", "ذخیره آرشیو ممکن نشد. جزئیات: " + (e2 && e2.message ? e2.message : e2), true);
+    }
+  } finally {
+    autoSaveBusy = false;
+  }
+};
+/* با پیدا شدن آرشیو مشترک (پوستهٔ ویندوزی یا سرور شبکهٔ شعبه) این دکمه‌ها فعال می‌شوند */
+function enableArchiveUi() {
+  const first = !window.__archiveAutoSave;
+  $("archiveListBtn").classList.remove("hidden");
+  $("arcPrevBtn").disabled = false;
   window.__archiveAutoSave = autoSave;
+  /* اگر سرور شعبه دیر جواب داد و گزارش همین حالا باز است، همان لحظه در آرشیو مشترک ثبت می‌شود (فقط یک‌بار) */
+  if (first && state.step === 6) autoSave();
+}
+$("archiveListBtn").onclick = () => openArchiveBranchView(state.selected?.branch);
+/* رویدادها یک‌بار روی ظرف نما گرفته می‌شوند؛ محتوای آن با هر نما عوض می‌شود */
+$("hubView").addEventListener("click", async e => {
+  const t = e.target.closest("button");
+  if (!t) return;
+  if (t.dataset.open) { openArchivedReport(t.dataset.open); return; }
+  if (t.dataset.kind && t.dataset.id) {
+    try {
+      const got = await sharedArchiveExport(t.dataset.id, t.dataset.kind);
+      if (got) arcMsg(got.path ? "فایل در «" + got.path + "» ذخیره شد." : "فایل «" + got.name + "» در پوشهٔ Downloads دانلود شد.");
+    } catch (err) { arcMsg("ذخیره فایل ممکن نشد: " + (err && err.message ? err.message : err), true); }
+    return;
+  }
+});
+$("hubView").addEventListener("change", e => {
+  const el = e.target;
+  if (!el || !el.dataset) return;
+  if (el.dataset.pick) { archivePickChange(el); return; }
+  if (el.id === "arcBranch") { archiveView.branch = el.value; archiveView.picked = []; renderArchiveBranchView(); }
+});
+if (desktop) {
+  if (typeof desktop.archiveList === "function") enableArchiveUi();
   /* بازگشت به منوی اصلی از هر جای گزارش */
   for (const id of ["homeBtn", "homeBtn1"]) $(id).classList.remove("hidden");
   const goHome = () => {
@@ -3741,8 +3882,9 @@ $("hubNew").onclick = () => {
 $("hubPast").onclick = () => openArchiveBranchView();
 $("hubStats").onclick = async () => {
   $("hubView").classList.remove("hidden");
+  if (!archiveAvailable()) await detectShared(true);
   let items = [];
-  try { items = typeof desktop?.archiveList === "function" ? await desktop.archiveList() : []; } catch { items = []; }
+  try { items = archiveAvailable() ? await sharedArchiveList() : []; } catch { items = []; }
   const by = key => {
     const counts = Object.create(null);
     for (const i of items) { const k = String(i[key] || "").trim(); if (k) counts[k] = (counts[k] || 0) + 1; }
@@ -3757,7 +3899,7 @@ $("hubStats").onclick = async () => {
     '<div class="muted">جمع گزارش‌های ذخیره‌شده: ' + fa(items.length) + " · جمع مغایرت‌های ثبت‌شده: " + fa(badSum) + "</div>" +
     "<h3>ورود و خروج‌های اخیر (همین دستگاه)</h3>" + table(["کاربر", "ورود", "خروج"], sessions.map(s => [
       escHtml(s.name), escHtml(new Date(s["in"]).toLocaleString("fa-IR")), s.out ? escHtml(new Date(s.out).toLocaleString("fa-IR")) : "در حال کار"
-    ])) + '<p class="hub-note">فهرست‌ها از آرشیو و سوابق همین دستگاه خوانده می‌شود؛ هیچ داده‌ای به بیرون فرستاده نمی‌شود.</p>';
+    ])) + '<p class="hub-note">فهرست گزارش‌ها از آرشیو مشترک شعبه (رایانهٔ اصلی) خوانده می‌شود؛ سوابق ورود و خروج همین دستگاه است؛ هیچ داده‌ای به بیرون فرستاده نمی‌شود.</p>';
 };
 /* ---------- رمز تنظیمات: در حال حاضر تنظیمات بدون رمز باز می‌شود (کد رمز برای اگر بعداً لازم شد نگه داشته شده) ---------- */
 const SETTINGS_LOCK_SALT = "3f9a7c15d2846b0e5a1f8c27b4d39e60";
@@ -3942,12 +4084,13 @@ async function openSettingsPanel() {
   const lanOk = lanInfo && Array.isArray(lanInfo.urls) && lanInfo.urls.length;
   /* تنظیمات فوراً و با نرخ‌های همین دستگاه باز می‌شود؛ شبکه نباید باز شدن آن را معطل کند */
   const fundRates = readFundRates();
+  const lanClient = SHARED.kind === "lan" && !desktop;
   $("hubView").innerHTML =
     "<h3>تنظیمات</h3>" + table(["بخش", "وضعیت"], [
       ["به‌روزرسانی گزارش", "خودکار — در باز شدن برنامه از سایت بررسی و نصب می‌شود"],
       ["حالت آفلاین", "گزارش بدون اینترنت از حافظه خود برنامه باز می‌شود"],
-      ["آرشیو", "ذخیره خودکار: فایل برنچ، فایل CRM، نمایش گزارش، PDF و اکسل"],
-      ["دسترسی شبکه", lanOk ? "فعال — نشانی‌ها در پایین همین صفحه" : (typeof desktop?.lanGet === "function" ? "در انتظار اتصال شبکه" : "نیازمند نصاب تازه پوسته")]
+      ["آرشیو", "ذخیره خودکار گزارش‌ها روی رایانهٔ اصلی شعبه؛ همهٔ سیستم‌های شبکه همان آرشیو، یادداشت‌ها و نرخ‌ها را می‌بینند"],
+      ["دسترسی شبکه", lanClient ? "این سیستم از طریق شبکهٔ شعبه به سرور رایانهٔ اصلی وصل است" : (lanOk ? "فعال — نشانی‌ها در پایین همین صفحه" : (typeof desktop?.lanGet === "function" ? "در انتظار اتصال شبکه" : "نیازمند نصاب تازه پوسته"))]
     ]) +
     "<h3>سود صندوق‌ها (نرخ سالانه)</h3>" +
     '<p class="hub-note">نرخ سود سالانهٔ هر صندوق را همین‌جا به درصد وارد و ذخیره کنید؛ ماشین حساب صندوق‌ها با همین عددها حساب می‌کند و خانهٔ خالی به نرخ پیش‌فرض برنامه برمی‌گردد. نرخ‌ها روی رایانهٔ اصلی شعبه ذخیره و از نشانی شبکه به رایانه‌های دیگر هم داده می‌شود.</p>' +
@@ -3966,13 +4109,17 @@ async function openSettingsPanel() {
       '<div class="muted" id="saveDirNow">مسیر فعلی: ' + (dirNow ? escHtml(dirNow) : "تنظیم نشده") + "</div>" +
       '<div id="saveDirMsg" class="feedback" aria-live="polite"></div>' +
       '<div class="actions"><button type="button" id="chooseSaveDir">انتخاب پوشه ذخیره</button><button type="button" class="secondary" id="openSaveDir"' + (dirNow ? "" : " disabled") + ">باز کردن پوشه</button></div>" :
-      '<p class="hub-note">برای این قابلیت، نصاب تازه پوسته را یک‌بار نصب کنید.</p>') +
+      (SHARED.kind === "lan" ?
+        '<p class="hub-note">مسیر ذخیرهٔ فایل‌های گزارش روی رایانهٔ اصلی شعبه تنظیم می‌شود؛ گزارش‌هایی که از همین سیستم ساخته شوند هم در همان آرشیو و همان پوشهٔ رایانهٔ اصلی ذخیره می‌شوند.</p>' :
+        '<p class="hub-note">برای این قابلیت، نصاب تازه پوسته را یک‌بار نصب کنید.</p>')) +
     "<h3>دسترسی از رایانه‌های دیگر شعبه</h3>" +
     (lanOk ?
       '<p class="hub-note">نرم‌افزار روی همین رایانه به‌صورت صفحه شبکه (LAN) هم باز می‌شود. در سایر سیستم‌های شعبه یکی از این نشانی‌ها را در مرورگر باز کنید (هر دو رایانه به یک مودم/سوئیچ وصل باشند):</p>' +
       '<div class="lan-urls">' + lanInfo.urls.map(u => '<code dir="ltr">' + escHtml(u) + "</code>").join("") + "</div>" +
-      '<p class="hub-note">بار اول ویندوز ممکن است در «فایروال» اجازه بخواهد — گزینه Allow access را بزنید. ورود از رایانه‌های دیگر شعبه بدون رمز است؛ رمز فقط برای بخش تنظیمات است. آرشیو و مسیر ذخیره فقط روی همین رایانه اصلی ثبت می‌شود؛ گزارش‌گیری در هر مرورگر جدا کار می‌کند.</p>' :
-      '<p class="hub-note">برای این قابلیت، نصاب تازه پوسته (نسخه ۱.۵.۰) را یک‌بار نصب کنید و اجازه دسترسی فایروال ویندوز را بدهید.</p>') +
+      '<p class="hub-note">بار اول ویندوز ممکن است در «فایروال» اجازه بخواهد — گزینه Allow access را بزنید. از رایانه‌های دیگر شعبه فقط همین نشانی را در مرورگر باز کنید: ورود بدون رمز است و همهٔ گزارش‌ها، بایگانی، یادداشت‌ها، نرخ سود و فایل‌ها روی همین رایانهٔ اصلی ذخیره می‌شوند و روی همهٔ سیستم‌ها یک‌جا دیده می‌شوند.</p>' :
+      (lanClient ?
+        '<p class="hub-note">این سیستم همین حالا از طریق شبکهٔ شعبه به رایانهٔ اصلی وصل است؛ همهٔ بایگانی، یادداشت‌ها، نرخ سود و فایل‌ها از همان‌جا خوانده و همان‌جا ذخیره می‌شوند.</p>' :
+        '<p class="hub-note">برای این قابلیت، نصاب تازه پوسته (نسخه ۱.۵.۰) را یک‌بار نصب کنید و اجازه دسترسی فایروال ویندوز را بدهید.</p>')) +
     "<h3>سرویس تبدیل (فینوتک سندباکس — رایگان)</h3>" +
     '<p class="hub-note">برای تبدیل کارت به حساب/شبا، یک‌بار در console.finnotech.ir (رایگان) ثبت‌نام کنید، یک اپلیکیشن سندباکس با اسکوپ‌های «facility:card-to-iban:get» و «facility:cc-deposit-iban:get» بسازید و سه مقدار را همین‌جا ذخیره کنید. کلیدها فقط روی همین رایانه می‌مانند.</p>' +
     (canFin ?
@@ -4486,7 +4633,7 @@ $("hubLearn").onclick = () => {
 /* تبدیل کارت به حساب/شبا و حساب به شبا — از سرویس‌بان (فینوتک سندباکس)، رایگان */
 $("hubConvert").onclick = () => {
   $("hubView").classList.remove("hidden");
-  const canConvert = typeof desktop?.convertCardToIban === "function";
+  const canConvert = typeof desktop?.convertCardToIban === "function" || SHARED.kind === "lan";
   $("hubView").innerHTML =
     "<h3>تبدیل کارت به حساب و شبا</h3>" +
     '<p class="hub-note">تبدیل رایگان از سرویس‌بان (سندباکس فینوتک). شماره کارت را وارد کنید تا شماره حساب و شبا برگردد؛ یا شماره حساب را وارد کنید تا شبا ساخته شود.' + (canConvert ? "" : " برای اجرای این ابزار، نصاب تازه پوسته (نسخه ۱.۶.۰) را یک‌بار نصب کنید.") + "</p>" +
@@ -4560,6 +4707,8 @@ const cleanFundRates = input => {
   }
   return out;
 };
+/* نرخ سپردهٔ بانکی مقایسه (پیش‌فرض SettingsStore اپ ibshop) */
+const CALC_BANK_RATE = 20;
 /* نرخ‌های مؤثر: پیش‌فرض‌های همراه برنامه، و هر چه در تنظیمات (یا رایانهٔ اصلی شبکه) ثبت شده باشد */
 function readFundRates() {
   return Object.assign({}, CALC_DEFAULT_RATES, cleanFundRates(readStoredRates()));
@@ -4613,7 +4762,6 @@ async function pushFundRates(map) {
 }
 /* مدت‌های نگهداری برای کلیدهای انتخاب مدت، و نرخ سپردهٔ بانکی مقایسه (پیش‌فرض SettingsStore اپ ibshop) */
 const CALC_PERIODS = [["۱ ماه", 30], ["۳ ماه", 90], ["۶ ماه", 180], ["۱ سال", 365]];
-const CALC_BANK_RATE = 20;
 const calcState = { amount: 0, days: 365 };
 /* محاسبهٔ سود روزشمار بر مبنای ۳۶۵ روز — همان ProfitResult.calculate در FundModels.swift */
 function calcProfit(principal, days, annualRatePercent, compounding) {
@@ -4752,7 +4900,19 @@ function openFundCalc() {
 }
 $("hubCalc").onclick = openFundCalc;
 /* صفحهٔ اول نرم‌افزار (منوی اصلی) در همهٔ جاها نشان داده می‌شود؛ هم در پوستهٔ ویندوزی و هم در مرورگرها */
+if (desktop) SHARED.kind = typeof desktop.archiveList === "function" ? "desktop" : "none";
 startHub();
+/* در مرورگرهای شبکه، یک‌بار سرور شعبه بررسی می‌شود تا آرشیو، مقایسه و ذخیرهٔ خودکار فعال شوند */
+if (!useDesktopArchive()) detectShared().catch(() => "none");
+/* یادداشت‌های پیگیری از سرور مشترک شعبه خوانده می‌شود تا یادداشت‌های ثبت‌شده روی سیستم‌های دیگر هم دیده شوند */
+refreshDiscNotes().catch(() => false);
+/* با برگشتن به این پنجره، یادداشت‌های تازه‌ای که روی سیستم‌های دیگر ثبت شده هم می‌آید */
+window.addEventListener("focus", () => {
+  if (!archiveAvailable()) return;
+  refreshDiscNotes().then(changed => {
+    if (changed && state.step === 6) render();
+  }).catch(() => false);
+});
 $("editAmountsBtn").onclick = () => {
   if (state.step !== 6) return;
   $("reportView").classList.add("hidden");
@@ -4772,7 +4932,7 @@ document.addEventListener("click", e => {
   if (d && d.tagName === "DETAILS") d.open = true;
 });
 
-window.App = { state, findBranchScopes, scopedTickets, filterBranchTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows, fundOK, fundCanon, FUND_DIRECTORY, ticketBreakdown, regBasisCounts, checklistGroups, checklistText, LEARN_KB, learnReportTarget, LEARN_REPORT_RULES, REPORT_SECTION_GUIDES, openReportSection, openLearnItem, branchKey, archiveMonthLabel, archiveMonths, archivePrevItem, archiveCompareRows, archiveMetricsSnapshot, archiveIssueCount, money, jAddDays, jSerial, trendMetrics, trendSummary, svgTrend, trendSheetRows, refreshTrend, readMonthSummary, ensureMonthSummary, monthSummarySheetRows, monthSummaryOfBranch, monthSummaryFromItems, arcPrevLatest, arcPrevLiveItem, arcPrevHtml, refreshArcPrev, render, applyDiscFilter, checklistHtml, discNotesForReport, archiveMonthHtml, calcProfit, CALC_FUNDS, openFundCalc, faWords, calcGroupDigits, settingsPbkdf2, settingsUnlocked, refreshFundRates };
+window.App = { state, findBranchScopes, scopedTickets, filterBranchTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows, fundOK, fundCanon, FUND_DIRECTORY, ticketBreakdown, regBasisCounts, checklistGroups, checklistText, LEARN_KB, learnReportTarget, LEARN_REPORT_RULES, REPORT_SECTION_GUIDES, openReportSection, openLearnItem, branchKey, archiveMonthLabel, archiveMonths, archivePrevItem, archiveCompareRows, archiveMetricsSnapshot, archiveIssueCount, money, jAddDays, jSerial, trendMetrics, trendSummary, svgTrend, trendSheetRows, refreshTrend, readMonthSummary, ensureMonthSummary, monthSummarySheetRows, monthSummaryOfBranch, monthSummaryFromItems, arcPrevLatest, arcPrevLiveItem, arcPrevHtml, refreshArcPrev, render, applyDiscFilter, checklistHtml, discNotesForReport, archiveMonthHtml, calcProfit, CALC_FUNDS, openFundCalc, faWords, calcGroupDigits, settingsPbkdf2, settingsUnlocked, refreshFundRates, SHARED, detectShared, sharedArchiveList, sharedArchiveSave, sharedArchiveExport, sharedArchiveItem, refreshDiscNotes, readDiscNotes, saveDiscNote, archiveAvailable, enableArchiveUi, archiveRowActions, openArchiveBranchView, renderArchiveBranchView };
 </script>
 </body>
 </html>
