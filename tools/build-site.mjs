@@ -5,7 +5,7 @@
    Usage: node tools/build-site.mjs [outDir]   (پیش‌فرض: dist) */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { createRequire } from "node:module";
@@ -50,7 +50,16 @@ document.body.innerHTML="<style>"+${JSON.stringify(
 const appFile = "app." + hashOf(appBundle) + ".js";
 
 /* صفحهٔ ورودی: بدون قفل رمز؛ باندل برنامه را مستقیم باز می‌کند.
-   رمز دسترسی فقط در بخش تنظیمات خود برنامه (index.html) پرسیده می‌شود. */
+   رمز دسترسی فقط در بخش تنظیمات خود برنامه (index.html) پرسیده می‌شود.
+   نشان برنامه (favicon و apple-touch-icon) هم کنار صفحه منتشر می‌شود. */
+const ICONS = ["favicon.png", "apple-touch-icon.png"];
+const iconLinks = [
+  existsSync("favicon.png") ? '<link rel="icon" type="image/png" href="favicon.png">' : "",
+  existsSync("apple-touch-icon.png") ? '<link rel="apple-touch-icon" href="apple-touch-icon.png">' : ""
+].filter(Boolean).join("\n");
+const iconFiles = {};
+if (existsSync("favicon.png")) iconFiles.icon = "favicon.png";
+if (existsSync("apple-touch-icon.png")) iconFiles.touchIcon = "apple-touch-icon.png";
 const indexPage = `<!doctype html>
 <html lang="fa" dir="rtl">
 <head>
@@ -58,8 +67,9 @@ const indexPage = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta http-equiv="Cache-Control" content="no-store">
+<meta name="theme-color" content="#0b4a3e">
 <title>سامانه گزارش نظارت روزانه</title>
-</head>
+${iconLinks ? iconLinks + "\n" : ""}</head>
 <body>
 <script src="${appFile}" defer></script>
 </body>
@@ -75,6 +85,7 @@ mkdirSync(outDir, { recursive: true });
 writeFileSync(path.join(outDir, appFile), appBundle);
 writeFileSync(path.join(outDir, gateFile), gateJs);
 writeFileSync(path.join(outDir, "index.html"), indexPage);
+for (const icon of ICONS) if (existsSync(icon)) copyFileSync(icon, path.join(outDir, icon));
 
 /* مستقیم با node اجرا می‌شود (اسپاون npx.cmd در ویندوز بدون shell ممنوع است) */
 execFileSync(process.execPath, [require.resolve("javascript-obfuscator/bin/javascript-obfuscator"), appFile, gateFile, "--output", ".",
@@ -95,6 +106,6 @@ execFileSync(process.execPath, [require.resolve("javascript-obfuscator/bin/javas
 ], { cwd: outDir, stdio: "inherit" });
 
 /* manifest برای به‌روزرسانی خودکار پوسته دسکتاپ: نام فایل‌های هش‌دار همین نسخه */
-const manifest = { generatedAt: new Date().toISOString(), files: { gate: gateFile, app: appFile } };
+const manifest = { generatedAt: new Date().toISOString(), files: { gate: gateFile, app: appFile, ...iconFiles } };
 writeFileSync(path.join(outDir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 console.log("BUILT:", outDir);
