@@ -3742,7 +3742,7 @@ $("hubPast").onclick = () => openArchiveBranchView();
 $("hubStats").onclick = async () => {
   $("hubView").classList.remove("hidden");
   let items = [];
-  try { items = typeof desktop.archiveList === "function" ? await desktop.archiveList() : []; } catch { items = []; }
+  try { items = typeof desktop?.archiveList === "function" ? await desktop.archiveList() : []; } catch { items = []; }
   const by = key => {
     const counts = Object.create(null);
     for (const i of items) { const k = String(i[key] || "").trim(); if (k) counts[k] = (counts[k] || 0) + 1; }
@@ -4474,7 +4474,7 @@ $("hubLearn").onclick = () => {
 /* تبدیل کارت به حساب/شبا و حساب به شبا — از سرویس‌بان (فینوتک سندباکس)، رایگان */
 $("hubConvert").onclick = () => {
   $("hubView").classList.remove("hidden");
-  const canConvert = typeof desktop.convertCardToIban === "function";
+  const canConvert = typeof desktop?.convertCardToIban === "function";
   $("hubView").innerHTML =
     "<h3>تبدیل کارت به حساب و شبا</h3>" +
     '<p class="hub-note">تبدیل رایگان از سرویس‌بان (سندباکس فینوتک). شماره کارت را وارد کنید تا شماره حساب و شبا برگردد؛ یا شماره حساب را وارد کنید تا شبا ساخته شود.' + (canConvert ? "" : " برای اجرای این ابزار، نصاب تازه پوسته (نسخه ۱.۶.۰) را یک‌بار نصب کنید.") + "</p>" +
@@ -4507,7 +4507,7 @@ $("hubConvert").onclick = () => {
     feedback("cvResult", "در حال تبدیل…");
     try {
       let r;
-      if (desktop.convertCardToIban) {
+      if (typeof desktop?.convertCardToIban === "function") {
         r = mode === "card" ? await desktop.convertCardToIban($("cvCard").value) : await desktop.convertAccountToIban($("cvAccount").value, $("cvBank").value);
       } else {
         const body = mode === "card" ? { card: $("cvCard").value } : { account: $("cvAccount").value, bank: $("cvBank").value };
@@ -4671,7 +4671,8 @@ function openFundCalc() {
   draw();
 }
 $("hubCalc").onclick = openFundCalc;
-if (desktop) startHub(); else showStep(1, false);
+/* صفحهٔ اول نرم‌افزار (منوی اصلی) در همهٔ جاها نشان داده می‌شود؛ هم در پوستهٔ ویندوزی و هم در مرورگرها */
+startHub();
 $("editAmountsBtn").onclick = () => {
   if (state.step !== 6) return;
   $("reportView").classList.add("hidden");
