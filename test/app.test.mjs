@@ -294,7 +294,6 @@ eq(noteCmp.find(r => r.label === "یادداشت‌ها").b, "—", "the other r
 const noteMonth = App.archiveMonthHtml({ label: "آذر ۱۴۰۵", items: noteArc });
 eq(noteMonth.includes("پیگیری با مشتری انجام شد"), true, "archive branch view shows the saved notes");
 eq(noteMonth.includes("data-del"), false, "archive rows carry no delete button — nothing is ever deleted");
-window.sessionStorage.setItem("gozareshgiri-settings-unlocked", "1");
 window.document.querySelector("#hubSettings").click();
 await new Promise(r => setTimeout(r, 0));
 eq(window.document.querySelector("#hubClearArchive"), null, "settings no longer offer clearing the archive");
@@ -1006,19 +1005,12 @@ eq(JSON.parse(window.localStorage.getItem("gozareshgiri-fund-rates")).ganjineh, 
 eq(await App.refreshFundRates(), false, "unchanged remote rates do not rewrite local storage");
 delete window.fetch;
 window.localStorage.removeItem("gozareshgiri-fund-rates");
-/* نرخ سود را تنظیمات می‌پرسد؛ بدون دریافت اینترنتی */
+/* نرخ سود را تنظیمات می‌پرسد؛ بدون دریافت اینترنتی — و تنظیمات بدون رمز باز می‌شود */
 window.localStorage.removeItem("gozareshgiri-fund-rates");
-/* رمز فقط برای تنظیمات: بدون رمز، اول فرم رمز می‌آید */
-window.sessionStorage.removeItem("gozareshgiri-settings-unlocked");
-window.document.querySelector("#hubSettings").click();
-await new Promise(r => setTimeout(r, 0));
-eq(!!window.document.querySelector("#settingsLockForm"), true, "settings ask for the password first");
-eq(window.document.querySelector("#hubView").textContent.includes("ورود به تنظیمات"), true, "the settings lock title is shown");
-eq(window.document.querySelectorAll('#hubView input[id^="rate_"]').length, 0, "settings panel stays closed before the password");
-window.sessionStorage.setItem("gozareshgiri-settings-unlocked", "1");
 window.document.querySelector("#hubSettings").click();
 await new Promise(r => setTimeout(r, 0));
 eq(window.document.querySelectorAll('#hubView input[id^="rate_"]').length, 4, "settings ask for the annual rate of every fund");
+eq(window.document.querySelector("#rate_ganjineh").value, "29", "settings start from the built-in default rate of each fund");
 window.document.querySelector("#rate_ganjineh").value = "30";
 window.document.querySelector("#rate_tadavom").value = "38.9";
 window.document.querySelector("#saveFundRates").click();
@@ -1057,7 +1049,7 @@ eq(calcCells[4], (Math.round(((calcYearly / 100000000) * 100) * 100) / 100).toLo
 const calcTadavomCells = [...calcRows[1].querySelectorAll("td")].map(td => td.textContent);
 eq(calcTadavomCells[0].includes("تداوم اطمینان تمدن"), true, "second row is the second fund");
 eq(calcTadavomCells[1], App.money(App.calcProfit(100000000, 1, 38.9, true).profit), "second fund profit follows its own entered rate");
-eq(window.document.querySelectorAll("#calcTable tbody tr")[2].querySelectorAll("td")[1].textContent, "—", "fund without an entered rate shows a dash");
+eq([...window.document.querySelectorAll("#calcTable tbody tr")[2].querySelectorAll("td")][1], App.money(App.calcProfit(100000000, 1, 29.1, true).profit), "third fund profit follows the rate saved from settings");
 const calcBankCells = [...calcRows[4].querySelectorAll("td")].map(td => td.textContent);
 eq(calcBankCells[0].includes("سپردهٔ بانکی"), true, "bank deposit row closes the list of funds");
 eq(calcBankCells[1], App.money(App.calcProfit(100000000, 1, 20, true).profit), "bank deposit daily profit uses its own rate");
@@ -1075,10 +1067,15 @@ calcAmountField.value = "";
 calcAmountField.dispatchEvent(new window.Event("input"));
 eq(window.document.querySelector("#calcTable").textContent.includes("مبلغ را وارد کنید"), true, "clearing the amount brings the hint back");
 eq(!!window.document.querySelector("#calcSettings"), true, "calculator links to the rate settings");
-/* بی نرخ: پیام راهنما به‌جای جدول */
+/* بدون هیچ تنظیمی هم کار می‌کند: نرخ‌های پیش‌فرض همراه برنامه است */
 window.localStorage.removeItem("gozareshgiri-fund-rates");
 window.document.querySelector("#hubCalc").click();
-eq(window.document.querySelector("#calcTable").textContent.includes("نرخ سود صندوق‌ها وارد نشده"), true, "without any rate the calculator asks for the settings");
+const calcAmountFresh = window.document.querySelector("#calcAmount");
+calcAmountFresh.value = "100000000";
+calcAmountFresh.dispatchEvent(new window.Event("input"));
+const defaultRows = [...window.document.querySelectorAll("#calcTable tbody tr")];
+eq(defaultRows.length, 5, "every fund row is filled from the built-in rates with no settings at all");
+eq([...defaultRows[0].querySelectorAll("td")][1], App.money(App.calcProfit(100000000, 1, 29, true).profit), "ganjineh uses its built-in default rate (29%)");
 
 /* keep a copy for the python/openpyxl validation step */
 writeFileSync("test-out.xlsx", Buffer.from(xlsxAb));

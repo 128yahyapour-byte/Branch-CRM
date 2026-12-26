@@ -3732,7 +3732,7 @@ $("hubLoginForm").addEventListener("submit", e => {
   $("hubView").classList.add("hidden");
   feedback("hubLoginMsg");
 });
-$("hubLogout").onclick = () => { endHubSession(); lockSettings(); startHub(); };
+$("hubLogout").onclick = () => { endHubSession(); startHub(); };
 $("hubNew").onclick = () => {
   $("hub").classList.add("hidden");
   $("wizard").classList.remove("hidden");
@@ -3759,7 +3759,7 @@ $("hubStats").onclick = async () => {
       escHtml(s.name), escHtml(new Date(s["in"]).toLocaleString("fa-IR")), s.out ? escHtml(new Date(s.out).toLocaleString("fa-IR")) : "در حال کار"
     ])) + '<p class="hub-note">فهرست‌ها از آرشیو و سوابق همین دستگاه خوانده می‌شود؛ هیچ داده‌ای به بیرون فرستاده نمی‌شود.</p>';
 };
-/* ---------- رمز تنظیمات: ورود به نرم‌افزار و گزارش‌گیری بدون رمز است؛ فقط بخش تنظیمات رمز می‌خواهد ---------- */
+/* ---------- رمز تنظیمات: در حال حاضر تنظیمات بدون رمز باز می‌شود (کد رمز برای اگر بعداً لازم شد نگه داشته شده) ---------- */
 const SETTINGS_LOCK_SALT = "3f9a7c15d2846b0e5a1f8c27b4d39e60";
 const SETTINGS_LOCK_HASH = "84b8cffd7691f1c5f5421e1a9c1b1e37a969955a27613bf0f2fb69ebaccb7c42";
 const SETTINGS_LOCK_ITER = 600000;
@@ -3923,10 +3923,8 @@ function openSettingsLock() {
   });
   $("settingsCode").focus();
 }
-$("hubSettings").onclick = async () => {
-  if (!settingsUnlocked()) { openSettingsLock(); return; }
-  await openSettingsPanel();
-};
+/* تنظیمات بدون رمز باز می‌شود؛ کارشناس برای دیدن یا تغییر نرخ‌ها نباید کار خاصی بکند */
+$("hubSettings").onclick = async () => { await openSettingsPanel(); };
 async function openSettingsPanel() {
   $("hubView").classList.remove("hidden");
   const canSaveDir = typeof desktop?.settingsChooseSaveDir === "function";
@@ -3984,7 +3982,7 @@ async function openSettingsPanel() {
     '<p class="hub-note">' + (aiSaved ? "موتور اصلی دستیار روی این رایانه فعال است؛ روی سایر سیستم‌های شعبه نیازی به کلید نیست. " : "برای موتور اصلی، در رایانهٔ اصلی شعبه فایل متنی «freemodel.key» حاوی کلید را در پوشهٔ دادهٔ نرم‌افزار یا پوشهٔ Documents بگذارید — بدون هیچ فیلدی برای کاربر. ") + "کلیدها هرگز در تنظیمات قابل مشاهده یا ویرایش نیستند و فقط از همین مسیرها خوانده می‌شوند.</p>" +
     "</div>" +
     "<h3>سود صندوق‌ها (نرخ سالانه)</h3>" +
-    '<p class="hub-note">نرخ سود سالانهٔ هر صندوق را به درصد وارد کنید؛ ماشین حساب صندوق‌ها سود را با همین نرخ‌ها حساب می‌کند. نرخ‌ها روی رایانهٔ اصلی شعبه ذخیره و از نشانی شبکه به رایانه‌های دیگر شعبه هم داده می‌شود تا همه یک عدد ببینند.</p>' +
+    '<p class="hub-note">نرخ سود سالانهٔ هر صندوق به درصد. ماشین حساب بدون هیچ تنظیمی با نرخ‌های پیش‌فرض همراه برنامه کار می‌کند؛ اگر نرخ صندوقی عوض شد همین‌جا تغییر دهید (خالی گذاشتن یعنی برگشت به نرخ پیش‌فرض). نرخ‌ها روی رایانهٔ اصلی شعبه ذخیره و از نشانی شبکه به رایانه‌های دیگر هم داده می‌شود.</p>' +
     '<div class="scope-fields">' +
     CALC_FUNDS.map(f => {
       const rate = Number(fundRates[f.id]) > 0 ? String(fundRates[f.id]) : "";
@@ -4531,7 +4529,7 @@ $("hubConvert").onclick = () => {
     } catch (e) { feedback("cvResult", "تبدیل ممکن نشد: " + (e && e.message ? e.message : e), true); }
   };
 };
-/* ---------- ماشین حساب صندوق‌ها — نرخ سود را کاربر در تنظیمات وارد می‌کند (بدون دریافت اینترنتی) ---------- */
+/* ---------- ماشین حساب صندوق‌ها — نرخ‌های پیش‌فرض همراه برنامه است تا هر سیستمی بدون تنظیم کار کند ---------- */
 /* فهرست صندوق‌ها همان Fund.all در FundModels.swift است: شناسه، نام کامل، نام کوتاه، مدیر و نشانی منبع */
 const CALC_FUNDS = [
   { id: "ganjineh", name: "صندوق سرمایه‌گذاری گنجینه زرین شهر", short: "گنجینه زرین شهر", manager: "تأمین سرمایه تمدن", site: "ganjinehzarinshahr.ir" },
@@ -4539,10 +4537,12 @@ const CALC_FUNDS = [
   { id: "edbi", name: "صندوق سرمایه‌گذاری اندوخته توسعه صادرات آرمانی", short: "اندوخته آرمانی", manager: "تأمین سرمایه تمدن", site: "edbifund.ir" },
   { id: "padash", name: "صندوق سرمایه‌گذاری پاداش اعتماد تمدن", short: "پاداش اعتماد تمدن", manager: "تأمین سرمایه تمدن", site: "padashetemadfund.ir" }
 ];
+/* نرخ سالانهٔ پیش‌فرض (درصد) — تا ماشین حساب روی هر سیستمی بی‌نیاز از تنظیم کار کند؛ در تنظیمات قابل تغییر است */
+const CALC_DEFAULT_RATES = { ganjineh: 29, tadavom: 39.5, edbi: 29.1, padash: 31.2 };
 /* نرخ سود سالانه‌ای که کاربر در «تنظیمات» وارد می‌کند. روی رایانهٔ اصلی شعبه در تنظیمات پوسته هم
    نگه داشته می‌شود و از نشانی شبکه به رایانه‌های دیگر داده می‌شود تا همه یک عدد را ببینند. */
 const FUND_RATES_KEY = "gozareshgiri-fund-rates";
-function readFundRates() {
+function readStoredRates() {
   try {
     const v = JSON.parse(localStorage.getItem(FUND_RATES_KEY) || "{}");
     return v && typeof v === "object" && !Array.isArray(v) ? v : {};
@@ -4559,6 +4559,10 @@ const cleanFundRates = input => {
   }
   return out;
 };
+/* نرخ‌های مؤثر: پیش‌فرض‌های همراه برنامه، و هر چه در تنظیمات (یا رایانهٔ اصلی شبکه) ثبت شده باشد */
+function readFundRates() {
+  return Object.assign({}, CALC_DEFAULT_RATES, cleanFundRates(readStoredRates()));
+}
 /* نرخ‌ها را از پوستهٔ ویندوزی یا رایانهٔ اصلی شبکه می‌خواند؛ اگر تازه‌تر بود، همین‌جا ذخیره و true برمی‌گرداند */
 async function refreshFundRates() {
   if (typeof desktop?.settingsGetFundRates === "function") {
@@ -4566,13 +4570,13 @@ async function refreshFundRates() {
       const r = await desktop.settingsGetFundRates();
       const remote = cleanFundRates(r && r.rates);
       if (Object.keys(remote).length) {
-        if (JSON.stringify(remote) === JSON.stringify(readFundRates())) return false;
+        if (JSON.stringify(Object.assign({}, CALC_DEFAULT_RATES, remote)) === JSON.stringify(readFundRates())) return false;
         writeFundRates(remote);
         return true;
       }
-      /* بار اول: نرخ‌هایی که در همین رایانه بوده به تنظیمات پوسته منتقل می‌شود */
-      const local = cleanFundRates(readFundRates());
-      if (Object.keys(local).length) await desktop.settingsSetFundRates(local);
+      /* بار اول: نرخ‌های دستی همین رایانه به تنظیمات پوسته منتقل می‌شود */
+      const stored = cleanFundRates(readStoredRates());
+      if (Object.keys(stored).length) await desktop.settingsSetFundRates(stored);
       return false;
     } catch { return false; }
   }
@@ -4583,7 +4587,7 @@ async function refreshFundRates() {
     const j = await resp.json();
     const remote = cleanFundRates(j && j.rates);
     if (!Object.keys(remote).length) return false;
-    if (JSON.stringify(remote) === JSON.stringify(readFundRates())) return false;
+    if (JSON.stringify(Object.assign({}, CALC_DEFAULT_RATES, remote)) === JSON.stringify(readFundRates())) return false;
     writeFundRates(remote);
     return true;
   } catch { return false; }
@@ -4649,7 +4653,7 @@ function openFundCalc() {
   $("hubView").classList.remove("hidden");
   $("hubView").innerHTML =
     "<h3>ماشین حساب صندوق‌ها</h3>" +
-    '<p class="hub-note">مبلغ را به ریال وارد کنید و مدت نگهداری را از کلیدهای زیر انتخاب کنید؛ سود روزانه، سود ماهانه، سود همان مدت و نرخ مؤثر همهٔ صندوق‌ها یک‌جا نشان داده می‌شود. نرخ سود هر صندوق همان عددی است که در «تنظیمات» وارد می‌کنید.</p>' +
+    '<p class="hub-note">مبلغ را به ریال وارد کنید و مدت نگهداری را از کلیدهای زیر انتخاب کنید؛ سود روزانه، سود ماهانه، سود همان مدت و نرخ مؤثر همهٔ صندوق‌ها یک‌جا نشان داده می‌شود. نرخ‌های پیش‌فرض همراه برنامه است و اگر نرخی عوض شود در «تنظیمات» به‌روز می‌شود.</p>' +
     '<label class="field" for="calcAmount">مبلغ (ریال)</label>' +
     '<input class="control num" id="calcAmount" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="مثلاً 100,000,000">' +
     '<div class="muted" id="calcWords" aria-live="polite"></div>' +
@@ -4665,7 +4669,7 @@ function openFundCalc() {
     const period = CALC_PERIODS.find(p => p[1] === days) || CALC_PERIODS[CALC_PERIODS.length - 1];
     const entered = CALC_FUNDS.filter(f => Number(rates[f.id]) > 0).length;
     $("calcWords").textContent = amount > 0 ? faWords(amount) + " ریال" : "";
-    $("calcBasis").textContent = "نرخ‌ها از بخش تنظیمات خوانده می‌شود · سپردهٔ بانکی با نرخ " + calcPct(CALC_BANK_RATE) +
+    $("calcBasis").textContent = "سپردهٔ بانکی با نرخ " + calcPct(CALC_BANK_RATE) +
       (entered < CALC_FUNDS.length ? " — نرخ " + fa(CALC_FUNDS.length - entered) + " صندوق هنوز وارد نشده است" : "");
     $("calcPeriodChips").innerHTML = CALC_PERIODS.map(([label, d]) =>
       '<button type="button" class="secondary' + (days === d ? " on" : "") + '" data-calc-days="' + d + '" aria-pressed="' + (days === d ? "true" : "false") + '">' + label + "</button>").join("");
