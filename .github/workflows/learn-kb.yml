@@ -1,0 +1,55 @@
+name: refresh-learn-kb
+# بانک دانش بخش «آموزش» (LEARN_KB) را از فایل docx جزوهٔ امور شعب می‌سازد و به‌صورت آرتیفکت می‌دهد.
+# جزوه در مخزن خصوصی excel-analysis است؛ برای خواندن آن، secret به نام KB_SOURCE_TOKEN با دسترسی
+# «Contents: Read» روی همان مخزن لازم است. اگر فایل docx در پوشهٔ kb/ همین مخزن باشد، همان اولویت دارد.
+# جای‌گذاری آرتیفکت در index.html دستی است و گام‌به‌گام در بخش «آموزش» برنامه توضیح داده شده است.
+on:
+  workflow_dispatch:
+    inputs:
+      source_repo:
+        description: "مخزن نگه‌دارندهٔ فایل جزوه (owner/repo)"
+        default: "128yahyapour-byte/excel-analysis"
+        required: false
+      docx_glob:
+        description: "الگوی نام فایل جزوه در آن مخزن"
+        default: "جزوه*.docx"
+        required: false
+      ref:
+        description: "شاخهٔ مخزن مبدأ"
+        default: "main"
+        required: false
+  push:
+    paths:
+      - "kb/**.docx"
+      - "tools/learn-kb.mjs"
+      - ".github/workflows/learn-kb.yml"
+permissions:
+  contents: read
+concurrency:
+  group: refresh-learn-kb-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: ساخت بانک دانش از جزوه
+        env:
+          SOURCE_REPO: ${{ inputs.source_repo || '128yahyapour-byte/excel-analysis' }}
+          DOCX_GLOB: ${{ inputs.docx_glob || 'جزوه*.docx' }}
+          SOURCE_REF: ${{ inputs.ref || 'main' }}
+          KB_SOURCE_TOKEN: ${{ secrets.KB_SOURCE_TOKEN }}
+        run: node tools/learn-kb.mjs --fetch --out kb-out
+      - name: بررسی خروجی (سینتکس و ۱۴ دسته)
+        run: |
+          node --check kb-out/learn-kb.generated.js
+          node -e "const fs=require('fs');const kb=JSON.parse(fs.readFileSync('kb-out/learn-kb.json','utf8'));if(kb.length!==14)throw new Error('دسته‌ها ۱۴ تا نیستند: '+kb.length);const total=kb.reduce((n,c)=>n+c.items.length,0);if(!total)throw new Error('هیچ آیتمی ساخته نشد');console.log('OK — دسته‌ها:',kb.length,'| آیتم‌ها:',total);"
+      - name: آرتیفکت بانک دانش
+        uses: actions/upload-artifact@v4
+        with:
+          name: learn-kb
+          path: kb-out/
+          if-no-files-found: error

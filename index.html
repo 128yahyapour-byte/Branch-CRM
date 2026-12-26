@@ -185,7 +185,18 @@
   .arc-compare h3 { margin: 4px 0 8px; font-size: 15px; color: var(--teal-deep); }
   .arc-compare .wrap { max-width: 100%; }
   /* چک‌لیست پیگیری مغایرت‌ها: سند چاپی با جای علامت زدن و سطر یادداشت */
-  .disc-tools { margin: 0 14px 10px; }
+  .disc-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 14px 10px; }
+  /* صافی مغایرت‌ها: جست‌وجو و سه فهرست کشویی، شمارنده و دکمهٔ پاک کردن صافی */
+  .disc-filter { display: grid; grid-template-columns: minmax(170px, 2fr) repeat(3, minmax(110px, 1fr)) auto; gap: 8px; align-items: end; margin: 0 14px 10px; }
+  .disc-filter .df-q { display: flex; flex-direction: column; gap: 3px; }
+  .disc-filter input[type=search] { min-height: 38px; border: 1px solid var(--line); border-radius: 9px; padding: 4px 10px; font: inherit; width: 100%; }
+  .disc-filter select { min-height: 38px; border: 1px solid var(--line); border-radius: 9px; padding: 4px 8px; font: inherit; background: #fff; max-width: 100%; }
+  .disc-filter .df-end { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .disc-filter #discCount { white-space: nowrap; }
+  .disc-filter button[disabled] { opacity: .55; cursor: default; }
+  /* سطر و بخشِ پنهان‌شده با صافی: روی کاغذ و در اکسل همه چیز کامل می‌ماند */
+  tr.filt-off, details.disc.filt-off { display: none; }
+  #discNote { margin: 6px 14px 0; }
   .checklist-panel { width: min(940px, 100%); max-height: 86vh; }
   .chk-head { border-bottom: 2px solid var(--teal); padding-bottom: 8px; margin-bottom: 10px; }
   .chk-head h2 { font-size: 18px; margin: 0 0 6px; color: var(--teal-deep); }
@@ -194,7 +205,41 @@
   .chk-sign { display: flex; align-items: baseline; gap: 8px; font-size: 13px; margin-top: 10px; }
   .chk-sign .chk-line { flex: 1 1 160px; min-width: 120px; border-bottom: 1px dotted var(--ink-2); height: 15px; }
   .chk-note { font-size: 12.5px; color: var(--ink-2); margin: 0 0 10px; }
-  .chk-expert { font-size: 13.5px; margin: 14px 0 6px; padding: 4px 10px; color: var(--teal-deep); background: #eef4f5; border-inline-start: 4px solid var(--teal); border-radius: 6px; }
+  .chk-expert { font-size: 13.5px; margin: 14px 0 6px; padding: 4px 10px; color: var(--exp-fg, var(--teal-deep)); background: var(--exp-bg, #eef4f5); border-inline-start: 4px solid var(--exp, var(--teal)); border-radius: 6px; }
+  /* رنگ کارشناسان: هر کارشناس در سند پیگیری و در ستون کارشناسِ جدول‌ها رنگ جدا و ثابت دارد */
+  .chk-expert-sec { --exp: var(--teal); --exp-bg: #eef4f5; --exp-fg: var(--teal-deep); border-inline-start: 3px solid var(--exp); padding-inline-start: 8px; }
+  .exp-t0 { --exp: #1d6fa5; --exp-bg: #e8f1f8; --exp-fg: #14507a; }
+  .exp-t1 { --exp: #2e7d32; --exp-bg: #eaf4ea; --exp-fg: #1f5a23; }
+  .exp-t2 { --exp: #8e3fa8; --exp-bg: #f4ebf9; --exp-fg: #63297a; }
+  .exp-t3 { --exp: #b5482a; --exp-bg: #fbece6; --exp-fg: #8a331c; }
+  .exp-t4 { --exp: #0b7285; --exp-bg: #e6f4f6; --exp-fg: #075562; }
+  .exp-t5 { --exp: #a05a00; --exp-bg: #fbf1e1; --exp-fg: #744000; }
+  .exp-t6 { --exp: #3b5bdb; --exp-bg: #eaeeff; --exp-fg: #2a44a8; }
+  .exp-t7 { --exp: #b02a6c; --exp-bg: #fbe9f2; --exp-fg: #821d4e; }
+  .exp-t8 { --exp: #5c7c2f; --exp-bg: #eef5e4; --exp-fg: #425c1e; }
+  .exp-t9 { --exp: #a1344a; --exp-bg: #fbe9ec; --exp-fg: #781f33; }
+  .exp-chip { display: inline-block; margin: 1px 0 1px 2px; padding: 0 8px; border: 1px solid var(--exp, var(--line)); border-radius: 999px; background: var(--exp-bg, #f4f9f9); color: var(--exp-fg, var(--ink)); font-size: 12px; white-space: nowrap; }
+  /* کد ملی مشتری و دکمهٔ کپی کنار آن */
+  .nid-cell { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .nid-num { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+  .copy-nid { flex: none; display: inline-grid; place-items: center; width: 27px; height: 27px; min-height: 0; padding: 0; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--teal-deep); cursor: pointer; }
+  .copy-nid:hover, .copy-nid:focus-visible { border-color: var(--teal); background: #eef4f5; }
+  .copy-nid.done { border-color: var(--ok); color: var(--ok); }
+  .copy-nid .ic { width: 15px; height: 15px; }
+  /* یادداشت پیگیری: دکمهٔ یادداشت در هر سطر، سطر یادداشت‌دار و ویرایش زیر همان سطر */
+  tr.note-on > td { background: #fffaf0; }
+  .disc-note { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; max-width: 230px; }
+  .disc-note.has { border-inline-start: 3px solid var(--gold); padding-inline-start: 6px; border-radius: 6px; }
+  .note-text { font-size: 12px; color: #6d4a08; overflow-wrap: anywhere; }
+  .note-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; height: 28px; padding: 0 8px; font-size: 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--teal-deep); cursor: pointer; }
+  .note-btn:hover, .note-btn:focus-visible { border-color: var(--gold); background: #fffaef; }
+  .note-btn .ic { width: 15px; height: 15px; }
+  .note-edit { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .note-input { min-height: 30px; width: 190px; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; font: inherit; font-size: 12.5px; }
+  .note-edit button { min-height: 28px; padding: 0 8px; font-size: 12px; }
+  .chk-note-row td { background: #fffaef; color: #6d4a08; font-size: 12px; }
+  .arc-notes { display: flex; flex-direction: column; gap: 3px; }
+  .arc-note { display: block; font-size: 12px; color: #6d4a08; overflow-wrap: anywhere; }
   .chk-table th, .chk-table td { white-space: normal; vertical-align: middle; }
   .chk-table th.chk-tick, .chk-table td.chk-tick { width: 34px; text-align: center; padding: 8px 6px; }
   .chk-box { width: 15px; height: 15px; margin: 0; cursor: pointer; }
@@ -234,10 +279,18 @@
   .learn-fav.on { color: var(--gold); }
   .learn-fav.on .ic { fill: currentColor; }
   .learn-label { margin: 10px 0 -2px; font-size: 12px; }
+  /* راهنمای تازه‌سازی بانک دانش: گام‌های شماره‌دار با نام‌های لاتین درون‌متنی */
+  #kbRefresh ol { margin: 4px 22px 10px 0; padding: 0; }
+  #kbRefresh li { margin: 4px 0; line-height: 1.95; }
+  #kbRefresh bdi { direction: ltr; unicode-bidi: isolate; font-family: "Segoe UI", Tahoma, sans-serif; }
   .chips button.learn-chip { max-width: min(100%, 330px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .learn-item .learn-cat { display: inline-block; margin: 2px 4px 10px; padding: 1px 10px; border: 1px solid var(--line); background: #f2f8f8; border-radius: 999px; font-size: 11.5px; color: var(--teal-deep); }
   .learn-count { font-size: 12.5px; color: var(--ink-2); margin: 8px 0 4px; }
   .learn-count b { color: var(--teal-deep); }
+  /* پیوند آموزش و گزارش: «مشاهده در گزارش» کنار آیتم جزوه و نشانهٔ آیتمی که از گزارش باز شده است */
+  .learn-goto { margin: 8px 0 12px; }
+  .learn-goto button { min-height: 32px; padding: 4px 12px; font-size: 12.5px; }
+  details.learn-item.learn-target { background: #fffaef; border-inline-start: 3px solid var(--gold); padding-inline-start: 9px; border-radius: 8px; }
   .learn-item mark { background: var(--gold-soft); color: inherit; padding: 0 1px; border-radius: 3px; }
   .chips button.on { border-color: var(--teal); color: var(--teal); background: #e9f2f3; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
@@ -269,6 +322,8 @@
     .masthead h1 { font-size: 18px; }
     .card { padding: 14px 12px; }
     .kgrid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .disc-filter { grid-template-columns: 1fr 1fr; }
+    .disc-filter .df-q, .disc-filter .df-end { grid-column: 1 / -1; }
     .kpi { padding: 10px; }
     .kpi b { font-size: 15px; }
     .kpi small { font-size: 11px; }
@@ -417,6 +472,11 @@
   :focus-visible { outline:2px solid #ad6b0b; outline-offset:3px; }
   @media print {
     @page { size: A4; margin: 14mm; }
+    /* خروجی PDF گزارش افقی (لندسکیپ) است؛ دکمهٔ کپی کد ملی روی کاغذ نمی‌آید */
+    @page landscape { size: A4 landscape; margin: 12mm; }
+    body.printing-report { page: landscape; }
+    .copy-nid { display: none !important; }
+    .note-btn, .note-edit { display: none !important; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .secnav, .wizard, .report-heading .actions, #exportMsg, .foot, .skip { display:none !important; }
     th { position: static; }
@@ -431,7 +491,7 @@
     th, td, td.num, th.num { white-space:normal; }
     #reportView, #reportView section { break-inside:auto; }
     /* آموزش: جست‌وجو و فیلترها روی کاغذ نمی‌آیند، اما ستارهٔ علاقه‌مندی‌ها می‌آید */
-    #learnSearch, #learnChips, #learnCats, #learnHistory, #learnPrint, .learn-label { display:none !important; }
+    #learnSearch, #learnChips, #learnCats, #learnHistory, #learnPrint, .learn-label, .learn-goto, #learnBackReport { display:none !important; }
     .learn-item > summary { cursor:default; }
     .learn-item > summary::after { display:none !important; }
     .learn-fav { background:none !important; border:0 !important; box-shadow:none !important; min-height:0 !important; height:auto !important; padding:0 3px !important; color:#8d9b99 !important; }
@@ -442,6 +502,10 @@
     body.printing-learn .masthead, body.printing-learn .foot, body.printing-learn #hub .hub-grid,
     body.printing-learn #hub .hub-user, body.printing-learn #hub .crest { display:none !important; }
     .disc-tools { display:none !important; }
+    /* صافی مغایرت‌ها روی کاغذ اثر ندارد: نوار صافی و یادآور نمی‌آید و همهٔ سطرها و بخش‌ها کامل چاپ می‌شوند */
+    .disc-filter, #discNote, #discNone { display:none !important; }
+    tr.filt-off { display:table-row !important; }
+    details.disc.filt-off { display:block !important; }
     /* چاپ چک‌لیست: فقط سند پیگیری روی کاغذ می‌رود */
     body.printing-checklist .masthead, body.printing-checklist #wizard, body.printing-checklist #reportView,
     body.printing-checklist #hub, body.printing-checklist .foot,
@@ -486,6 +550,9 @@
   <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M8.5 20h7M5 7h14"/><path d="M7 7 4.9 11.6a2.5 2.5 0 0 0 4.2 0L7 7Z"/><path d="m17 7-2.1 4.6a2.5 2.5 0 0 0 4.2 0L17 7Z"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.8 2.6 5.4 5.9.8-4.3 4.1 1.1 5.9-5.3-2.9-5.3 2.9 1.1-5.9-4.3-4.1 5.9-.8L12 3.8Z"/></symbol>
   <symbol id="i-clipboard" viewBox="0 0 24 24"><path d="M9 4.6H7.2a1.7 1.7 0 0 0-1.7 1.7v13a1.7 1.7 0 0 0 1.7 1.7H12"/><path d="M15 4.6h1.8a1.7 1.7 0 0 1 1.7 1.7v5.2"/><path d="M9 3.4h6v2.2H9z"/><path d="M8.6 9.6h4M8.6 13h2.8"/><path d="m13.2 18.6 4.4-4.4 1.9 1.9-4.4 4.4-2.4.5.5-2.4Z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.6" y="8.6" width="11.4" height="11.4" rx="2"/><path d="M15.5 8.6V5.9A1.9 1.9 0 0 0 13.6 4H5.9A1.9 1.9 0 0 0 4 5.9v7.7a1.9 1.9 0 0 0 1.9 1.9h2.7"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 4.6h14v10.2l-4.6 4.6H5V4.6Z"/><path d="M19 14.8h-4.6v4.6"/><path d="M8 9h8M8 12.4h5"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5.2" y="3.2" width="13.6" height="17.6" rx="2"/><rect x="8.2" y="6.2" width="7.6" height="3.6" rx="0.9"/><path d="M8.5 13.2h.01M12 13.2h.01M15.5 13.2h.01M8.5 16.9h.01M12 16.9h.01M15.5 16.9h.01"/></symbol>
 </svg>
 <header class="masthead">
   <div class="inner mast-grid">
@@ -516,6 +583,7 @@
           <button type="button" class="hub-tile" id="hubNew"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-new"/></svg></span>گزارش جدید</button>
           <button type="button" class="hub-tile" id="hubPast"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-archive"/></svg></span>گزارش‌های گذشته</button>
           <button type="button" class="hub-tile" id="hubStats"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-chart"/></svg></span>عملکردها</button>
+          <button type="button" class="hub-tile" id="hubCalc"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-calc"/></svg></span>ماشین حساب صندوق‌ها</button>
           <button type="button" class="hub-tile" id="hubSettings"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-sliders"/></svg></span>تنظیمات</button>
           <button type="button" class="hub-tile" id="hubLearn"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-book"/></svg></span>آموزش</button>
           <button type="button" class="hub-tile" id="hubConvert"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-card"/></svg></span>تبدیل کارت و شبا</button>
@@ -610,7 +678,8 @@
           <button type="button" class="secondary" id="homeBtn" title="منوی اصلی" aria-label="منوی اصلی" hidden><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></button>
           <button type="button" class="secondary" data-back="5" title="بازگشت به فایل CRM" aria-label="بازگشت به فایل CRM"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button>
           <button type="button" class="secondary" id="editAmountsBtn" title="ویرایش مبالغ" aria-label="ویرایش مبالغ"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></button>
-          <button type="button" class="secondary hidden" id="archiveListBtn" title="آرشیو گزارش‌ها" aria-label="آرشیو گزارش‌ها"><svg class="ic" aria-hidden="true"><use href="#i-archive"/></svg></button>
+          <button type="button" class="secondary hidden" id="archiveListBtn" title="بایگانی شعبه" aria-label="بایگانی شعبه"><svg class="ic" aria-hidden="true"><use href="#i-archive"/></svg></button>
+          <button type="button" class="secondary" id="arcPrevBtn" title="مقایسه با آخرین روز بایگانی" aria-label="مقایسه با آخرین روز بایگانی" disabled><svg class="ic" aria-hidden="true"><use href="#i-compare"/></svg></button>
           <button type="button" class="secondary" id="pdfBtn" title="دانلود گزارش (PDF)" aria-label="دانلود گزارش PDF"><svg class="ic" aria-hidden="true"><use href="#i-pdf"/></svg></button>
           <button type="button" id="dlBtn" title="دانلود گزارش (اکسل)" aria-label="دانلود گزارش اکسل"><svg class="ic" aria-hidden="true"><use href="#i-xlsx"/></svg></button>
           <button type="button" class="secondary iconbtn" id="debugSaveBtn" title="ذخیره بسته عیب‌یابی (دانلود یک فایل)" aria-label="ذخیره بسته عیب‌یابی" hidden><svg class="ic" aria-hidden="true"><use href="#i-bug"/></svg></button>
@@ -618,6 +687,10 @@
       </div>
       <div id="exportMsg" class="feedback" aria-live="polite"></div>
     </header>
+    <details class="card sec ok" id="sArcPrev">
+      <summary><h2><svg class="ic" aria-hidden="true"><use href="#i-compare"/></svg>مقایسه با آخرین روز بایگانی</h2><span class="chev" aria-hidden="true"></span></summary>
+      <div id="arcPrevBox"></div>
+    </details>
     <nav class="secnav" id="secnav" aria-label="بخش‌های گزارش"><div class="in"><a href="#sumSec">خلاصه</a><a href="#sDisc" id="secDisc">مغایرت‌ها</a><a href="#sTrend">روند ۳۰ روزه</a><a href="#sFunds">صندوق‌ها</a><a href="#sTkts">کارنامه تیکت</a><a href="#sReg">ثبت‌نام و سود</a><a href="#sExpCmp">مقایسه کارشناسان</a><a href="#sExpBr">کارشناسان برنچ</a><a href="#sExpCrm">کارشناسان CRM</a><a href="#final">تطبیق مبالغ</a></div></nav>
     <section id="sumSec" aria-labelledby="summaryTitle"><h2 id="summaryTitle" class="sr-only">خلاصه گزارش</h2><div id="verdict"></div><div id="kpis"></div></section>
     <div id="report"></div>
@@ -634,7 +707,7 @@
 
 <script>
 "use strict";
-const state = { step: 1, recipient: "", candidate: "", branchRows: [], scopes: new Map(), selected: null, reqs: [], tkts: [], manual: [], addedFunds: new Set(), paymentConfirmed: false, fileNames: {}, sourceFiles: {}, regBasis: null, regManual: [], regConfirmed: false, trend: null };
+const state = { step: 1, recipient: "", candidate: "", branchRows: [], scopes: new Map(), selected: null, reqs: [], tkts: [], manual: [], addedFunds: new Set(), paymentConfirmed: false, fileNames: {}, sourceFiles: {}, regBasis: null, regManual: [], regConfirmed: false, trend: null, discFilter: { q: "", expert: "", fund: "", type: "" } };
 
 /* ---------- helpers ---------- */
 const asciiDigits = s => String(s ?? "").replace(/[۰-۹]/g, c => String(c.charCodeAt(0) - 1776)).replace(/[٠-٩]/g, c => String(c.charCodeAt(0) - 1632));
@@ -1331,19 +1404,285 @@ function buildManualReport() {
 }
 
 /* ---------- render ---------- */
+/* صافی و جست‌وجوی مغایرت‌ها: فقط روی نمای صفحه اثر دارد؛ خروجی چاپی و شیت‌های اکسل کامل می‌مانند */
+const DISC_KINDS = [
+  { key: "req", label: "درخواست بدون تیکت" },
+  { key: "tkt", label: "تیکت بدون درخواست" },
+  { key: "dup", label: "تیکت تکراری" },
+  { key: "cancel", label: "تیکت‌های لغو شده" },
+  { key: "amt", label: "اختلاف مبلغ" }
+];
+/* بی‌حساسیت به فاصله، نیم‌فاصله و بزرگی/کوچکی حروف لاتین */
+const discNorm = s => String(s ?? "").replace(/[\u200c\u200e\u200f\u00a0\s]+/g, "").toLowerCase();
+const escAttr = s => escHtml(s).replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+/* ---------- کد ملی مشتری با دکمهٔ کپی و رنگ جدا برای هر کارشناس ---------- */
+const EXPERT_TONES = ["#1d6fa5", "#2e7d32", "#8e3fa8", "#b5482a", "#0b7285", "#a05a00", "#3b5bdb", "#b02a6c", "#5c7c2f", "#a1344a"];
+/* فهرست مرتب کارشناسان همین گزارش: هر کارشناس یک رنگ ثابت و جدا از بقیه می‌گیرد */
+function expertToneMap(names) {
+  const list = [...new Set((names || []).map(n => String(n ?? "").trim()).filter(n => n && n !== "—" && n !== "نامشخص"))]
+    .sort((a, b) => a.localeCompare(b, "fa"));
+  const map = new Map();
+  list.forEach((n, i) => map.set(normPerson(n) || n, i % EXPERT_TONES.length));
+  return map;
+}
+const expertToneOf = (map, name) => {
+  if (!map) return -1;
+  const k = normPerson(name) || String(name ?? "").trim();
+  return map.has(k) ? map.get(k) : -1;
+};
+/* ستون کارشناس: هر نام با رنگ خودش، تا کارشناسان از هم جدا دیده شوند */
+const expCell = (names, map) => {
+  const list = (Array.isArray(names) ? names : [names]).map(n => String(n ?? "").trim()).filter(n => n && n !== "—" && n !== "نامشخص");
+  if (!list.length) return "—";
+  return list.map(n => {
+    const tone = expertToneOf(map, n);
+    return '<span class="exp-chip' + (tone >= 0 ? " exp-t" + tone : "") + '">' + escHtml(n) + "</span>";
+  }).join("");
+};
+/* کد ملی مشتری: خودِ شماره و دکمهٔ کپی در کنارش */
+const nidCell = nid => {
+  const raw = String(nid ?? "").trim();
+  const d = digits(raw);
+  const shown = raw && raw !== "—" ? escHtml(raw) : "—";
+  if (!d) return '<span class="nid-cell"><bdi class="nid-num">' + shown + "</bdi></span>";
+  return '<span class="nid-cell"><bdi class="nid-num">' + shown + '</bdi><button type="button" class="copy-nid" data-copy="' + escAttr(d) +
+    '" title="کپی کد ملی ' + escAttr(d) + '" aria-label="کپی کد ملی ' + escAttr(d) + '"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></span>';
+};
+/* کپی از تخته‌ریز مرورگر؛ اگر نبود، انتخاب متن و کپی پشتیبان */
+function fallbackCopy(text) {
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = typeof document.execCommand === "function" && document.execCommand("copy");
+    ta.remove();
+    return !!ok;
+  } catch { return false; }
+}
+function copyText(value, okMsg) {
+  const text = String(value ?? "");
+  if (!text) return Promise.resolve(false);
+  const done = ok => {
+    feedback("exportMsg", ok ? (okMsg || ("کپی شد: " + text)) : ("کپی ممکن نشد؛ دستی بردارید: " + text), !ok);
+    return ok;
+  };
+  const nav = typeof navigator !== "undefined" ? navigator : null;
+  if (nav && nav.clipboard && typeof nav.clipboard.writeText === "function") {
+    return nav.clipboard.writeText(text).then(() => done(true)).catch(() => done(fallbackCopy(text)));
+  }
+  return Promise.resolve(done(fallbackCopy(text)));
+}
+/* دکمهٔ کپی کد ملی در جدول‌های مغایرت و سند پیگیری */
+document.addEventListener("click", e => {
+  const b = e.target && e.target.closest ? e.target.closest("[data-copy]") : null;
+  if (!b) return;
+  e.preventDefault();
+  copyText(b.getAttribute("data-copy")).then(ok => { if (ok) { b.classList.add("done"); b.title = "کپی شد"; } });
+});
+/* ---------- یادداشت پیگیری روی هر مغایرت (بدون ورود کاربر، در localStorage) ---------- */
+const DISC_NOTES_KEY = "gozareshgiri-disc-notes";
+const DISC_NOTE_MAX = 280;
+function readDiscNotes() {
+  try {
+    const v = JSON.parse(localStorage.getItem(DISC_NOTES_KEY) || "{}");
+    return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+  } catch { return {}; }
+}
+function writeDiscNotes(map) {
+  try { localStorage.setItem(DISC_NOTES_KEY, JSON.stringify(map)); } catch { /* حافظه در دسترس نیست */ }
+}
+/* کلید یکتا: شناسه گزارش (شعبه و روز)، شعبه، تاریخ، مشتری و نوع مغایرت */
+function discNoteKey(meta) {
+  const sel = state.selected || {};
+  const branch = String((meta && meta.branch) || sel.branch || "").trim();
+  const day = String((meta && meta.day) || sel.day || "").trim();
+  const id = branchKey(branch) + "@" + day;
+  const customer = discNorm(digits((meta && meta.nid) || "")) || discNorm((meta && meta.cust) || "");
+  return [id, branchKey(branch), day, customer, String((meta && meta.kind) || "")].join("|");
+}
+const discNoteOf = meta => String(readDiscNotes()[discNoteKey(meta)] || "");
+/* همهٔ یادداشت‌های یک گزارش (برای گزارش‌های بایگانی): از همان کلید و پیشوند گزارش */
+function discNotesForReport(branch, day) {
+  const d = String(day || "").trim();
+  const prefix = [branchKey(branch) + "@" + d, branchKey(branch), d].join("|") + "|";
+  const map = readDiscNotes();
+  return Object.keys(map).filter(k => k.startsWith(prefix) && String(map[k] || "").trim()).map(k => String(map[k]).trim());
+}
+/* ذخیرهٔ یادداشت با همان کلید؛ متن خالی یادداشت را پاک می‌کند */
+function saveDiscNote(key, text) {
+  const k = String(key || "").trim();
+  if (!k) return "";
+  const map = readDiscNotes();
+  const value = String(text ?? "").replace(/\s+/g, " ").trim().slice(0, DISC_NOTE_MAX);
+  if (value) map[k] = value; else delete map[k];
+  writeDiscNotes(map);
+  return value;
+}
+const noteClip = (s, n) => {
+  const t = String(s ?? "");
+  return t.length <= n ? t : t.slice(0, n).replace(/\s+\S*$/, "") + "…";
+};
+const noteEditorHtml = (key, current) => '<span class="note-edit"><input class="note-input" type="text" maxlength="' + DISC_NOTE_MAX + '" value="' + escAttr(current || "") +
+  '" placeholder="یادداشت کوتاه برای همین سطر…" aria-label="یادداشت پیگیری"><button type="button" class="note-save" data-note-save="' + escAttr(key) + '">ذخیره</button>' +
+  '<button type="button" class="secondary note-cancel" data-note-cancel="1">انصراف</button></span>';
+/* سلول یادداشت: دکمهٔ یادداشت در هر سطر، و متن یادداشت اگر ثبت شده باشد */
+function noteCell(meta) {
+  const key = discNoteKey(meta);
+  const note = String(readDiscNotes()[key] || "");
+  const label = note ? "ویرایش یادداشت پیگیری" : "یادداشت پیگیری";
+  return '<span class="disc-note' + (note ? " has" : "") + '" data-note-key="' + escAttr(key) + '">' +
+    (note ? '<span class="note-text">' + escHtml(note) + "</span>" : "") +
+    '<button type="button" class="note-btn" data-note-btn="' + escAttr(key) + '" title="' + label + '" aria-label="' + label + '">' +
+    '<svg class="ic" aria-hidden="true"><use href="#i-note"/></svg>' + (note ? "" : "یادداشت") + "</button></span>";
+}
+/* دکمهٔ یادداشت: ویرایش زیر همان سطر، ذخیره در localStorage و ساخت دوبارهٔ نما */
+document.addEventListener("click", e => {
+  const t = e.target && e.target.closest ? e.target : null;
+  if (!t) return;
+  const btn = t.closest("[data-note-btn]");
+  if (btn) {
+    const cell = btn.closest(".disc-note");
+    if (!cell) return;
+    e.preventDefault();
+    const key = cell.getAttribute("data-note-key") || btn.getAttribute("data-note-btn") || "";
+    cell.innerHTML = noteEditorHtml(key, readDiscNotes()[key] || "");
+    const input = cell.querySelector(".note-input");
+    if (input && typeof input.focus === "function") input.focus();
+    return;
+  }
+  const save = t.closest("[data-note-save]");
+  if (save) {
+    const cell = save.closest(".disc-note");
+    const input = cell ? cell.querySelector(".note-input") : null;
+    e.preventDefault();
+    saveDiscNote((cell && cell.getAttribute("data-note-key")) || save.getAttribute("data-note-save"), input ? input.value : "");
+    render();
+    return;
+  }
+  if (t.closest("[data-note-cancel]")) { e.preventDefault(); render(); }
+});
+document.addEventListener("keydown", e => {
+  if (!e.target || !e.target.classList || !e.target.classList.contains("note-input")) return;
+  const cell = e.target.closest ? e.target.closest(".disc-note") : null;
+  if (!cell) return;
+  if (e.key === "Enter") {
+    e.preventDefault();
+    saveDiscNote(cell.getAttribute("data-note-key"), e.target.value);
+    render();
+  } else if (e.key === "Escape") {
+    e.preventDefault();
+    render();
+  }
+});
+/* یادداشت‌های پیگیری همان گزارش بایگانی‌شده (از همان کلید گزارش: شعبه و روز) */
+const arcNotesCell = (branch, day) => {
+  const notes = discNotesForReport(branch, day);
+  if (!notes.length) return "—";
+  return '<span class="arc-notes">' + notes.map(n => '<span class="arc-note">' + escHtml(noteClip(n, 90)) + "</span>").join("") + "</span>";
+};
+const arcNotesText = (branch, day) => {
+  const notes = discNotesForReport(branch, day);
+  return notes.length ? notes.map(n => noteClip(n, 90)).join(" · ") : "—";
+};
+/* نام مشتری، کد ملی، کارشناسان و صندوق‌های هر سطر برای صافی، روی خود سطر می‌نشیند */
+const discRow = (cells, kind, meta) => {
+  cells.__attrs = {
+    kind,
+    cust: meta.cust || "",
+    nid: meta.nid || "",
+    exps: (meta.exps || []).filter(Boolean).join("|"),
+    funds: (meta.funds || []).filter(Boolean).join("|")
+  };
+  /* سطر یادداشت‌دار نشانه می‌گیرد */
+  if (discNoteOf({ cust: meta.cust, nid: meta.nid, kind })) cells.__class = "note-on";
+  return cells;
+};
+/* همهٔ کارشناسان و صندوق‌های جدول‌های مغایرت برای فهرست‌های کشویی */
+function discRoster(d) {
+  const experts = new Map(), funds = new Map();
+  const add = (map, name) => {
+    const k = discNorm(name);
+    if (k && k !== "—" && !map.has(k)) map.set(k, String(name).trim());
+  };
+  for (const g of groupDiscrepancies(d.reqAlone || [])) { g.experts.forEach(x => add(experts, x)); g.funds.forEach(x => add(funds, x)); }
+  for (const g of groupDiscrepancies(d.tktAlone || [])) { g.experts.forEach(x => add(experts, x)); g.funds.forEach(x => add(funds, x)); }
+  for (const t of d.tktDup || []) { add(experts, t.owner); add(funds, t.fund); }
+  for (const t of d.tktCanceled || []) { add(experts, t.owner); add(funds, t.fund); }
+  for (const p of d.amtDiff || []) { add(experts, expertName(p.req.reg) || p.tkt.owner); add(funds, p.req.fund); }
+  const byFa = (a, b) => a.localeCompare(b, "fa");
+  return { experts: [...experts.values()].sort(byFa), funds: [...funds.values()].sort(byFa) };
+}
+const discSel = (id, label, options, selected, emptyLabel) => '<select id="' + id + '" aria-label="' + label + '"><option value="">' + emptyLabel + "</option>" +
+  options.map(o => '<option value="' + escAttr(discNorm(o)) + '"' + (selected && discNorm(selected) === discNorm(o) ? " selected" : "") + ">" + escHtml(o) + "</option>").join("") + "</select>";
+function discKindSel(selected) {
+  return '<select id="discType" aria-label="صافی نوع مغایرت"><option value="">همهٔ نوع‌های مغایرت</option>' +
+    DISC_KINDS.map(k => '<option value="' + k.key + '"' + (selected === k.key ? " selected" : "") + ">" + k.label + "</option>").join("") + "</select>";
+}
+/* مقدار کهنهٔ صافی (کارشناس/صندوق/نوعی که در گزارش تازه نیست) پاک می‌شود */
+function discFilterSync(roster) {
+  const f = state.discFilter || (state.discFilter = { q: "", expert: "", fund: "", type: "" });
+  const has = (list, v) => list.some(x => discNorm(x) === discNorm(v));
+  if (f.expert && !has(roster.experts, f.expert)) f.expert = "";
+  if (f.fund && !has(roster.funds, f.fund)) f.fund = "";
+  if (f.type && !DISC_KINDS.some(k => k.key === f.type)) f.type = "";
+  if (typeof f.q !== "string") f.q = "";
+  return f;
+}
+const discFilterActive = () => { const f = state.discFilter || {}; return !!(discNorm(f.q) || f.expert || f.fund || f.type); };
+/* اعمال صافی روی همهٔ جدول‌های مغایرت: سطرها و بخش‌های بی‌مورد پنهان می‌شوند و شمارنده به‌روز می‌شود */
+function applyDiscFilter() {
+  const f = state.discFilter || {};
+  const q = discNorm(f.q), ex = discNorm(f.expert), fu = discNorm(f.fund), ty = f.type || "";
+  const active = discFilterActive();
+  let total = 0, shown = 0;
+  for (const details of document.querySelectorAll("#sDisc details.disc")) {
+    const kind = details.dataset.kind || "";
+    const secOff = !!ty && kind !== ty;
+    let secShown = 0;
+    for (const tr of details.querySelectorAll("tbody tr")) {
+      total++;
+      const d = tr.dataset;
+      let ok = !secOff;
+      if (ok && q) {
+        const hay = "|" + discNorm(d.cust) + "|" + discNorm(d.nid) + "|" + discNorm(d.exps) + "|" + discNorm(d.funds) + "|";
+        ok = hay.includes(q);
+      }
+      if (ok && ex) ok = String(d.exps || "").split("|").some(x => discNorm(x) === ex);
+      if (ok && fu) ok = String(d.funds || "").split("|").some(x => discNorm(x) === fu);
+      tr.classList.toggle("filt-off", !ok);
+      if (ok) { secShown++; shown++; }
+    }
+    /* با صافی فعال، بخش بی‌سطر پنهان می‌شود؛ بی صافی، بخش‌ها با پیام خودشان می‌مانند */
+    details.classList.toggle("filt-off", secOff || (active && !secShown));
+  }
+  const cnt = $("discCount");
+  if (cnt) cnt.textContent = "نمایش " + fa(shown) + " از " + fa(total) + " مورد";
+  const none = $("discNone");
+  if (none) none.classList.toggle("hidden", !(active && !shown));
+  const clear = $("discClear");
+  if (clear) clear.disabled = !active;
+}
 function table(head, rows, numCols) {
   const isNum = i => Array.isArray(numCols) ? numCols.includes(i) : i >= numCols;
   if (!rows.length) return '<p class="muted">موردی برای نمایش نیست.</p>';
   let h = '<div class="wrap" tabindex="0" role="region" aria-label="جدول گزارش؛ برای دیدن همه ستون‌ها افقی پیمایش کنید"><table><thead><tr>' + head.map((x, i) => '<th scope="col"' + (isNum(i) ? ' class="num"' : "") + ">" + x + "</th>").join("") + "</tr></thead><tbody>";
   for (const r of rows) {
     const cls = [r.__total ? "total" : "", r.__class || ""].filter(Boolean).join(" ");
-    h += "<tr" + (cls ? ' class="' + cls + '"' : "") + ">" + r.map((c, i) => "<td" + (isNum(i) ? ' class="num"' : "") + ">" + c + "</td>").join("") + "</tr>";
+    /* نشانه‌های صافی هر سطر (نام مشتری، کد ملی، کارشناس و صندوق) روی tr می‌نشیند */
+    const at = r.__attrs ? Object.entries(r.__attrs).map(([k, v]) => " data-" + k + '="' + escAttr(v) + '"').join("") : "";
+    h += "<tr" + (cls ? ' class="' + cls + '"' : "") + at + ">" + r.map((c, i) => "<td" + (isNum(i) ? ' class="num"' : "") + ">" + c + "</td>").join("") + "</tr>";
   }
   return h + "</tbody></table></div>";
 }
 
 function render() {
   const d = state.disc, reqs = state.reqs, tkts = state.tkts, T = state.totals;
+  /* با عوض شدن گزارش باز، بخش «مقایسه با آخرین روز بایگانی» خالی می‌شود */
+  arcPrevReset();
   const uniCrm = new Set(tkts.map(t => nidKey(t.nid)).filter(Boolean)).size;
   const uniBranch = new Set(reqs.map(r => nidKey(r.nid)).filter(Boolean)).size;
 
@@ -1414,55 +1753,82 @@ function render() {
     state.expertCrm.map(o => [escHtml(o.name), fa(o.total), fa(o.active), fa(o.done), fa(o.regBuy), money(o.regBuyA), fa(o.regSell), money(o.regSellA),
       o.bad ? '<span class="tag-bad">' + fa(o.bad) + "</span>" : "—"]), 1), "", "ok", "users");
 
-  const discSection = (title, rows, head, numCols) => '<details class="disc"' + (rows.length ? " open" : "") + "><summary>" + title + " — " +
+  const discSection = (kind, title, rows, head, numCols) => '<details class="disc"' + (rows.length ? " open" : "") + ' data-kind="' + kind + '"><summary>' + title + " — " +
     (rows.length ? '<span class="badge bad">' + fa(rows.length) + "</span>" : '<span class="badge">۰</span>') + "</summary>" +
     (rows.length ? table(head, rows, numCols) : '<div class="none-ok">موردی یافت نشد</div>') + "</details>";
+  const roster = discRoster(d);
+  const flt = discFilterSync(roster);
+  const toneMap = expertToneMap(roster.experts);
+  const reqRows = groupDiscrepancies(d.reqAlone).map(g => discRow([
+    escHtml(g.name || "—"), nidCell(g.nid), escHtml(g.funds.join("، ")), escHtml(g.rows.map(r => r.no).join("، ")),
+    g.sodor.count ? fa(g.sodor.count) : "—",
+    g.sodor.count ? g.sodor.amounts.map(x => Number(x).toLocaleString("en-US")).join(" + ") : "—",
+    g.sodor.count ? Number(g.sodor.sum).toLocaleString("en-US") : "—",
+    g.ebtal.count ? fa(g.ebtal.count) : "—",
+    g.ebtal.count ? g.ebtal.amounts.map(x => Number(x).toLocaleString("en-US")).join(" + ") : "—",
+    g.ebtal.count ? Number(g.ebtal.sum).toLocaleString("en-US") : "—",
+    g.experts.length ? expCell(g.experts, toneMap) : "—",
+    g.sodor.count ? (g.payTypes.length ? escHtml(g.payTypes.join("، ")) : "نامشخص") : "—",
+    noteCell({ cust: g.name, nid: g.nid, kind: "req" })
+  ], "req", { cust: g.name, nid: g.nid, exps: g.experts, funds: g.funds }));
+  const tktRows = groupDiscrepancies(d.tktAlone).map(g => discRow([
+    escHtml(g.name || "—"), nidCell(g.nid), escHtml(g.funds.join("، ")), escHtml(g.rows.map(t => t.id).join("، ")),
+    g.sodor.count ? fa(g.sodor.count) : "—",
+    g.sodor.count ? g.sodor.amounts.map(x => Number(x).toLocaleString("en-US")).join(" + ") : "—",
+    g.sodor.count ? Number(g.sodor.sum).toLocaleString("en-US") : "—",
+    g.ebtal.count ? fa(g.ebtal.count) : "—",
+    g.ebtal.count ? g.ebtal.amounts.map(x => Number(x).toLocaleString("en-US")).join(" + ") : "—",
+    g.ebtal.count ? Number(g.ebtal.sum).toLocaleString("en-US") : "—",
+    g.experts.length ? expCell(g.experts, toneMap) : "—",
+    g.sodor.count ? (g.payTypes.length ? escHtml(g.payTypes.join("، ")) : "نامشخص — نوع پرداخت در فایل CRM ثبت نمی‌شود") : "—",
+    noteCell({ cust: g.name, nid: g.nid, kind: "tkt" })
+  ], "tkt", { cust: g.name, nid: g.nid, exps: g.experts, funds: g.funds }));
+  const dupRows = d.tktDup.map(t => discRow(
+    [escHtml(t.id), t.dir, escHtml(t.cust), nidCell(t.nid), escHtml(t.fund), money(t.amount), expCell([t.owner], toneMap), escHtml(t.created),
+      noteCell({ cust: t.cust, nid: t.nid, kind: "dup" })],
+    "dup", { cust: t.cust, nid: t.nid, exps: [t.owner], funds: [t.fund] }));
+  const cancelRows = d.tktCanceled.map(t => discRow(
+    [escHtml(t.id), t.dir, escHtml(t.cust), nidCell(t.nid), escHtml(t.fund), expCell([t.owner], toneMap), escHtml(t.created),
+      noteCell({ cust: t.cust, nid: t.nid, kind: "cancel" })],
+    "cancel", { cust: t.cust, nid: t.nid, exps: [t.owner], funds: [t.fund] }));
+  const amtRows = d.amtDiff.map(p => {
+    const nos = p.reqs && p.reqs.length > 1 ? p.reqs.map(r => r.no).join(" + ") : p.req.no;
+    const sum = p.reqs && p.reqs.length > 1 ? p.reqs.reduce((a, r) => a + (r.amount || 0), 0) : p.req.amount;
+    const exp = expertName(p.req.reg) || p.tkt.owner || "—";
+    return discRow([escHtml(nos), escHtml(p.req.name), nidCell(p.req.nid), escHtml(p.req.fund), money(sum), money(p.tkt.amount), expCell([exp], toneMap), escHtml(p.tkt.id),
+      noteCell({ cust: p.req.name, nid: p.req.nid, kind: "amt" })],
+      "amt", { cust: p.req.name, nid: p.req.nid, exps: [exp], funds: [p.req.fund] });
+  });
   const hDisc = '<details class="card sec bad" id="sDisc"><summary><h2><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>مغایرت‌ها</h2><span class="chev" aria-hidden="true"></span></summary>' +
-    '<div class="disc-tools"><button type="button" class="secondary" id="checklistBtn" data-checklist="1" title="ساخت سند پیگیری مغایرت‌ها برای هر کارشناس"><svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg>چک‌لیست پیگیری</button></div>' +
+    '<div class="disc-tools"><button type="button" class="secondary" id="checklistBtn" data-checklist="1" title="ساخت سند پیگیری مغایرت‌ها برای هر کارشناس"><svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg>چک‌لیست پیگیری</button>' +
+    '<button type="button" class="secondary" data-guide="sDisc" title="راهنمای مغایرت‌گیری در جزوهٔ آموزش"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>راهنمای همین بخش</button></div>' +
+    '<div class="disc-filter" role="search">' +
+    '<div class="df-q"><label class="learn-label" for="discQ">جست‌وجو در مغایرت‌ها</label>' +
+    '<input type="search" id="discQ" value="' + escAttr(flt.q || "") + '" placeholder="نام مشتری، کد ملی، کارشناس یا صندوق — جست‌وجوی جزئی" autocomplete="off"></div>' +
+    discSel("discExpert", "صافی کارشناس", roster.experts, flt.expert, "همهٔ کارشناسان") +
+    discSel("discFund", "صافی صندوق", roster.funds, flt.fund, "همهٔ صندوق‌ها") +
+    discKindSel(flt.type) +
+    '<div class="df-end"><span id="discCount" class="badge" aria-live="polite">نمایش ۰ از ۰ مورد</span>' +
+    '<button type="button" class="secondary" id="discClear">پاک کردن صافی</button></div>' +
+    "</div>" +
     (issues ? '<div class="none-ok">' + fa(issues) + " مورد در بخش‌های زیر فهرست شده است.</div>" : "") +
-    discSection("درخواست بدون تیکت (در برنچ ثبت، در CRM نیست — برای هر مشتری یک سطر)",
-      (() => groupDiscrepancies(d.reqAlone).map(g => [
-        escHtml(g.name || "—"), escHtml(g.nid || "—"), escHtml(g.funds.join("، ")), escHtml(g.rows.map(r => r.no).join("، ")),
-        g.sodor.count ? fa(g.sodor.count) : "—",
-        g.sodor.count ? g.sodor.amounts.map(x => Number(x).toLocaleString("en-US")).join(" + ") : "—",
-        g.sodor.count ? Number(g.sodor.sum).toLocaleString("en-US") : "—",
-        g.ebtal.count ? fa(g.ebtal.count) : "—",
-        g.ebtal.count ? g.ebtal.amounts.map(x => Number(x).toLocaleString("en-US")).join(" + ") : "—",
-        g.ebtal.count ? Number(g.ebtal.sum).toLocaleString("en-US") : "—",
-        g.experts.length ? escHtml(g.experts.join("، ")) : "—",
-        g.sodor.count ? (g.payTypes.length ? escHtml(g.payTypes.join("، ")) : "نامشخص") : "—"
-      ]))(),
-      ["مشتری", "کد ملی", "صندوق", "شماره درخواست‌ها", "تعداد صدور", "مبلغ هر صدور (ریال)", "جمع صدور (ریال)", "تعداد ابطال", "مبلغ هر ابطال (ریال)", "جمع ابطال (ریال)", "کارشناس", "نوع صدور"], [1, 3, 4, 5, 6, 7, 8, 9]) +
-    discSection("تیکت بدون درخواست (در CRM ثبت، در برنچ نیست — برای هر مشتری یک سطر)",
-      (() => groupDiscrepancies(d.tktAlone).map(g => [
-        escHtml(g.name || "—"), escHtml(g.nid || "—"), escHtml(g.funds.join("، ")), escHtml(g.rows.map(t => t.id).join("، ")),
-        g.sodor.count ? fa(g.sodor.count) : "—",
-        g.sodor.count ? g.sodor.amounts.map(x => Number(x).toLocaleString("en-US")).join(" + ") : "—",
-        g.sodor.count ? Number(g.sodor.sum).toLocaleString("en-US") : "—",
-        g.ebtal.count ? fa(g.ebtal.count) : "—",
-        g.ebtal.count ? g.ebtal.amounts.map(x => Number(x).toLocaleString("en-US")).join(" + ") : "—",
-        g.ebtal.count ? Number(g.ebtal.sum).toLocaleString("en-US") : "—",
-        g.experts.length ? escHtml(g.experts.join("، ")) : "—",
-        g.sodor.count ? (g.payTypes.length ? escHtml(g.payTypes.join("، ")) : "نامشخص — نوع پرداخت در فایل CRM ثبت نمی‌شود") : "—"
-      ]))(),
-      ["مشتری", "کد ملی", "صندوق", "شناسه تیکت‌ها", "تعداد صدور", "مبلغ هر صدور (ریال)", "جمع صدور (ریال)", "تعداد ابطال", "مبلغ هر ابطال (ریال)", "جمع ابطال (ریال)", "کارشناس CRM", "نوع صدور"], [1, 3, 4, 5, 6, 7, 8, 9]) +
-    discSection("تیکت تکراری (بیش از یک تیکت صدور/ابطال برای یک مشتری در یک صندوق)",
-      d.tktDup.map(t => [escHtml(t.id), t.dir, escHtml(t.cust), t.nid, escHtml(t.fund), money(t.amount), escHtml(t.owner), escHtml(t.created)]),
-      ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس CRM", "تاریخ ایجاد"], [3, 5]) +
-    discSection("تیکت‌های لغو شده (ثبت صدور/ابطالی که در CRM لغو شده‌اند)",
-      d.tktCanceled.map(t => [escHtml(t.id), t.dir, escHtml(t.cust), t.nid, escHtml(t.fund), escHtml(t.owner), escHtml(t.created)]),
-      ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "کارشناس CRM", "تاریخ ایجاد"], [3]) +
-    discSection("اختلاف مبلغ بین تیکت و درخواست",
-      d.amtDiff.map(p => {
-        const nos = p.reqs && p.reqs.length > 1 ? p.reqs.map(r => r.no).join(" + ") : p.req.no;
-        const sum = p.reqs && p.reqs.length > 1 ? p.reqs.reduce((a, r) => a + (r.amount || 0), 0) : p.req.amount;
-        return [escHtml(nos), escHtml(p.req.name), p.req.nid, escHtml(p.req.fund), money(sum), money(p.tkt.amount), escHtml(expertName(p.req.reg) || p.tkt.owner || "—"), escHtml(p.tkt.id)];
-      }),
-      ["شماره درخواست", "مشتری", "کد ملی", "صندوق", "مبلغ درخواست", "مبلغ تیکت", "کارشناس", "شناسه مورد"], [0, 2, 4, 5]) +
+    '<div id="discNone" class="none-ok hidden" role="status">موردی یافت نشد</div>' +
+    discSection("req", "درخواست بدون تیکت (در برنچ ثبت، در CRM نیست — برای هر مشتری یک سطر)", reqRows,
+      ["مشتری", "کد ملی", "صندوق", "شماره درخواست‌ها", "تعداد صدور", "مبلغ هر صدور (ریال)", "جمع صدور (ریال)", "تعداد ابطال", "مبلغ هر ابطال (ریال)", "جمع ابطال (ریال)", "کارشناس", "نوع صدور", "یادداشت"], [1, 3, 4, 5, 6, 7, 8, 9]) +
+    discSection("tkt", "تیکت بدون درخواست (در CRM ثبت، در برنچ نیست — برای هر مشتری یک سطر)", tktRows,
+      ["مشتری", "کد ملی", "صندوق", "شناسه تیکت‌ها", "تعداد صدور", "مبلغ هر صدور (ریال)", "جمع صدور (ریال)", "تعداد ابطال", "مبلغ هر ابطال (ریال)", "جمع ابطال (ریال)", "کارشناس CRM", "نوع صدور", "یادداشت"], [1, 3, 4, 5, 6, 7, 8, 9]) +
+    discSection("dup", "تیکت تکراری (بیش از یک تیکت صدور/ابطال برای یک مشتری در یک صندوق)", dupRows,
+      ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "مبلغ", "کارشناس CRM", "تاریخ ایجاد", "یادداشت"], [3, 5]) +
+    discSection("cancel", "تیکت‌های لغو شده (ثبت صدور/ابطالی که در CRM لغو شده‌اند)", cancelRows,
+      ["شناسه مورد", "نوع", "مشتری", "کد ملی", "صندوق", "کارشناس CRM", "تاریخ ایجاد", "یادداشت"], [3]) +
+    discSection("amt", "اختلاف مبلغ بین تیکت و درخواست", amtRows,
+      ["شماره درخواست", "مشتری", "کد ملی", "صندوق", "مبلغ درخواست", "مبلغ تیکت", "کارشناس", "شناسه مورد", "یادداشت"], [0, 2, 4, 5]) +
+    '<p class="muted note" id="discNote">صافی و جست‌وجو فقط روی همین نمای صفحه اثر دارد؛ خروجی چاپی و شیت‌های اکسل کامل می‌مانند.</p>' +
     "</details>";
   /* بخش مغایرت‌ها بلافاصله بعد از خلاصه می‌نشیند؛ بقیهٔ بخش‌ها مرجع‌اند و بعد از آن می‌آیند */
   h = hDisc + h;
   document.getElementById("report").innerHTML = h;
+  applyDiscFilter();
   const navDisc = document.querySelector('#secnav a[href="#sDisc"]');
   if (navDisc) navDisc.innerHTML = "مغایرت‌ها" + (issues ? ' <span class="cnt">' + fa(issues) + "</span>" : "");
   watchSections();
@@ -1779,6 +2145,170 @@ function trendSheetRows() {
   return rows;
 }
 
+/* ---------- جمع‌بندی ماهانهٔ شعبه: از گزارش‌های بایگانی‌شدهٔ شعبه‌های همین گزارش ---------- */
+const MONTH_SHEET = "جمع‌بندی ماهانه";
+const monthSummaryNote = "بایگانی‌ای برای این شعبه نیست";
+/* روزهای ماه همان قرارداد تاریخ شمسی برنامه است: نیمهٔ اول ۳۱ و نیمهٔ دوم ۳۰ روز */
+const monthLastDay = month => (Number(String(month || "").slice(5, 7)) <= 6 ? 31 : 30);
+const monthSummaryStamp = () => (state.branches || []).map(b => branchKey(b)).filter(Boolean).sort().join("|") + "|" + (state.selected?.day || "");
+const archivedSheet = (sheets, name) => (sheets || []).find(s => s && softKey(s.name) === softKey(name));
+/* ردیف‌های «عملکرد صندوق» از اکسل همان گزارش بایگانی‌شده */
+function archivedFundRows(sheets) {
+  const sh = archivedSheet(sheets, "عملکرد صندوق");
+  const rows = sh && Array.isArray(sh.rows) ? sh.rows : [];
+  if (rows.length < 2) return null;
+  const head = rows[0] || [];
+  const cName = opt(head, "صندوق", true), cBuyN = opt(head, "صدور (تعداد)", true), cBuyA = opt(head, "مبلغ صدور", true);
+  const cSellN = opt(head, "ابطال (تعداد)", true), cSellA = opt(head, "مبلغ ابطال", true);
+  if (cName < 0 || (cBuyN < 0 && cSellN < 0)) return null;
+  const out = [];
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i] || [];
+    const name = String(r[cName] ?? "").trim();
+    if (!name || softKey(name) === softKey("جمع کل")) continue;
+    out.push({
+      name, buyN: cBuyN < 0 ? 0 : sheetAmount(r[cBuyN]), buyA: cBuyA < 0 ? 0 : sheetAmount(r[cBuyA]),
+      sellN: cSellN < 0 ? 0 : sheetAmount(r[cSellN]), sellA: cSellA < 0 ? 0 : sheetAmount(r[cSellA])
+    });
+  }
+  return out.length ? out : null;
+}
+/* ردیف‌های «کارشناسان برنچ» از اکسل همان گزارش بایگانی‌شده */
+function archivedExpertRows(sheets) {
+  const sh = archivedSheet(sheets, "کارشناسان برنچ");
+  const rows = sh && Array.isArray(sh.rows) ? sh.rows : [];
+  if (rows.length < 2) return null;
+  const head = rows[0] || [];
+  const cName = opt(head, "کارشناس", true), cBuyN = opt(head, "صدور (تعداد)", true), cBuyA = opt(head, "مبلغ صدور", true);
+  const cSellN = opt(head, "ابطال (تعداد)", true), cSellA = opt(head, "مبلغ ابطال", true);
+  if (cName < 0 || (cBuyN < 0 && cSellN < 0)) return null;
+  const out = [];
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i] || [];
+    const name = String(r[cName] ?? "").trim();
+    if (!name || softKey(name) === softKey("جمع کل")) continue;
+    out.push({
+      name, buyN: cBuyN < 0 ? 0 : sheetAmount(r[cBuyN]), buyA: cBuyA < 0 ? 0 : sheetAmount(r[cBuyA]),
+      sellN: cSellN < 0 ? 0 : sheetAmount(r[cSellN]), sellA: cSellA < 0 ? 0 : sheetAmount(r[cSellA])
+    });
+  }
+  return out.length ? out : null;
+}
+const monthAddSum = (map, name, v) => {
+  const key = String(name || "").trim();
+  if (!key) return;
+  const cur = map.get(key) || { name: key, buyN: 0, buyA: 0, sellN: 0, sellA: 0 };
+  cur.buyN += Number(v.buyN) || 0;
+  cur.buyA += Number(v.buyA) || 0;
+  cur.sellN += Number(v.sellN) || 0;
+  cur.sellA += Number(v.sellA) || 0;
+  map.set(key, cur);
+};
+const monthSortRows = map => [...map.values()].sort((a, b) =>
+  (b.buyA + b.sellA) - (a.buyA + a.sellA) || String(a.name).localeCompare(String(b.name), "fa"));
+/* جمع‌بندی یک شعبه: برای هر ماه، جمع مغایرت‌ها، روزهای بدون گزارش، آخرین روز و جمع صندوق‌ها و کارشناسان */
+async function monthSummaryOfBranch(branch, items, reportDay = state.selected?.day || "") {
+  const list = (items || []).filter(x => x && typeof x === "object");
+  if (!list.length) return { branch: String(branch || ""), months: [] };
+  const months = new Map();
+  for (const it of list) {
+    const day = jDay(it.day || "");
+    if (!day) continue;
+    const key = archiveMonthKey(day);
+    if (!months.has(key)) months.set(key, { key, label: archiveMonthLabel(day), days: new Set(), issues: 0, lastDay: "", funds: new Map(), experts: new Map() });
+    const m = months.get(key);
+    m.days.add(day);
+    if (day > m.lastDay) m.lastDay = day;
+    const issues = archiveIssueCount(it);
+    if (issues !== null) m.issues += issues;
+    /* ردیف‌های صندوق و کارشناس از اکسل همان بسته؛ اگر نبود، از معیارهای ذخیره‌شدهٔ بسته */
+    let sheets = null;
+    if (it.xlsx) {
+      try { sheets = (await parseXLSXBuffer(fromBase64Bytes(it.xlsx))).sheets; } catch { sheets = null; }
+    }
+    const funds = archivedFundRows(sheets), experts = archivedExpertRows(sheets);
+    const mtr = archiveMetricsOf(it) || {};
+    if (funds) for (const f of funds) monthAddSum(m.funds, f.name, f);
+    else if (String(mtr.fund || "").trim()) monthAddSum(m.funds, mtr.fund, { buyN: Number(mtr.buyN) || 0, buyA: Number(mtr.buyA) || 0, sellN: Number(mtr.sellN) || 0, sellA: Number(mtr.sellA) || 0 });
+    if (experts) for (const e of experts) monthAddSum(m.experts, e.name, e);
+    else if (String(mtr.expert || "").trim()) monthAddSum(m.experts, mtr.expert, { buyN: Number(mtr.buyN) || 0, buyA: Number(mtr.buyA) || 0, sellN: Number(mtr.sellN) || 0, sellA: Number(mtr.sellA) || 0 });
+  }
+  const rd = jDay(reportDay || "");
+  const out = [];
+  for (const m of months.values()) {
+    const last = monthLastDay(m.key);
+    let limit = m.key + "/" + String(last).padStart(2, "0");
+    if (rd && rd.slice(0, 7) === m.key && rd < limit) limit = rd;
+    if (m.lastDay > limit) limit = m.lastDay;
+    let missing = 0;
+    for (let d = 1; d <= last; d++) {
+      const day = m.key + "/" + String(d).padStart(2, "0");
+      if (day > limit) break;
+      if (!m.days.has(day)) missing++;
+    }
+    out.push({ key: m.key, label: m.label, issues: m.issues, missing, lastDay: m.lastDay, funds: monthSortRows(m.funds), experts: monthSortRows(m.experts) });
+  }
+  out.sort((a, b) => b.key.localeCompare(a.key));
+  return { branch: String(branch || ""), months: out };
+}
+/* گروه‌بندی بسته‌های بایگانی‌شدهٔ شعبه‌های همین گزارش (بدون خواندن آرشیو؛ برای مسیرهای دیگر و تست) */
+async function monthSummaryFromItems(branches, items, reportDay = state.selected?.day || "") {
+  const wanted = new Map();
+  for (const b of branches || []) {
+    const name = String(b || "").trim();
+    if (name && !wanted.has(branchKey(name))) wanted.set(branchKey(name), { branch: name, items: [] });
+  }
+  for (const it of items || []) {
+    if (!it || typeof it !== "object") continue;
+    const hit = wanted.get(branchKey(it.branch || ""));
+    if (hit) hit.items.push(it);
+  }
+  const out = [];
+  for (const entry of wanted.values()) out.push(await monthSummaryOfBranch(entry.branch, entry.items, reportDay));
+  return out;
+}
+async function readMonthSummary() {
+  const stamp = monthSummaryStamp();
+  const branches = (state.branches || []).map(b => String(b || "").trim()).filter(Boolean);
+  if (!branches.length) return { stamp, source: "none", branches: [] };
+  if (typeof desktop?.archiveList !== "function") return { stamp, source: "unavailable", branches: [] };
+  let items = [];
+  try { items = (await desktop.archiveList()) || []; } catch { return { stamp, source: "unavailable", branches: [] }; }
+  return { stamp, source: "archive", branches: await monthSummaryFromItems(branches, items) };
+}
+async function ensureMonthSummary() {
+  const stamp = monthSummaryStamp();
+  if (state.monthSummary && state.monthSummary.stamp === stamp) return state.monthSummary;
+  state.monthSummary = await readMonthSummary();
+  return state.monthSummary;
+}
+/* شیت اکسل جمع‌بندی ماهانه: هر شعبه، ماه‌ها و جمع صندوق‌ها و کارشناسان */
+function monthSummarySheetRows() {
+  const rows = [[MONTH_SHEET + " شعبه — از گزارش‌های بایگانی‌شده"]];
+  const ms = state.monthSummary;
+  if (!ms || ms.source !== "archive" || !ms.branches || !ms.branches.length) {
+    rows.push([monthSummaryNote]);
+    return rows;
+  }
+  for (const b of ms.branches) {
+    rows.push(["شعبه", b.branch]);
+    if (!b.months || !b.months.length) { rows.push([monthSummaryNote]); continue; }
+    for (const m of b.months) {
+      rows.push(["ماه", m.label, "جمع مغایرت", m.issues, "روزهای بدون گزارش", m.missing, "آخرین روز", m.lastDay]);
+      if (m.funds.length) {
+        rows.push(["صندوق", "تعداد صدور", "مبلغ صدور (ریال)", "تعداد ابطال", "مبلغ ابطال (ریال)"]);
+        for (const f of m.funds) rows.push([f.name, f.buyN, f.buyA, f.sellN, f.sellA]);
+      }
+      if (m.experts.length) {
+        rows.push(["کارشناس", "تعداد صدور", "مبلغ صدور (ریال)", "تعداد ابطال", "مبلغ ابطال (ریال)"]);
+        for (const e of m.experts) rows.push([e.name, e.buyN, e.buyA, e.sellN, e.sellA]);
+      }
+      rows.push([]);
+    }
+  }
+  return rows;
+}
+
 /* ---------- خروجی اکسل (بدون کتابخانه) ---------- */
 const CRC_TABLE = (() => {
   const t = new Uint32Array(256);
@@ -1905,6 +2435,7 @@ function buildExportSheets() {
     ["کارشناسان CRM", state.expertCrm.map(o => o.name).join("، ")]
   ]});
   sheets.push({ name: "روند ۳۰ روزه", rows: trendSheetRows() });
+  sheets.push({ name: "جمع‌بندی ماهانه", rows: monthSummarySheetRows() });
   const tb = state.ticketBreakdown || ticketBreakdown(state.tkts || []);
   sheets.push({ name: "کارنامه تیکت", rows: [["گروه", "دسته", "تعداد"], ...ticketBreakdownRows(tb)] });
   sheets.push({ name: "ثبت‌نام و سود", rows: [
@@ -1975,27 +2506,37 @@ function buildExportSheets() {
 /* ---------- چک‌لیست پیگیری مغایرت‌ها (سند چاپی، فایل متنی و شیت اکسل) ---------- */
 /* هر مغایرت یک سطر پیگیری است: کارشناس مسئول، مشتری، صندوق، مبلغ، نوع مغایرت و شماره درخواست/شناسه تیکت */
 const CHECK_KINDS = ["درخواست بدون تیکت", "تیکت بدون درخواست", "تیکت تکراری", "اختلاف مبلغ"];
+const CHECK_KIND_KEYS = ["req", "tkt", "dup", "amt"];
 function checklistItems(disc) {
   const d = disc || state.disc;
   if (!d) return [];
   const items = [];
-  const add = (expert, order, kind, ref, name, fund, amount) => items.push({
-    expert: String(expert || "").replace(/\s+/g, " ").trim() || "نامشخص",
-    order, kind,
-    ref: String(ref || "").trim() || "—",
-    name: String(name || "").trim() || "—",
-    fund: String(fund || "").trim() || "—",
-    amount: Number(amount) || 0
-  });
-  for (const r of d.reqAlone || []) add(expertName(r.reg), 0, CHECK_KINDS[0], r.no, r.name, r.fund, r.amount);
-  for (const t of d.tktAlone || []) add(t.owner, 1, CHECK_KINDS[1], t.id, t.cust, t.fund, t.amount);
-  for (const t of d.tktDup || []) add(t.owner, 2, CHECK_KINDS[2], t.id, t.cust, t.fund, t.amount);
+  const add = (expert, order, kind, ref, name, fund, amount, nid) => {
+    const kindKey = CHECK_KIND_KEYS[order] || "";
+    const item = {
+      expert: String(expert || "").replace(/\s+/g, " ").trim() || "نامشخص",
+      order, kind,
+      ref: String(ref || "").trim() || "—",
+      name: String(name || "").trim() || "—",
+      /* کد ملی مشتری در سند پیگیری هم می‌آید */
+      nid: digits(nid) || "—",
+      fund: String(fund || "").trim() || "—",
+      amount: Number(amount) || 0,
+      kindKey
+    };
+    /* یادداشت پیگیری همان سطر (از localStorage) هم با خود سطر می‌آید */
+    item.note = discNoteOf({ cust: item.name, nid: item.nid, kind: kindKey });
+    items.push(item);
+  };
+  for (const r of d.reqAlone || []) add(expertName(r.reg), 0, CHECK_KINDS[0], r.no, r.name, r.fund, r.amount, r.nid);
+  for (const t of d.tktAlone || []) add(t.owner, 1, CHECK_KINDS[1], t.id, t.cust, t.fund, t.amount, t.nid);
+  for (const t of d.tktDup || []) add(t.owner, 2, CHECK_KINDS[2], t.id, t.cust, t.fund, t.amount, t.nid);
   for (const p of d.amtDiff || []) {
     const many = !!(p.reqs && p.reqs.length > 1);
     add(expertName(p.req.reg) || p.tkt.owner, 3, CHECK_KINDS[3] + " (مبلغ تیکت: " + money(p.tkt.amount) + ")",
       many ? p.reqs.map(r => r.no).join(" + ") : p.req.no,
       p.req.name, p.req.fund,
-      many ? p.reqs.reduce((a, r) => a + (r.amount || 0), 0) : p.req.amount);
+      many ? p.reqs.reduce((a, r) => a + (r.amount || 0), 0) : p.req.amount, p.req.nid);
   }
   return items;
 }
@@ -2023,24 +2564,29 @@ function checklistHeadRows() {
 }
 function checklistHtml(groups) {
   const total = groups.reduce((n, g) => n + g.rows.length, 0);
+  /* رنگ هر کارشناس: همان رنگ ستون کارشناس در جدول‌های مغایرت */
+  const tones = expertToneMap(discRoster(state.disc || {}).experts);
   let h = '<header class="chk-head"><h2>چک‌لیست پیگیری مغایرت‌ها</h2><div class="chk-meta">' +
     checklistHeadRows().map(([k, v]) => "<span>" + k + ": <b>" + escHtml(v) + "</b></span>").join("") +
     "<span>کارشناسان: <b>" + fa(groups.length) + "</b></span><span>جمع مغایرت‌ها: <b>" + fa(total) + "</b></span></div>" +
     '<div class="chk-sign">امضای گزارش‌گیرنده:<span class="chk-line" aria-hidden="true"></span></div></header>' +
     '<p class="chk-note">هر مغایرت را پس از پیگیری علامت بزنید و نتیجه را در ستون یادداشت بنویسید.</p>';
   for (const g of groups) {
-    h += '<section class="chk-expert-sec"><h3 class="chk-expert">کارشناس: ' + escHtml(g.name) + " — " + fa(g.rows.length) + ' مورد</h3>' +
+    const tone = expertToneOf(tones, g.name);
+    h += '<section class="chk-expert-sec' + (tone >= 0 ? " exp-t" + tone : "") + '"><h3 class="chk-expert">کارشناس: ' + escHtml(g.name) + " — " + fa(g.rows.length) + ' مورد</h3>' +
       '<div class="wrap"><table class="chk-table"><thead><tr>' +
       '<th scope="col" class="chk-tick"><span class="sr-only">پیگیری شد</span></th>' +
-      '<th scope="col">مشتری</th><th scope="col">صندوق</th><th scope="col" class="num">مبلغ (ریال)</th>' +
+      '<th scope="col">مشتری</th><th scope="col">کد ملی</th><th scope="col">صندوق</th><th scope="col" class="num">مبلغ (ریال)</th>' +
       '<th scope="col">نوع مغایرت</th><th scope="col">شماره درخواست / شناسه تیکت</th><th scope="col">یادداشت</th></tr></thead><tbody>';
     for (const it of g.rows) {
       h += '<tr><td class="chk-tick"><input type="checkbox" class="chk-box" aria-label="' +
         escHtml("پیگیری شد: " + it.name + " — " + it.kind) + '"></td>' +
-        "<td>" + escHtml(it.name) + "</td><td>" + escHtml(it.fund) + "</td>" +
+        "<td>" + escHtml(it.name) + "</td><td>" + nidCell(it.nid) + "</td><td>" + escHtml(it.fund) + "</td>" +
         '<td class="num">' + Number(it.amount).toLocaleString("en-US") + "</td>" +
         "<td>" + escHtml(it.kind) + "</td><td>" + escHtml(it.ref) + "</td>" +
         '<td class="chk-memo"><span class="chk-write" aria-hidden="true"></span></td></tr>';
+      /* یادداشت پیگیری زیر همان سطر می‌آید */
+      if (it.note) h += '<tr class="chk-note-row"><td colspan="8" class="chk-saved-note"><b>یادداشت: </b>' + escHtml(it.note) + "</td></tr>";
     }
     h += "</tbody></table></div></section>";
   }
@@ -2059,18 +2605,18 @@ function checklistText(groups) {
   for (const g of groups) {
     lines.push("کارشناس: " + g.name + " — " + fa(g.rows.length) + " مورد");
     g.rows.forEach((it, i) => {
-      lines.push("  [ ] " + fa(i + 1) + ". مشتری: " + it.name + "  |  صندوق: " + it.fund +
+      lines.push("  [ ] " + fa(i + 1) + ". مشتری: " + it.name + "  |  کد ملی: " + (it.nid || "—") + "  |  صندوق: " + it.fund +
         "  |  مبلغ: " + Number(it.amount).toLocaleString("en-US") + " ریال  |  نوع: " + it.kind +
         "  |  شماره: " + it.ref);
-      lines.push("      یادداشت: " + ".".repeat(44));
+      lines.push("      یادداشت: " + (it.note || ".".repeat(44)));
     });
     lines.push("");
   }
   return lines.join("\r\n") + "\r\n";
 }
 function checklistSheetRows(groups) {
-  const rows = checklistHeadRows().concat([["امضا", ""], []], [["کارشناس", "ردیف", "مشتری", "صندوق", "مبلغ (ریال)", "نوع مغایرت", "شماره درخواست / شناسه تیکت", "پیگیری شد", "یادداشت"]]);
-  for (const g of groups) g.rows.forEach((it, i) => rows.push([g.name, i + 1, it.name, it.fund, it.amount, it.kind, it.ref, "", ""]));
+  const rows = checklistHeadRows().concat([["امضا", ""], []], [["کارشناس", "ردیف", "مشتری", "کد ملی", "صندوق", "مبلغ (ریال)", "نوع مغایرت", "شماره درخواست / شناسه تیکت", "پیگیری شد", "یادداشت"]]);
+  for (const g of groups) g.rows.forEach((it, i) => rows.push([g.name, i + 1, it.name, it.nid || "—", it.fund, it.amount, it.kind, it.ref, "", it.note || ""]));
   return rows;
 }
 
@@ -2543,6 +3089,19 @@ function archiveMetricsSnapshot() {
   });
 }
 const archiveMetricsOf = item => item && item.metrics && typeof item.metrics === "object" ? item.metrics : null;
+/* تعداد مغایرت از هر بسته‌ای درمی‌آید (این عدد از ابتدا در آرشیو ذخیره می‌شد) */
+const archiveIssueCount = item => {
+  const m = archiveMetricsOf(item);
+  const v = m && m.issues !== null && m.issues !== undefined ? m.issues : item ? item.issues : null;
+  return Number.isFinite(Number(v)) ? Number(v) : null;
+};
+/* مقدار هر شاخص؛ شاخص‌هایی که در بستهٔ قدیمی ذخیره نشده‌اند «نامعلوم» می‌مانند، نه صفر */
+const archiveMetricValue = (item, key) => {
+  if (key === "issues") return archiveIssueCount(item);
+  const m = archiveMetricsOf(item);
+  if (!m || m[key] === null || m[key] === undefined) return null;
+  return Number.isFinite(Number(m[key])) ? Number(m[key]) : null;
+};
 const arcDayLabel = day => (jDay(day) ? dayLabel(jDay(day)) : "—");
 const archiveMonthKey = day => String(day || "").slice(0, 7);
 function archiveMonthLabel(day) {
@@ -2579,17 +3138,20 @@ function archivePrevItem(item, items) {
 }
 /* جدول مقایسهٔ کنار هم: مغایرت‌ها، گردش، مشتریان یکتا و تغییرها نسبت به روز قبل */
 function archiveCompareRows(itemA, itemB, items) {
-  const show = (item, fn) => (archiveMetricsOf(item) ? fn(archiveMetricsOf(item)) : "—");
-  const num = (item, k) => show(item, m => fa(Number(m[k]) || 0));
-  const amount = (item, k) => show(item, m => (m[k] === null || m[k] === undefined ? "—" : money(m[k])));
-  const mix = item => show(item, m => "درخواست بدون تیکت " + fa(m.reqAlone || 0) + " · تیکت بدون درخواست " + fa(m.tktAlone || 0) +
-    " · تکراری " + fa(m.tktDup || 0) + " · اختلاف مبلغ " + fa(m.amtDiff || 0));
-  const change = (item, k, kind) => {
-    const cur = archiveMetricsOf(item), prev = archivePrevItem(item, items), old = archiveMetricsOf(prev);
-    if (!cur || !prev || !old) return "—";
-    const delta = (Number(cur[k]) || 0) - (Number(old[k]) || 0);
+  const num = (item, key) => { const v = archiveMetricValue(item, key); return v === null ? "—" : fa(v); };
+  const amount = (item, key) => { const v = archiveMetricValue(item, key); return v === null ? "—" : money(v); };
+  const mix = item => {
+    const m = archiveMetricsOf(item);
+    if (!m || [m.reqAlone, m.tktAlone, m.tktDup, m.amtDiff].every(v => v === null || v === undefined)) return "—";
+    return "درخواست بدون تیکت " + fa(m.reqAlone || 0) + " · تیکت بدون درخواست " + fa(m.tktAlone || 0) +
+      " · تکراری " + fa(m.tktDup || 0) + " · اختلاف مبلغ " + fa(m.amtDiff || 0);
+  };
+  const change = (item, key, kind) => {
+    const cur = archiveMetricValue(item, key), prev = archivePrevItem(item, items), old = prev ? archiveMetricValue(prev, key) : null;
+    if (cur === null || !prev || old === null) return "—";
+    const delta = cur - old;
     if (!delta) return "بدون تغییر";
-    const base = Math.abs(Number(old[k]) || 0);
+    const base = Math.abs(old);
     const pct = kind === "money" && base ? " (" + fa(Math.round((Math.abs(delta) / base) * 100)) + "٪)" : "";
     return signedNum(delta, kind === "money" ? money : fa) + pct + " · روز قبل " + pDigits(prev.day);
   };
@@ -2603,9 +3165,92 @@ function archiveCompareRows(itemA, itemB, items) {
     ["مشتریان یکتا در برنچ", num(itemA, "uniBranch"), num(itemB, "uniBranch")],
     ["تغییر مغایرت نسبت به روز قبل", change(itemA, "issues", "count"), change(itemB, "issues", "count")],
     ["تغییر جمع صدور نسبت به روز قبل", change(itemA, "buyA", "money"), change(itemB, "buyA", "money")],
-    ["تغییر جمع ابطال نسبت به روز قبل", change(itemA, "sellA", "money"), change(itemB, "sellA", "money")]
+    ["تغییر جمع ابطال نسبت به روز قبل", change(itemA, "sellA", "money"), change(itemB, "sellA", "money")],
+    ["یادداشت‌ها", arcNotesText(itemA.branch, itemA.day), arcNotesText(itemB.branch, itemB.day)]
   ].map(([label, a, b]) => ({ label, a, b }));
 }
+
+/* ---------- مقایسهٔ گزارش باز با آخرین روز بایگانی (از آرشیو همین دستگاه) ---------- */
+/* آخرین گزارش بایگانی‌شدهٔ همان شعبه که تاریخش از روز گزارش باز قدیمی‌تر است */
+function arcPrevLatest(items, branch, day) {
+  const key = branchKey(branch || "");
+  const cur = jDay(day || "");
+  if (!key || !cur) return null;
+  let best = null;
+  for (const it of items || []) {
+    if (!it || typeof it !== "object") continue;
+    if (branchKey(it.branch || "") !== key) continue;
+    const d = jDay(it.day || "");
+    if (!d || d >= cur) continue;
+    const saved = Date.parse(it.savedAt || "") || 0;
+    if (!best || d > String(best.day) || (d === String(best.day) && saved >= best.saved)) best = { day: d, saved, item: it };
+  }
+  return best ? best.item : null;
+}
+/* گزارش باز همین نشست، به همان شکل یک بستهٔ بایگانی (برای جدول مقایسه) */
+function arcPrevLiveItem() {
+  const d = state.disc || { reqAlone: [], tktAlone: [], tktDup: [], amtDiff: [] };
+  const sel = state.selected || {};
+  return {
+    id: "__live", branch: sel.branch || "", day: sel.day || "", recipient: state.recipient || "", savedAt: "",
+    issues: (d.reqAlone || []).length + (d.tktAlone || []).length + (d.tktDup || []).length + (d.amtDiff || []).length,
+    metrics: archiveMetricsSnapshot()
+  };
+}
+/* جدول مقایسهٔ گزارش باز با گزارش بایگانی‌شده — همان سبک جدول مقایسهٔ بایگانی */
+function arcPrevHtml(live, old, items) {
+  const rows = archiveCompareRows(live, old, items || []).map(r => [escHtml(r.label), escHtml(r.a), escHtml(r.b)]);
+  const head = ["شاخص", escHtml(arcDayLabel(live.day)) + '<div class="muted">' + escHtml(live.recipient || "—") + "</div>",
+    escHtml(arcDayLabel(old.day)) + '<div class="muted">' + escHtml(old.recipient || "—") + "</div>"];
+  const legacy = !archiveMetricsOf(old);
+  return '<div class="arc-compare">' + table(head, rows, [1, 2]) +
+    (legacy ? '<p class="hub-note">برای گزارش بایگانی‌شدهٔ قدیمی، عددهای همین گزارش در بسته ذخیره نشده است؛ با «باز کردن» آن گزارش در بایگانی، نما و اعدادش دوباره ساخته می‌شود.</p>' : "") + "</div>";
+}
+/* با عوض شدن گزارش باز، بخش مقایسه دوباره خالی می‌شود */
+const arcPrevView = { stamp: "" };
+const arcPrevPrompt = "برای دیدن جدول مقایسه، دکمهٔ «مقایسه با آخرین روز بایگانی» را در بالای گزارش بزنید.";
+const arcPrevStamp = () => (state.selected?.key || branchKey(state.selected?.branch || "")) + "|" + (state.selected?.day || "") + "|" + (state.recipient || "");
+function arcPrevReset() {
+  const stamp = arcPrevStamp();
+  if (arcPrevView.stamp === stamp) return;
+  arcPrevView.stamp = stamp;
+  const box = $("arcPrevBox");
+  if (box) box.innerHTML = '<p class="muted">' + arcPrevPrompt + "</p>";
+  const details = $("sArcPrev");
+  if (details) details.open = false;
+}
+let arcPrevToken = 0;
+/* listFn تنها برای آزمون‌هاست؛ در برنامه، فهرست از آرشیو همین دستگاه خوانده می‌شود */
+async function refreshArcPrev(listFn) {
+  const token = ++arcPrevToken;
+  const box = $("arcPrevBox");
+  if (!box) return;
+  const sel = state.selected || {};
+  const list = typeof listFn === "function" ? listFn
+    : (typeof desktop?.archiveList === "function" ? () => desktop.archiveList() : null);
+  if (!list) {
+    box.innerHTML = '<p class="muted">آرشیو در این نشست در دسترس نیست؛ مقایسه با آخرین روز بایگانی فقط در نسخهٔ نصب‌شدهٔ ویندوزی ساخته می‌شود.</p>';
+    return;
+  }
+  box.innerHTML = '<p class="muted">در حال خواندن آخرین روز بایگانی این شعبه…</p>';
+  let items = [];
+  try { items = (await list()) || []; } catch (e) {
+    if (token !== arcPrevToken) return;
+    box.innerHTML = '<p class="muted">خواندن آرشیو ممکن نشد: ' + escHtml(e && e.message ? e.message : e) + "</p>";
+    return;
+  }
+  if (token !== arcPrevToken) return;
+  const old = arcPrevLatest(items, sel.branch, sel.day);
+  if (!old) {
+    box.innerHTML = '<p class="msg pending">برای شعبهٔ «' + escHtml(sel.branch || "—") + '» گزارش بایگانی‌شدهٔ قدیمی‌تری پیدا نشد؛ گزارش‌های ذخیره‌شده در «بایگانی شعبه» فهرست می‌شوند.</p>';
+    return;
+  }
+  const live = arcPrevLiveItem();
+  box.innerHTML = arcPrevHtml(live, old, (items || []).concat([live]));
+  const details = $("sArcPrev");
+  if (details) details.open = true;
+}
+$("arcPrevBtn").onclick = () => { refreshArcPrev(); };
 
 /* وضعیت نمایش بایگانی (شعبهٔ انتخابی و دو گزارش انتخاب‌شده) */
 const archiveView = { items: [], branch: "", picked: [] };
@@ -2643,18 +3288,21 @@ function archiveRowActions(item) {
     '<button type="button" class="secondary" data-del="' + item.id + '">حذف</button></div>';
 }
 function archiveMonthHtml(month) {
-  const head = ["مقایسه", "تاریخ", "تعداد مغایرت", "جمع صدور", "جمع ابطال", "گزارش‌گیرنده", "عملیات"];
+  const head = ["مقایسه", "تاریخ", "تعداد مغایرت", "جمع صدور", "جمع ابطال", "گزارش‌گیرنده", "یادداشت‌ها", "عملیات"];
   const rows = month.items.map(item => {
     const m = archiveMetricsOf(item);
+    const issues = archiveIssueCount(item);
     const picked = archiveView.picked.includes(item.id);
+    const amountCell = v => (v === null || v === undefined ? "—" : money(v));
     const row = [
       '<input type="checkbox" class="arc-pick" data-pick="' + item.id + '" aria-label="انتخاب گزارش ' + escHtml(arcDayLabel(item.day)) + '"' +
         (picked ? " checked" : "") + (!picked && archiveView.picked.length >= 2 ? " disabled" : "") + ">",
       escHtml(arcDayLabel(item.day)),
-      m ? fa(m.issues || 0) : "—",
-      m ? (m.buyA === null || m.buyA === undefined ? "—" : money(m.buyA)) : "—",
-      m ? (m.sellA === null || m.sellA === undefined ? "—" : money(m.sellA)) : "—",
+      issues === null ? "—" : fa(issues),
+      m ? amountCell(m.buyA) : "—",
+      m ? amountCell(m.sellA) : "—",
       escHtml(item.recipient || "—"),
+      arcNotesCell(item.branch, item.day),
       archiveRowActions(item)
     ];
     row.__class = picked ? "picked" : "";
@@ -2765,6 +3413,8 @@ async function archiveDeleteItem(id) {
 }
 if (desktop) {
   for (const id of ["archiveListBtn"]) $(id).classList.remove("hidden");
+  /* دکمهٔ «مقایسه با آخرین روز بایگانی» فقط با داشتن آرشیو فعال می‌شود؛ بدون آن غیرفعال می‌ماند */
+  if (typeof desktop.archiveList === "function") $("arcPrevBtn").disabled = false;
   /* ذخیره خودکار: بدون پرسش، همراه با فایل برنچ، فایل CRM، نمایش گزارش، PDF و اکسل؛ به نام گزارش‌گیرنده و با زمان ثبت */
   const autoSave = async () => {
     if (state.step !== 6) return;
@@ -2785,9 +3435,15 @@ if (desktop) {
     /* پوسته‌های قدیمی capturePdf/فایل‌ها را ندارند؛ در نبودشان، آرشیو بدون خطا اما کامل‌تر نشده ذخیره می‌شود */
     const fullShell = typeof desktop.capturePdf === "function";
     try {
-      /* شیت روند در همین بسته ذخیره می‌شود؛ پس آرشیو پیش از ساخت اکسل یک‌بار خوانده می‌شود */
+      /* شیت روند و جمع‌بندی ماهانه در همین بسته ذخیره می‌شوند؛ پس آرشیو پیش از ساخت اکسل یک‌بار خوانده می‌شود */
       await ensureTrend().catch(() => null);
-      const pdf = fullShell ? await desktop.capturePdf().catch(() => "") : "";
+      await ensureMonthSummary().catch(() => null);
+      /* خروجی PDF بایگانی هم افقی (لندسکیپ) گرفته می‌شود */
+      let pdf = "";
+      if (fullShell) {
+        document.body.classList.add("printing-report");
+        try { pdf = await desktop.capturePdf().catch(() => ""); } finally { document.body.classList.remove("printing-report"); }
+      }
       const sf = state.sourceFiles || {};
       await desktop.archiveSave(Object.assign(base(), {
         xlsx: toBase64Bytes(writeXlsx(buildExportSheets())), pdf,
@@ -2865,10 +3521,13 @@ $("pdfBtn").onclick = () => {
   if (state.step !== 6) return;
   /* اگر رویداد afterprint چاپ چک‌لیست درنگذشته باشد، وضعیت چاپ گزارش به حالت عادی برمی‌گردد */
   document.body.classList.remove("printing-checklist");
+  /* خروجی PDF گزارش افقی (لندسکیپ) است */
+  document.body.classList.add("printing-report");
   const title = document.title;
   document.title = "گزارش تطبیق " + state.selected.branch + " " + state.selected.day.replace(/\//g, "-");
-  feedback("exportMsg", "در پنجرهٔ چاپ، مقصد را «Save as PDF» یا «ذخیره به‌صورت PDF» انتخاب کنید. نام و تاریخ گزارش به‌عنوان نام فایل پیشنهاد می‌شود.");
+  feedback("exportMsg", "در پنجرهٔ چاپ، مقصد را «Save as PDF» یا «ذخیره به‌صورت PDF» انتخاب کنید. صفحهٔ افقی است و نام و تاریخ گزارش به‌عنوان نام فایل پیشنهاد می‌شود.");
   const restore = () => {
+    document.body.classList.remove("printing-report");
     document.title = title;
     feedback("exportMsg");
     window.removeEventListener("afterprint", restore);
@@ -2880,6 +3539,7 @@ $("dlBtn").onclick = async () => {
   if (state.step !== 6) return;
   try {
     await ensureTrend().catch(() => null);
+    await ensureMonthSummary().catch(() => null);
     const ab = writeXlsx(buildExportSheets());
     const blob = new Blob([ab], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
     const a = document.createElement("a");
@@ -2910,6 +3570,29 @@ function closeChecklist() {
 }
 /* دکمهٔ بخش مغایرت‌ها با هر بار ساخت گزارش تازه می‌شود؛ رویداد در ریشهٔ گزارش گرفته می‌شود */
 $("report").addEventListener("click", e => { if (e.target.closest("[data-checklist]")) openChecklist(); });
+/* صافی مغایرت‌ها: جست‌وجو و سه فهرست کشویی هم‌زمان روی همهٔ جدول‌ها؛ فقط روی همین نما اثر دارد */
+$("report").addEventListener("input", e => {
+  if (!e.target || e.target.id !== "discQ") return;
+  const f = state.discFilter || (state.discFilter = { q: "", expert: "", fund: "", type: "" });
+  f.q = e.target.value || "";
+  applyDiscFilter();
+});
+$("report").addEventListener("change", e => {
+  const t = e.target;
+  if (!t || (t.id !== "discExpert" && t.id !== "discFund" && t.id !== "discType")) return;
+  const f = state.discFilter || (state.discFilter = { q: "", expert: "", fund: "", type: "" });
+  if (t.id === "discExpert") f.expert = t.value || "";
+  else if (t.id === "discFund") f.fund = t.value || "";
+  else f.type = t.value || "";
+  applyDiscFilter();
+});
+$("report").addEventListener("click", e => {
+  if (!e.target.closest("#discClear")) return;
+  const f = state.discFilter || (state.discFilter = { q: "", expert: "", fund: "", type: "" });
+  f.q = ""; f.expert = ""; f.fund = ""; f.type = "";
+  for (const id of ["discQ", "discExpert", "discFund", "discType"]) { const el = $(id); if (el) el.value = ""; }
+  applyDiscFilter();
+});
 $("checklistClose").onclick = closeChecklist;
 $("checklistPrint").onclick = () => {
   const groups = checklistGroups();
@@ -3029,7 +3712,7 @@ $("hubSettings").onclick = async () => {
       ["دسترسی شبکه", lanOk ? "فعال — نشانی‌ها در پایین همین صفحه" : (typeof desktop.lanGet === "function" ? "در انتظار اتصال شبکه" : "نیازمند نصاب تازه پوسته")]
     ]) +
     "<h3>مسیر ذخیره گزارش‌ها</h3>" +
-    '<p class="hub-note">در این مسیر برای هر گزارش این ساختار ساخته می‌شود: «گزارشات روزانه ← شعبه ← سال ← ماه ← ساعت و شماره گزارش» و فایل‌های همان گزارش (اکسل، PDF، فایل برنچ و فایل CRM) در آن ذخیره می‌شود.</p>' +
+    '<p class="hub-note">در این مسیر برای هر گزارش این ساختار ساخته می‌شود: «گزارشات روزانه ← شعبه ← سال ← ماه ← روز ← ساعت و شماره گزارش» و فایل‌های همان گزارش (اکسل، PDF، فایل برنچ و فایل CRM) در آن ذخیره می‌شود.</p>' +
     (canSaveDir ?
       '<div class="muted" id="saveDirNow">مسیر فعلی: ' + (dirNow ? escHtml(dirNow) : "تنظیم نشده") + "</div>" +
       '<div id="saveDirMsg" class="feedback" aria-live="polite"></div>' +
@@ -3099,6 +3782,76 @@ $("hubSettings").onclick = async () => {
   }
 };
 /* ---------- آموزش شعبه: بانک دانش دسته‌بندی‌شده و جست‌وجوپذیر (بازسازی جزوه امور شعب ۱۴۰۵/۰۵/۳۱ + بروزرسانی از ibshop.ir) ---------- */
+/* ---------- پیوند آموزش و گزارش: آیتم جزوه ← بخش گزارش، و برعکس ---------- */
+/* هر آیتم جزوه که به دادهٔ گزارش مربوط است، به همان بخش گزارش می‌رود:
+   مغایرت‌گیری ← مغایرت‌های روز، سقف صدور/ابطال ← مبالغ صندوق‌ها، کارشناسان ← عملکرد کارشناسان */
+const LEARN_REPORT_RULES = [
+  { test: /مغایرت|بدون تیکت/, id: "sDisc", label: "مغایرت‌های روز" },
+  { test: /سقف (?:هر روش|ابطال)/, id: "sFunds", label: "مبالغ صندوق‌ها" },
+  { test: /کارشناس/, id: "sExpCmp", label: "عملکرد کارشناسان" }
+];
+/* و برعکس: سرصفحهٔ هر بخش گزارش، آیتم راهنمای خودش را در جزوه باز می‌کند */
+const REPORT_SECTION_GUIDES = { sDisc: "قاعده مغایرت‌گیری چیست؟" };
+const learnReportTarget = question => {
+  const q = String(question ?? "");
+  const rule = LEARN_REPORT_RULES.find(r => r.test.test(q));
+  return rule ? { id: rule.id, label: rule.label } : null;
+};
+/* «گزارش باز» یعنی در همین نشست گزارشی ساخته یا از بایگانی باز شده است
+   (نه اینکه همین حالا روی صفحه باشد — از بخش آموزش همیشه به آن برمی‌گردیم) */
+const reportIsOpen = () => state.step === 6 && Boolean(state.disc);
+/* پیمایش: از آموزش به بخش گزارش */
+const scrollToReportPart = el => {
+  if (!el) return;
+  el.style.scrollMarginTop = "72px";
+  el.scrollIntoView({ block: "start", behavior: "smooth" });
+};
+function openReportSection(id) {
+  const target = id ? document.getElementById(id) : null;
+  if (!target || !reportIsOpen()) return false;
+  if (target.tagName === "DETAILS") target.open = true;
+  $("hub").classList.add("hidden");
+  $("wizard").classList.add("hidden");
+  $("reportView").classList.remove("hidden");
+  scrollToReportPart(target);
+  const head = target.querySelector("summary h2") || target.querySelector("h2") || target;
+  if (head && typeof head.focus === "function") {
+    if (!head.hasAttribute("tabindex")) head.setAttribute("tabindex", "-1");
+    head.focus({ preventScroll: true });
+  }
+  return true;
+}
+/* پیمایش: از گزارش به آیتم جزوه */
+function openLearnItem(question) {
+  if (!question) return false;
+  $("reportView").classList.add("hidden");
+  $("wizard").classList.add("hidden");
+  $("hub").classList.remove("hidden");
+  $("hubLogin").classList.add("hidden");
+  $("hubMenu").classList.remove("hidden");
+  $("hubView").classList.remove("hidden");
+  const tile = $("hubLearn");
+  if (tile && typeof tile.onclick === "function") tile.onclick();
+  const body = $("learnBody");
+  if (!body) return false;
+  /* تطبیق پرسش با نرمال‌سازی نیم‌فاصله، تا با املای جزئی هم یکی حساب شود */
+  const item = [...body.querySelectorAll("details.learn-item")].find(d => softKey(d.getAttribute("data-q")) === softKey(question));
+  if (!item) return false;
+  for (let el = item; el && el !== body; el = el.parentElement) if (el.tagName === "DETAILS") el.open = true;
+  item.classList.add("learn-target");
+  scrollToReportPart(item);
+  const summary = item.querySelector("summary");
+  if (summary && typeof summary.focus === "function") summary.focus({ preventScroll: true });
+  return true;
+}
+/* پیوند برعکس در سرصفحهٔ بخش مغایرت‌ها */
+$("report").addEventListener("click", e => {
+  const guide = e.target.closest("[data-guide]");
+  if (!guide) return;
+  e.preventDefault();
+  openLearnItem(REPORT_SECTION_GUIDES[guide.getAttribute("data-guide")] || "");
+});
+/* >>> LEARN_KB:START — این بلوک را با آرتیفکت ورک‌فلوی refresh-learn-kb جایگزین کنید (گام‌به‌گام در بخش آموزش) */
 const LEARN_KB = [
   { cat: "مفاهیم پایه صندوق", icon: "list", items: [
     ["واحد (Unit) چیست؟", "کوچک‌ترین جزء سرمایه‌گذاری در صندوق است؛ سرمایه‌گذار با خرید واحد در صندوق سهیم می‌شود."],
@@ -3233,9 +3986,10 @@ const LEARN_KB = [
     ["قاعده مغایرت‌گیری چیست؟", "صدور حضوری (پوز یا فیش بانکی/مجازی) و همه ابطال‌ها تیکت ثبت لازم دارند؛ صدور اینترنتی/پیامکی معاف است؛ برای هر مشتری در هر صندوق فقط یک تیکت صدور و یک ابطال مجاز و تیکت دوم به بعد مغایرت است؛ چند درخواست یک مراجعه با همان یک تیکت جفت می‌شود؛ تیکت‌های راهنمایی و لغوشده در مغایرت‌گیری نمی‌آیند."],
     ["مشتری چند صدور/ابطال بدون تیکت داشت؟", "در مغایرت‌ها برای هر مشتری یک سطر می‌آید: تعداد صدور و ابطال، مبلغ هر مورد و جمع هر جهت."],
     ["تبدیل کارت به حساب/شبا؟", "از منوی اصلی → «تبدیل کارت و شبا»؛ سندباکس رایگان فینوتک (کلیدها در تنظیمات)."],
-    ["مسیر ذخیره و آرشیو؟", "در تنظیمات: پوشه ذخیره با ساختار «گزارشات روزانه ← شعبه ← سال ← ماه ← ساعت و شماره گزارش»؛ آیکن حشره در صفحه گزارش، بسته عیب‌یابی را دانلود می‌کند."]
+    ["مسیر ذخیره و آرشیو؟", "در تنظیمات: پوشه ذخیره با ساختار «گزارشات روزانه ← شعبه ← سال ← ماه ← روز ← ساعت و شماره گزارش»؛ آیکن حشره در صفحه گزارش، بسته عیب‌یابی را دانلود می‌کند."]
   ]}
 ];
+/* <<< LEARN_KB:END — پایان بلوک بانک دانش؛ آرتیفکت ورک‌فلو همین دو نشانه را جایگزین می‌کند */
 $("hubLearn").onclick = () => {
   $("hubView").classList.remove("hidden");
   $("hubView").innerHTML =
@@ -3287,21 +4041,42 @@ $("hubLearn").onclick = () => {
   const starHtml = q => '<button type="button" class="learn-fav' + (isFav(q) ? " on" : "") + '" data-fav="' + escHtml(q) +
     '" aria-pressed="' + (isFav(q) ? "true" : "false") + '" title="' + escHtml(starTitle(q)) + '" aria-label="' + escHtml(starTitle(q)) +
     '"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></button>';
+  /* «مشاهده در گزارش» فقط برای آیتم‌های مربوط به دادهٔ گزارش و فقط وقتی گزارشی باز است */
+  const gotoHtml = q => {
+    if (!reportIsOpen()) return "";
+    const target = learnReportTarget(q);
+    if (!target) return "";
+    return '<div class="learn-goto"><button type="button" class="secondary" data-goto="' + target.id +
+      '" title="رفتن به بخش «' + escHtml(target.label) + '» همین گزارش">مشاهده در گزارش: ' + escHtml(target.label) + "</button></div>";
+  };
   const itemHtml = (q, a, ws) => '<details class="learn-item" data-q="' + escHtml(q) + '"><summary><b class="learn-q">' +
-    (ws ? hi(q, ws) : escHtml(q)) + "</b>" + starHtml(q) + "</summary><p>" + (ws ? hi(a, ws) : escHtml(a)) + "</p></details>";
+    (ws ? hi(q, ws) : escHtml(q)) + "</b>" + starHtml(q) + "</summary><p>" + (ws ? hi(a, ws) : escHtml(a)) + "</p>" + gotoHtml(q) + "</details>";
   const QUICK = ["سقف صدور", "فیش مجازی", "لغو ابطال", "تغییر شماره حساب", "سود روزشمار", "گواهی تمکن", "وثیقه", "مدارک وکیل"];
   const renderBook = () => {
     const el = $("learnPanelBook");
     if (!el.dataset.built) {
       el.innerHTML =
         '<p class="lead">سؤالت را بنویس — با چند حرفِ اولِ کلمه، پاسخ همین‌جا و بدون باز کردن هیچ بخشی نشان داده می‌شود. کنار هر پرسش، ستاره را بزن تا در دستهٔ «علاقه‌مندی‌ها» بالا بماند.</p>' +
-        '<div class="actions"><input class="control" id="learnSearch" type="search" placeholder="جست‌وجوی سریع… مثلاً: سقف، فیش مجازی، لغو ابطال، تمکن" style="flex:1 1 240px" autocomplete="off" spellcheck="false"><button type="button" class="secondary" id="learnPrint" title="چاپ آموزش همراه ستاره‌ها">چاپ آموزش</button></div>' +
+        '<div class="actions"><input class="control" id="learnSearch" type="search" placeholder="جست‌وجوی سریع… مثلاً: سقف، فیش مجازی، لغو ابطال، تمکن" style="flex:1 1 240px" autocomplete="off" spellcheck="false"><button type="button" class="secondary" id="learnPrint" title="چاپ آموزش همراه ستاره‌ها">چاپ آموزش</button>' +
+        (reportIsOpen() ? '<button type="button" class="secondary" id="learnBackReport" title="بازگشت به گزارش باز همین شعبه"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>بازگشت به گزارش</button>' : "") + "</div>" +
         '<div class="chips" id="learnHistory"></div>' +
         '<div class="learn-label muted">پرپرسش‌ترین</div>' +
         '<div class="chips" id="learnChips"></div>' +
         '<div class="learn-label muted">دسته‌ها</div>' +
         '<div class="chips" id="learnCats" style="margin-top:6px"></div>' +
-        '<div id="learnBody"></div>';
+        '<div id="learnBody"></div>' +
+        '<details class="card sec ok" id="kbRefresh"><summary><h2><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg>تازه‌سازی بانک دانش از جزوه</h2><span class="chev" aria-hidden="true"></span></summary>' +
+        '<p>این بانک دانش دست‌نویس مرجع است. برای آوردن جزوهٔ تازه، ورک‌فلوی <bdi translate="no">refresh-learn-kb</bdi> در صفحهٔ Actions همین مخزن، متن جزوه را می‌خواند، به ۱۴ دسته تفکیک می‌کند و بانک دانش را به‌صورت آرتیفکت می‌دهد. جای‌گذاری آن در برنامه دستی و در این گام‌هاست:</p>' +
+        "<ol>" +
+        "<li>فایل تازهٔ جزوه (docx) را در مخزن خصوصی <bdi translate=\"no\">excel-analysis</bdi> بگذارید؛ نامش باید با «جزوه» شروع شود و بهتر است تاریخ ویرایش را داشته باشد (مثلاً «جزوه آموزشی امور شعب 1405.08.31.docx»). اگر فایل را در همین مخزن عمومی می‌گذارید، آن را در پوشهٔ <bdi translate=\"no\">kb/</bdi> بگذارید؛ همین اولویت دارد.</li>" +
+        "<li>یک‌بار برای همیشه: در تنظیمات مخزن، secret به نام <bdi translate=\"no\">KB_SOURCE_TOKEN</bdi> با دسترسی «Contents: Read» روی مخزن جزوه بسازید تا اجرا بتواند فایل خصوصی را بخواند.</li>" +
+        "<li>به صفحهٔ <bdi translate=\"no\">Actions</bdi> بروید، ورک‌فلوی <bdi translate=\"no\">refresh-learn-kb</bdi> را باز کنید و <bdi translate=\"no\">Run workflow</bdi> را بزنید. ورودی‌ها: <bdi translate=\"no\">source_repo</bdi> (پیش‌فرض <bdi translate=\"no\">128yahyapour-byte/excel-analysis</bdi>)، <bdi translate=\"no\">docx_glob</bdi> (پیش‌فرض <bdi translate=\"no\">جزوه*.docx</bdi>) و <bdi translate=\"no\">ref</bdi> (پیش‌فرض <bdi translate=\"no\">main</bdi>).</li>" +
+        "<li>پس از پایان اجرا، از پایین همان صفحه آرتیفکت <bdi translate=\"no\">learn-kb</bdi> را دانلود کنید: <bdi translate=\"no\">learn-kb.generated.js</bdi> (بانک دانش آماده)، <bdi translate=\"no\">learn-kb.json</bdi> و <bdi translate=\"no\">learn-kb.report.md</bdi> (تعداد آیتم هر دسته و هشدارها).</li>" +
+        "<li>گزارش را بخوانید؛ اگر دسته‌ای خالی مانده، کلیدواژه‌های همان دسته را در جدول دسته‌ها داخل <bdi translate=\"no\">tools/learn-kb.mjs</bdi> کامل کنید و اجرا را تکرار کنید — نام و آیکن ۱۴ دسته را عوض نکنید.</li>" +
+        "<li>در <bdi translate=\"no\">index.html</bdi> همهٔ بلوک میان دو نشانهٔ <bdi translate=\"no\">LEARN_KB:START</bdi> و <bdi translate=\"no\">LEARN_KB:END</bdi> را با محتوای <bdi translate=\"no\">learn-kb.generated.js</bdi> جایگزین کنید و تغییر را commit و push کنید؛ تست‌ها و ساخت نسخه در Actions خودکار اجرا می‌شوند.</li>" +
+        "</ol>" +
+        '<p class="hub-note">تا وقتی خروجی ورک‌فلو بازبینی و پذیرفته نشده، همین بانک دانش دست‌نویس مرجع می‌ماند و ورک‌فلو آن را تغییر نمی‌دهد.</p>' +
+        "</details>";
       el.dataset.built = "1";
       /* ---------- تاریخچهٔ جست‌وجو (۱۰ مورد آخر) ---------- */
       const HIST_KEY = "gozareshgiri-learn-history";
@@ -3386,13 +4161,47 @@ $("hubLearn").onclick = () => {
       $("learnSearch").oninput = e => renderLearn(e.target.value);
       $("learnSearch").addEventListener("keydown", e => { if (e.key === "Enter") rememberSearch(e.target.value); });
       $("learnSearch").addEventListener("blur", e => rememberSearch(e.target.value));
-      $("learnChips").innerHTML = QUICK.map(c => '<button type="button" class="secondary" data-q="' + escHtml(c) + '">' + escHtml(c) + "</button>").join("");
+      renderChips();
       $("learnChips").onclick = e => {
         const b = e.target.closest("button[data-q]");
         if (!b) return;
         $("learnSearch").value = b.dataset.q;
         renderLearn(b.dataset.q);
       };
+      /* ستاره در summary می‌نشیند؛ کلیک ستاره خودِ آیتم را باز/بسته نمی‌کند */
+      $("learnBody").addEventListener("click", e => {
+        const star = e.target.closest("[data-fav]");
+        if (star) { e.preventDefault(); e.stopPropagation(); toggleFav(star.getAttribute("data-fav")); return; }
+        const sum = e.target.closest("summary");
+        const d = sum && sum.parentElement;
+        /* شمارش فقط برای آیتمی است که از نتیجهٔ جست‌وجو باز می‌شود */
+        if (d && d.classList && d.classList.contains("learn-item") && !d.open && words($("learnSearch").value).length) {
+          bumpHit(d.getAttribute("data-q"));
+          renderChips();
+        }
+      });
+      /* پیوند «مشاهده در گزارش»: آموزش بسته و همان بخش گزارش باز و نشان داده می‌شود */
+      $("learnBody").addEventListener("click", e => {
+        const go = e.target.closest("[data-goto]");
+        if (!go) return;
+        e.preventDefault();
+        e.stopPropagation();
+        openReportSection(go.getAttribute("data-goto"));
+      });
+      $("learnPrint").onclick = () => {
+        const title = document.title;
+        document.title = "آموزش شعبه — دفتر کنترل عملیات";
+        document.body.classList.add("printing-learn");
+        const restore = () => {
+          document.body.classList.remove("printing-learn");
+          document.title = title;
+          window.removeEventListener("afterprint", restore);
+        };
+        window.addEventListener("afterprint", restore);
+        try { window.print(); } catch (e) { restore(); }
+      };
+      const backToReport = $("learnBackReport");
+      if (backToReport) backToReport.onclick = () => openReportSection("sumSec");
       $("learnHistory").onclick = e => {
         const b = e.target.closest("button[data-hist]");
         if (!b) return;
@@ -3400,7 +4209,8 @@ $("hubLearn").onclick = () => {
         renderLearn(b.dataset.hist);
       };
       const renderCats = () => {
-        $("learnCats").innerHTML = ['<button type="button" class="secondary' + (curCat ? "" : " on") + '" data-cat="">همه دسته‌ها</button>']
+        $("learnCats").innerHTML = ['<button type="button" class="secondary' + (curCat === FAV_CAT ? " on" : "") + '" data-cat="' + escHtml(FAV_CAT) + '" title="پرسش‌های ستاره‌دار">' + escHtml(FAV_CAT) + " (" + fa(favs.size) + ")</button>",
+          '<button type="button" class="secondary' + (curCat ? "" : " on") + '" data-cat="">همه دسته‌ها</button>']
           .concat(LEARN_KB.map(c => '<button type="button" class="secondary' + (curCat === c.cat ? " on" : "") + '" data-cat="' + escHtml(c.cat) + '">' + escHtml(c.cat) + "</button>")).join("");
       };
       $("learnCats").onclick = e => {
@@ -3465,6 +4275,148 @@ $("hubConvert").onclick = () => {
     } catch (e) { feedback("cvResult", "تبدیل ممکن نشد: " + (e && e.message ? e.message : e), true); }
   };
 };
+/* ---------- ماشین حساب صندوق‌ها — داده و الگوی محاسبه از پروژهٔ Branch ibshop (ibshop-fixed-income) ---------- */
+/* فهرست صندوق‌ها همان Fund.all در FundModels.swift است: شناسه، نام کامل، نام کوتاه، مدیر و نشانی منبع */
+const CALC_FUNDS = [
+  { id: "ganjineh", name: "صندوق سرمایه‌گذاری گنجینه زرین شهر", short: "گنجینه زرین شهر", manager: "تأمین سرمایه تمدن", site: "ganjinehzarinshahr.ir" },
+  { id: "tadavom", name: "صندوق سرمایه‌گذاری تداوم اطمینان تمدن", short: "تداوم اطمینان تمدن", manager: "تأمین سرمایه تمدن", site: "tadavomtamadon.ir" },
+  { id: "edbi", name: "صندوق سرمایه‌گذاری اندوخته توسعه صادرات آرمانی", short: "اندوخته آرمانی", manager: "تأمین سرمایه تمدن", site: "edbifund.ir" },
+  { id: "padash", name: "صندوق سرمایه‌گذاری پاداش اعتماد تمدن", short: "پاداش اعتماد تمدن", manager: "تأمین سرمایه تمدن", site: "padashetemadfund.ir" }
+];
+/* همان نشانی که FundDataStore.remoteDataURL در اپ ibshop می‌خواند؛ روزی چند مرتبه با Actions تازه می‌شود.
+   مخزن ibshop خصوصی است، پس همین داده در مخزن عمومی خود برنامه هم نگه داشته می‌شود (fund-quotes.json) و
+   اول از کنار خود برنامه خوانده می‌شود؛ نشانی گیت‌هاب پشتیبان است. */
+const CALC_QUOTES_URL = "https://raw.githubusercontent.com/128yahyapour-byte/ibshop-fixed-income/main/data/quotes.json";
+const CALC_QUOTES_URLS = ["fund-quotes.json", CALC_QUOTES_URL];
+const CALC_QUOTES_KEY = "gozareshgiri-fund-quotes";
+/* پنجرهٔ تازگی داده: همان freshWindow اپ ibshop */
+const CALC_FRESH_MS = 45 * 60 * 1000;
+/* مدت‌های نگهداری برای کلیدهای انتخاب مدت، و نرخ سپردهٔ بانکی مقایسه (پیش‌فرض SettingsStore اپ ibshop) */
+const CALC_PERIODS = [["۱ ماه", 30], ["۳ ماه", 90], ["۶ ماه", 180], ["۱ سال", 365]];
+const CALC_BANK_RATE = 20;
+const calcState = { amount: 0, days: 365 };
+/* محاسبهٔ سود روزشمار بر مبنای ۳۶۵ روز — همان ProfitResult.calculate در FundModels.swift */
+function calcProfit(principal, days, annualRatePercent, compounding) {
+  const p = Number(principal) || 0, d = Number(days) || 0, r = (Number(annualRatePercent) || 0) / 100;
+  const finalValue = compounding ? p * Math.pow(1 + r / 365, d) : p * (1 + r * d / 365);
+  return { principal: p, days: d, finalValue, profit: finalValue - p, dailyProfit: p * r / 365 };
+}
+function calcQuotesRead() {
+  try {
+    const v = JSON.parse(localStorage.getItem(CALC_QUOTES_KEY) || "{}");
+    return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+  } catch { return {}; }
+}
+function calcQuotesWrite(quotes) {
+  try { localStorage.setItem(CALC_QUOTES_KEY, JSON.stringify(quotes)); } catch { /* حافظه در دسترس نیست */ }
+}
+const calcQof = (quotes, id) => {
+  const q = quotes && quotes[id];
+  return q && typeof q === "object" ? q : null;
+};
+const calcQage = q => {
+  const t = q && q.fetchedAt ? Date.parse(String(q.fetchedAt)) : NaN;
+  return Number.isFinite(t) ? Date.now() - t : Infinity;
+};
+const calcPct = v => (Math.round(Number(v) * 100) / 100).toLocaleString("fa-IR") + "٪";
+/* خواندن فایل quotes.json مثل loadRemoteQuotes اپ ibshop: فقط صندوق‌های همین فهرست برداشته می‌شوند */
+async function calcFetchQuotes() {
+  if (typeof fetch !== "function") throw new Error("این دستگاه امکان خواندن داده از شبکه را ندارد.");
+  let lastError = null;
+  for (const url of CALC_QUOTES_URLS) {
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res || !res.ok) throw new Error("(" + (res ? res.status : "؟") + ")");
+      const list = await res.json();
+      if (!Array.isArray(list) || !list.length) throw new Error("فایل داده صندوق‌ها خالی بود.");
+      const out = calcQuotesRead();
+      let n = 0;
+      for (const row of list) {
+        if (!row || typeof row !== "object" || !CALC_FUNDS.some(f => f.id === row.id)) continue;
+        const q = Object.assign({}, out[row.id] || {});
+        for (const k of ["navIssue", "navRedeem", "annualRate", "monthlyYield", "lastUpdateJalali", "statPrice", "unitsCount", "totalAssets", "yields", "fetchedAt"]) {
+          if (row[k] !== undefined && row[k] !== null) q[k] = row[k];
+        }
+        out[row.id] = q;
+        n++;
+      }
+      if (!n) throw new Error("صندوقی از این فهرست در داده نبود.");
+      calcQuotesWrite(out);
+      return out;
+    } catch (e) { lastError = e; }
+  }
+  throw new Error("داده صندوق‌ها خوانده نشد: " + (lastError && lastError.message ? lastError.message : lastError));
+}
+function openFundCalc() {
+  $("hubView").classList.remove("hidden");
+  $("hubView").innerHTML =
+    "<h3>ماشین حساب صندوق‌ها</h3>" +
+    '<p class="hub-note">مبلغ را به ریال وارد کنید و مدت نگهداری را از کلیدهای زیر انتخاب کنید؛ سود روزانه، سود ماهانه، سود همان مدت و نرخ مؤثر همهٔ صندوق‌ها یک‌جا نشان داده می‌شود. نرخ‌ها از همان دادهٔ پروژهٔ <bdi translate="no">Branch ibshop</bdi> خوانده می‌شود.</p>' +
+    '<label class="field" for="calcAmount">مبلغ (ریال)</label>' +
+    '<input class="control num" id="calcAmount" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="مثلاً 100000000">' +
+    '<div class="chips" id="calcPeriodChips" role="group" aria-label="مدت نگهداری"></div>' +
+    '<div class="feedback" id="calcStatus" aria-live="polite"></div>' +
+    '<div id="calcTable" aria-live="polite"></div>' +
+    '<div class="actions"><button type="button" class="secondary" id="calcRefresh">به‌روزرسانی داده صندوق‌ها</button></div>' +
+    '<p class="hub-note" id="calcBasis"></p>';
+  let quotes = calcQuotesRead();
+  const amountNum = () => Number(digits($("calcAmount").value)) || 0;
+  const draw = () => {
+    const amount = amountNum();
+    const days = calcState.days;
+    const period = CALC_PERIODS.find(p => p[1] === days) || CALC_PERIODS[CALC_PERIODS.length - 1];
+    const missing = CALC_FUNDS.filter(f => { const q = calcQof(quotes, f.id); return !(q && Number.isFinite(Number(q.annualRate))); }).length;
+    $("calcBasis").textContent = "داده صندوق‌ها از data/quotes.json پروژهٔ Branch ibshop · سپردهٔ بانکی با نرخ " + calcPct(CALC_BANK_RATE) +
+      (missing ? " — نرخ " + fa(missing) + " صندوق از منبع نرسیده است" : "");
+    $("calcPeriodChips").innerHTML = CALC_PERIODS.map(([label, d]) =>
+      '<button type="button" class="secondary' + (days === d ? " on" : "") + '" data-calc-days="' + d + '" aria-pressed="' + (days === d ? "true" : "false") + '">' + label + "</button>").join("");
+    if (!amount) {
+      $("calcTable").innerHTML = '<p class="msg pending">مبلغ را وارد کنید تا سود همهٔ صندوق‌ها نشان داده شود.</p>';
+      return;
+    }
+    const periodHead = days === 365 ? "مجموع سود در یک سال" : "سود " + period[0];
+    const head = ["صندوق", "سود روزانه", "سود ماهانه", periodHead, "سود موثر"];
+    const rowOf = (name, rate) => {
+      if (rate === null) return [name, "—", "—", "—", "—"];
+      const daily = calcProfit(amount, 1, rate, true).profit;
+      const periodProfit = calcProfit(amount, days, rate, true).profit;
+      const yearly = calcProfit(amount, 365, rate, true).profit;
+      return [name, money(daily), money(daily * 30), money(periodProfit), calcPct((yearly / amount) * 100)];
+    };
+    const rows = CALC_FUNDS.map(f => {
+      const q = calcQof(quotes, f.id);
+      const rate = q && Number.isFinite(Number(q.annualRate)) ? Number(q.annualRate) : null;
+      const updated = q && q.lastUpdateJalali ? " · بروزرسانی ناو: " + escHtml(String(q.lastUpdateJalali)) : "";
+      return rowOf(escHtml(f.short) + '<div class="muted">' + (rate === null ? "نرخ سود از منبع نرسیده" : "نرخ سالانه: " + calcPct(rate) + updated) + "</div>", rate);
+    });
+    /* سپردهٔ بانکی در انتهای همان لیست */
+    rows.push(rowOf(escHtml("سپردهٔ بانکی") + '<div class="muted">نرخ سالانه: ' + calcPct(CALC_BANK_RATE) + "</div>", CALC_BANK_RATE));
+    $("calcTable").innerHTML = table(head, rows, [1, 2, 3, 4]);
+  };
+  const refresh = async manual => {
+    feedback("calcStatus", "در حال خواندن داده صندوق‌ها از منبع…");
+    try {
+      quotes = await calcFetchQuotes();
+      feedback("calcStatus", "داده صندوق‌ها از منبع تازه شد.");
+    } catch (e) {
+      feedback("calcStatus", (manual ? "به‌روزرسانی ممکن نشد: " : "داده ذخیره‌شده روی دستگاه نمایش داده می‌شود؛ ") + (e && e.message ? e.message : e), true);
+    }
+    draw();
+  };
+  $("calcAmount").value = calcState.amount ? String(calcState.amount) : "";
+  $("calcAmount").oninput = e => { calcState.amount = Number(digits(e.target.value)) || 0; draw(); };
+  $("calcRefresh").onclick = () => refresh(true);
+  $("calcPeriodChips").onclick = e => {
+    const b = e.target.closest("button[data-calc-days]");
+    if (!b) return;
+    calcState.days = Number(b.getAttribute("data-calc-days")) || 365;
+    draw();
+  };
+  draw();
+  /* اگر داده کهنه یا نبود، بی‌درنگ از همان منبع اپ ibshop خوانده می‌شود */
+  if (CALC_FUNDS.some(f => calcQage(calcQof(quotes, f.id)) > CALC_FRESH_MS)) refresh(false);
+}
+$("hubCalc").onclick = openFundCalc;
 if (desktop) startHub(); else showStep(1, false);
 $("editAmountsBtn").onclick = () => {
   if (state.step !== 6) return;
@@ -3485,7 +4437,7 @@ document.addEventListener("click", e => {
   if (d && d.tagName === "DETAILS") d.open = true;
 });
 
-window.App = { state, findBranchScopes, scopedTickets, filterBranchTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows, fundOK, fundCanon, FUND_DIRECTORY, ticketBreakdown, regBasisCounts, checklistGroups, checklistText, branchKey, archiveMonthLabel, archiveMonths, archivePrevItem, archiveCompareRows, archiveMetricsSnapshot, money, jAddDays, jSerial, trendMetrics, trendSummary, svgTrend, trendSheetRows, refreshTrend };
+window.App = { state, findBranchScopes, scopedTickets, filterBranchTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows, fundOK, fundCanon, FUND_DIRECTORY, ticketBreakdown, regBasisCounts, checklistGroups, checklistText, LEARN_KB, learnReportTarget, LEARN_REPORT_RULES, REPORT_SECTION_GUIDES, openReportSection, openLearnItem, branchKey, archiveMonthLabel, archiveMonths, archivePrevItem, archiveCompareRows, archiveMetricsSnapshot, archiveIssueCount, money, jAddDays, jSerial, trendMetrics, trendSummary, svgTrend, trendSheetRows, refreshTrend, readMonthSummary, ensureMonthSummary, monthSummarySheetRows, monthSummaryOfBranch, monthSummaryFromItems, arcPrevLatest, arcPrevLiveItem, arcPrevHtml, refreshArcPrev, render, applyDiscFilter, checklistHtml, discNotesForReport, archiveMonthHtml, calcProfit, CALC_FUNDS, openFundCalc };
 </script>
 </body>
 </html>

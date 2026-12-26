@@ -1,0 +1,41 @@
+name: update-fund-quotes
+# نرخ و ناو صندوق‌ها از مخزن خصوصی ibshop-fixed-income خوانده می‌شود و در فایل عمومی همین مخزن
+# (fund-quotes.json) می‌نشیند تا ماشین حساب صندوق‌ها در نسخهٔ منتشرشده هم داده تازه داشته باشد.
+# مخزن ibshop خصوصی است و نشانی خام گیت‌هابش از مرورگر خوانده نمی‌شود؛ پس این فایل همراه برنامه سرو می‌شود.
+# لازم است: secret به نام FUND_SOURCE_TOKEN (یا همان KB_SOURCE_TOKEN) با دسترسی خواندن Contents روی مخزن ibshop-fixed-income.
+on:
+  schedule:
+    - cron: "45 4,10,16 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: update-fund-quotes
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: خواندن دادهٔ تازهٔ صندوق‌ها از مخزن خصوصی
+        env:
+          TOKEN: ${{ secrets.FUND_SOURCE_TOKEN || secrets.KB_SOURCE_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::warning::secret FUND_SOURCE_TOKEN تنظیم نشده؛ داده صندوق‌ها به‌روز نشد."
+            exit 0
+          fi
+          code=$(curl -sS -o fund-quotes.json -w "%{http_code}" \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Accept: application/vnd.github.raw" \
+            "https://api.github.com/repos/128yahyapour-byte/ibshop-fixed-income/contents/data/quotes.json?ref=main")
+          if [ "$code" != "200" ]; then echo "خواندن داده ناموفق بود ($code)"; exit 1; fi
+          node -e "const a=JSON.parse(require('fs').readFileSync('fund-quotes.json','utf8'));if(!Array.isArray(a)||a.length!==4||!a.every(x=>x&&x.id&&typeof x.annualRate==='number'))throw new Error('داده نامعتبر');console.log(a.map(x=>x.id+': '+x.annualRate+'% ('+x.lastUpdateJalali+')').join(' | '));"
+      - name: ثبت تغییر
+        run: |
+          git config user.name "fund-data-sync"
+          git config user.email "actions@github.com"
+          if git diff --quiet -- fund-quotes.json; then echo "تغییری نبود"; exit 0; fi
+          git add fund-quotes.json
+          git commit -m "به‌روزرسانی داده صندوق‌ها از مخزن ibshop"
+          git push

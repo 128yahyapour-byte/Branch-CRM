@@ -5,7 +5,7 @@
    Usage: node tools/build-site.mjs [outDir]   (پیش‌فرض: dist) */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { createRequire } from "node:module";
@@ -250,6 +250,8 @@ mkdirSync(outDir, { recursive: true });
 writeFileSync(path.join(outDir, appFile), appBundle);
 writeFileSync(path.join(outDir, gateFile), gateJs);
 writeFileSync(path.join(outDir, "index.html"), gatePage);
+/* دادهٔ عمومی صندوق‌ها همراه سایت منتشر می‌شود تا ماشین حساب صندوق‌ها در نسخهٔ قفل‌شده هم داده داشته باشد */
+copyFileSync("fund-quotes.json", path.join(outDir, "fund-quotes.json"));
 
 /* مستقیم با node اجرا می‌شود (اسپاون npx.cmd در ویندوز بدون shell ممنوع است) */
 execFileSync(process.execPath, [require.resolve("javascript-obfuscator/bin/javascript-obfuscator"), appFile, gateFile, "--output", ".",

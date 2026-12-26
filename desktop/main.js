@@ -40,12 +40,26 @@ async function updateFromWeb() {
   if (!manifest || !manifest.files || !manifest.files.app || !manifest.files.gate) throw new Error("manifest shape");
   const dir = cacheDir();
   const current = await readJSON(path.join(dir, "manifest.json"), null);
-  if (current && current.files && current.files.app === manifest.files.app && current.files.gate === manifest.files.gate) return false;
+  /* دادهٔ عمومی صندوق‌ها هر بار تازه می‌شود، حتی اگر کد برنامه عوض نشده باشد */
+  const syncQuotes = async () => {
+    try {
+      const r = await net.fetch(SOURCE + "fund-quotes.json?t=" + Date.now(), { cache: "no-store" });
+      if (!r.ok) return;
+      const text = await r.text();
+      JSON.parse(text);
+      await fsp.writeFile(path.join(dir, "fund-quotes.json"), text);
+    } catch { /* نبود داده صندوق‌ها مانع باز شدن برنامه نیست */ }
+  };
+  if (current && current.files && current.files.app === manifest.files.app && current.files.gate === manifest.files.gate) {
+    await syncQuotes();
+    return false;
+  }
   for (const f of ["index.html", manifest.files.gate, manifest.files.app]) {
     const r = await net.fetch(SOURCE + f + "?t=" + Date.now(), { cache: "no-store" });
     if (!r.ok) throw new Error(f + " HTTP " + r.status);
     await fsp.writeFile(path.join(dir, f), Buffer.from(await r.arrayBuffer()));
   }
+  await syncQuotes();
   await fsp.writeFile(path.join(dir, "manifest.json"), JSON.stringify(manifest, null, 2));
   return true;
 }
@@ -95,7 +109,7 @@ app.whenReady().then(async () => {
     return true;
   });
 
-  /* تنظیمات: پوشه ذخیره گزارش‌ها روی دیسک کاربر (ساختار: گزارشات روزانه/شعبه/سال/ماه/ساعت و شماره گزارش) */
+  /* تنظیمات: پوشه ذخیره گزارش‌ها روی دیسک کاربر (ساختار: گزارشات روزانه/شعبه/سال/ماه/روز/ساعت و شماره گزارش) */
   const settingsFile = () => path.join(app.getPath("userData"), "settings.json");
   const readSettings = async () => readJSON(settingsFile(), {});
   ipcMain.handle("settings:get-save-dir", async () => ({ saveDir: (await readSettings()).saveDir || "" }));
@@ -485,13 +499,15 @@ app.whenReady().then(async () => {
     const s = await readSettings();
     const baseDir = s.saveDir;
     if (!baseDir || !fs.existsSync(baseDir)) return;
-    const [year, month] = String(item?.day || "").split("/");
-    if (!year || !month) return;
-    const monthDir = path.join(baseDir, "گزارشات روزانه", safeName(item?.branch), "سال " + safeName(year), "ماه " + safeName(month));
+    const [year, month, day] = String(item?.day || "").split("/");
+    if (!year || !month || !day) return;
+    /* پوشهٔ روز هم میان ماه و ساعت ساخته می‌شود: سال ← ماه ← روز ← ساعت و شماره گزارش */
+    const dayName = /^\d{1,2}$/.test(day) ? day.padStart(2, "0") : day;
+    const dayDir = path.join(baseDir, "گزارشات روزانه", safeName(item?.branch), "سال " + safeName(year), "ماه " + safeName(month), "روز " + safeName(dayName));
     let n = 1;
-    try { n = (await fsp.readdir(monthDir)).filter(x => /^گزارش /.test(x)).length + 1; } catch { /* پوشه ماه هنوز ساخته نشده */ }
+    try { n = (await fsp.readdir(dayDir)).filter(x => /^گزارش /.test(x)).length + 1; } catch { /* پوشه روز هنوز ساخته نشده */ }
     const now = new Date();
-    const dir = path.join(monthDir, "گزارش " + n + " - ساعت " + String(now.getHours()).padStart(2, "0") + "-" + String(now.getMinutes()).padStart(2, "0"));
+    const dir = path.join(dayDir, "گزارش " + n + " - ساعت " + String(now.getHours()).padStart(2, "0") + "-" + String(now.getMinutes()).padStart(2, "0"));
     await fsp.mkdir(dir, { recursive: true });
     const files = [
       [safeName(item?.name || "گزارش") + ".xlsx", item?.xlsx],
@@ -508,6 +524,34 @@ app.whenReady().then(async () => {
       "\nگزارش‌گیرنده: " + (item?.recipient || "") + "\nتعداد مغایرت‌ها: " + (Number(item?.issues) || 0) +
       "\nزمان ذخیره: " + now.toLocaleString("fa-IR") + "\n");
   }
+  /* اعداد روزانهٔ گزارش (تعداد مغایرت، گردش، کارشناس و صندوق پرتکرار) برای فهرست بایگانی و روند ۳۰ روزه */
+  const metricNum = v => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
+  const archiveMetrics = m => {
+    if (!m || typeof m !== "object") return null;
+    const out = {};
+    for (const [k, v] of Object.entries(m)) {
+      if (!/^[A-Za-z]{1,16}$/.test(k)) continue;
+      out[k] = typeof v === "number" ? metricNum(v) : typeof v === "string" ? v.slice(0, 120) : null;
+    }
+    return Object.keys(out).length ? out : null;
+  };
+  /* ورودی‌های دستی همان گزارش (مبالغ واردشده، شمارش ثبت‌نام و روزهای گزارش) برای بازکردن دوبارهٔ گزارش
+     از روی بستهٔ ذخیره‌شده؛ فقط همان شکل موردانتظار نگه داشته می‌شود */
+  const archiveReport = r => {
+    if (!r || typeof r !== "object") return null;
+    const rows = list => (Array.isArray(list) ? list : []).filter(x => x && typeof x === "object").map(x => ({
+      label: String(x.label || "").slice(0, 120),
+      expected: metricNum(x.expected),
+      entered: x.entered === null || x.entered === undefined ? null : metricNum(x.entered),
+      ok: x.ok === null || x.ok === undefined ? null : Boolean(x.ok)
+    }));
+    const names = list => (Array.isArray(list) ? list : []).filter(x => typeof x === "string").map(x => x.slice(0, 120));
+    return {
+      recipient: String(r.recipient || "").slice(0, 120),
+      manual: rows(r.manual), regManual: rows(r.regManual),
+      sites: names(r.sites), branches: names(r.branches)
+    };
+  };
   ipcMain.handle("archive:save", async (e, item) => {
     const data = await readJSON(archiveFile(), { items: [] });
     data.items = data.items || [];
@@ -515,7 +559,8 @@ app.whenReady().then(async () => {
       id: crypto.randomUUID(), savedAt: new Date().toISOString(),
       name: String(item?.name || "گزارش"), branch: String(item?.branch || ""), day: String(item?.day || ""),
       recipient: String(item?.recipient || ""), issues: Number(item?.issues) || 0, xlsx: String(item?.xlsx || ""),
-      pdf: String(item?.pdf || ""), branchFile: item?.branchFile || null, crmFile: item?.crmFile || null
+      pdf: String(item?.pdf || ""), branchFile: item?.branchFile || null, crmFile: item?.crmFile || null,
+      metrics: archiveMetrics(item?.metrics), report: archiveReport(item?.report)
     });
     await fsp.writeFile(archiveFile(), JSON.stringify(data));
     try { await writeReportFiles(item); } catch (err) { console.log("structured save skipped:", err.message); }

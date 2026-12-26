@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from "fs";
 import { JSDOM } from "jsdom";
+import * as learnTool from "../tools/learn-kb.mjs";
 
 const html = readFileSync("index.html", "utf8");
 const dom = new JSDOM(html, { url: "https://example.com/", runScripts: "outside-only" });
@@ -137,8 +138,167 @@ App.state.days = ["1405/09/19"]; App.state.sites = ["مشهد"]; App.state.branc
 App.state.manual = []; App.state.fundPerf = a.fundPerf; App.state.totals = a.totals;
 App.state.expertBranch = a.expertBranch; App.state.expertCrm = a.expertCrm; App.state.expertCompare = a.expertCompare;
 const ex = App.buildExportSheets();
-eq(ex.length, 13, "export sheet count");
+eq(ex.length, new Set(ex.map(s => s.name)).size, "export sheet names are unique");
+eq(ex.some(s => s.name === "چک‌لیست پیگیری"), true, "checklist sheet is exported");
 eq(ex[0].rows[0][0], "تاریخ گزارش", "export summary first cell");
+
+/* چک‌لیست پیگیری: هر مغایرت روز یک سطر پیگیری برای کارشناس مسئول آن */
+App.state.selected = { branch: "مشهد", day: "1405/09/19", key: "مشهد" };
+App.state.recipient = "حسین یحیی پور";
+App.state.reqs = [
+  { no: "7001", dir: "صدور", fund: "گنجینه زرین شهر", amount: 50000000, nid: "0871234567", day: "1405/09/19", time: "10:00:00", created: "", pay: "فیش کارت خوان", reg: "5729981562", branch: "", name: "تست الف" },
+  { no: "7002", dir: "صدور", fund: "اندوخته آرمانی", amount: 30000000, nid: "0999999999", day: "1405/09/19", time: "10:10:00", created: "", pay: "پوز", reg: "5729981562", branch: "", name: "تست ج" }
+];
+App.state.tkts = [
+  { id: "CAS-1", isReg: true, dir: "صدور", nid: "0871234567", fund: "گنجینه", amount: 40000000, day: "1405/09/19", time: "10:05:00", owner: "حسین یحیی پور", status: "حل شده", cust: "تست الف", created: "" },
+  { id: "CAS-2", isReg: true, dir: "صدور", nid: "0871234567", fund: "گنجینه", amount: 40000000, day: "1405/09/19", time: "10:06:00", owner: "حسین یحیی پور", status: "فعال", cust: "تست الف", created: "" },
+  { id: "CAS-9", isReg: true, dir: "ابطال", nid: "0912222333", fund: "گنجینه", amount: 70000000, day: "1405/09/19", time: "10:30:00", owner: "سعید مصدق", status: "فعال", cust: "تست ب", created: "" }
+];
+App.state.disc = App.reconcile(App.state.reqs, App.state.tkts);
+const chkGroups = App.checklistGroups();
+eq(chkGroups.length, 2, "checklist is grouped by expert");
+eq(chkGroups.find(g => g.name === "حسین یحیی پور").rows.length, 3, "all kinds of one expert land in his list");
+eq(chkGroups.find(g => g.name === "حسین یحیی پور").rows[0].kind, "درخواست بدون تیکت", "request-without-ticket listed first");
+eq(chkGroups.find(g => g.name === "سعید مصدق").rows[0].ref, "CAS-9", "ticket id carried into the checklist row");
+eq(chkGroups.find(g => g.name === "سعید مصدق").rows[0].amount, 70000000, "amount carried into the checklist row");
+const chkSheet = App.buildExportSheets().find(s => s.name === "چک‌لیست پیگیری");
+eq(chkSheet.rows.some(r => r[0] === "حسین یحیی پور" && r[2] === "تست الف"), true, "expert rows appear in the checklist sheet");
+eq(chkSheet.rows.some(r => r[0] === "گزارش‌گیرنده" && r[1] === "حسین یحیی پور"), true, "sheet head carries the report taker");
+eq(chkSheet.rows[chkSheet.rows.findIndex(r => r[0] === "کارشناس")].includes("کد ملی"), true, "checklist sheet carries the national ID column");
+const chkNids = chkGroups.find(g => g.name === "حسین یحیی پور").rows.map(r => r.nid);
+eq(chkNids.length === 3 && chkNids.every(n => /^\d+$/.test(n)), true, "checklist rows carry the customer national IDs");
+eq(chkSheet.rows.some(r => r[0] === "حسین یحیی پور" && r[3] === chkNids[0]), true, "customer national ID is carried into the checklist sheet");
+eq(chkSheet.rows[chkSheet.rows.findIndex(r => r[0] === "کارشناس")].slice(8), ["پیگیری شد", "یادداشت"], "sheet has tick and note columns");
+const chkTxt = App.checklistText(chkGroups);
+eq(chkTxt.includes("کد ملی: " + chkNids[0]), true, "text checklist carries the customer national ID");
+eq(chkTxt.includes("[ ]"), true, "text checklist has a tick box");
+eq(chkTxt.includes("یادداشت: "), true, "text checklist has a note line");
+eq(chkTxt.includes("شعبه: مشهد") && chkTxt.includes("امضا: "), true, "text checklist head carries branch, date and signature line");
+
+/* صافی و جست‌وجوی مغایرت‌ها: جعبهٔ جست‌وجو و سه فهرست کشویی روی همهٔ جدول‌ها، بدون اثر در چاپ و اکسل */
+const keptFState = {
+  disc: App.state.disc, totals: App.state.totals, fundPerf: App.state.fundPerf,
+  expertBranch: App.state.expertBranch, expertCrm: App.state.expertCrm, expertCompare: App.state.expertCompare
+};
+App.state.disc = {
+  reqAlone: [
+    { reg: "5729981562", fund: "گنجینه", no: "8001", nid: "0871234567", cust: "تست الف", dir: "صدور", amount: 1000, pay: "پوز" },
+    { reg: "5729981562", fund: "اندوخته", no: "8002", nid: "0999999999", cust: "تست ج", dir: "صدور", amount: 2000, pay: "فیش" }
+  ],
+  tktAlone: [
+    { owner: "سعید مصدق", fund: "دلتا", id: "CAS-90", nid: "0912222333", cust: "تست ب", dir: "صدور", amount: 3000 }
+  ],
+  tktDup: [], tktCanceled: [], amtDiff: [], pairs: []
+};
+App.state.totals = { buyN: 0, buyA: 0, sellN: 0, sellA: 0, net: 0, tBuy: 0, tSell: 0 };
+App.state.fundPerf = []; App.state.expertBranch = []; App.state.expertCrm = []; App.state.expertCompare = [];
+App.render();
+const dEl = id => window.document.getElementById(id);
+eq(!!dEl("discQ"), true, "search box sits in the discrepancies header");
+eq(!!dEl("discExpert") && !!dEl("discFund") && !!dEl("discType"), true, "three dropdowns (expert, fund, type) filter the tables");
+eq(dEl("discCount").textContent, "نمایش ۳ از ۳ مورد", "counter reads shown of all rows");
+eq(dEl("discNote").textContent.includes("خروجی چاپی و شیت‌های اکسل کامل می‌مانند"), true, "note under the tables says print and Excel stay complete");
+eq(dEl("discClear").disabled, true, "clear button is off without a filter");
+eq(window.document.querySelectorAll("#sDisc details.disc tbody tr").length, 3, "three discrepancy rows are rendered");
+dEl("discQ").value = "تستالف";
+dEl("discQ").dispatchEvent(new window.Event("input", { bubbles: true }));
+const discShown = [...window.document.querySelectorAll("#sDisc details.disc tbody tr")].filter(tr => !tr.classList.contains("filt-off"));
+eq(discShown.length, 1, "partial search ignores the space in the customer name");
+eq(discShown[0].dataset.cust, "تست الف", "the matching customer row stays visible");
+eq(dEl("discCount").textContent, "نمایش ۱ از ۳ مورد", "counter follows the filter");
+eq(dEl("discClear").disabled, false, "clear button turns on with a filter");
+eq(dEl("discNone").classList.contains("hidden"), true, "empty message stays hidden while a row remains");
+dEl("discType").value = "tkt";
+dEl("discType").dispatchEvent(new window.Event("change", { bubbles: true }));
+eq(dEl("discCount").textContent, "نمایش ۰ از ۳ مورد", "type dropdown combines with the search");
+eq(dEl("discNone").classList.contains("hidden"), false, "empty message appears when nothing remains");
+eq(window.document.querySelectorAll("#sDisc details.disc").length, 5, "all discrepancy tables stay in the page for print and Excel");
+eq(window.document.querySelectorAll("#sDisc details.disc tbody tr").length, 3, "hidden rows remain for print and Excel");
+dEl("discClear").click();
+eq(dEl("discCount").textContent, "نمایش ۳ از ۳ مورد", "clearing the filter shows everything again");
+eq(dEl("discQ").value === "" && dEl("discType").value === "", true, "clearing resets the search box and dropdowns");
+eq(dEl("discNone").classList.contains("hidden"), true, "empty message hides after clearing");
+eq(dEl("discClear").disabled, true, "clear button turns off again");
+dEl("discExpert").value = "سعیدمصدق";
+dEl("discExpert").dispatchEvent(new window.Event("change", { bubbles: true }));
+eq(dEl("discCount").textContent, "نمایش ۱ از ۳ مورد", "expert dropdown keeps only that expert's rows");
+eq(window.document.querySelectorAll("#sDisc details.disc[data-kind='tkt'] tbody tr:not(.filt-off)").length, 1, "ticket-only table keeps the expert's row");
+eq(window.document.querySelectorAll("#sDisc details.disc[data-kind='req'] tbody tr:not(.filt-off)").length, 0, "request-only table has nothing for that expert");
+dEl("discClear").click();
+dEl("discFund").value = "دلتا";
+dEl("discFund").dispatchEvent(new window.Event("change", { bubbles: true }));
+eq(dEl("discCount").textContent, "نمایش ۱ از ۳ مورد", "fund dropdown keeps only that fund's rows");
+dEl("discClear").click();
+/* کد ملی مشتری با دکمهٔ کپی در جدول‌های مغایرت، و رنگ جدا برای هر کارشناس */
+eq(window.document.querySelectorAll("#sDisc tbody [data-copy]").length, 3, "every discrepancy row carries its national ID copy button");
+eq(window.document.querySelector('#sDisc tbody [data-copy="0871234567"]') !== null, true, "copy button sits next to the customer national ID");
+eq(window.document.querySelector("#sDisc tbody .nid-num").textContent.trim().length > 0, true, "national ID is printed in the row");
+let copiedNid = "";
+try {
+  Object.defineProperty(window.navigator, "clipboard", { value: { writeText: t => { copiedNid = t; return Promise.resolve(); } }, configurable: true });
+} catch { /* تخته‌ریز در این محیط قابل تعریف نیست */ }
+const copyBtn = window.document.querySelector('#sDisc tbody [data-copy="0871234567"]');
+copyBtn.click();
+await new Promise(r => setTimeout(r, 0));
+eq(copiedNid, "0871234567", "clicking the copy icon puts the national ID on the clipboard");
+eq(dEl("exportMsg").textContent.includes("کپی شد: 0871234567"), true, "copying the national ID is confirmed");
+eq(copyBtn.classList.contains("done"), true, "the copy button is marked done after copying");
+const expChips = [...window.document.querySelectorAll("#sDisc tbody .exp-chip")];
+eq(expChips.length, 3, "expert column shows a colour chip per expert");
+eq(new Set(expChips.map(c => [...c.classList].find(x => x.startsWith("exp-t")))).size, 2, "two experts get two different colours");
+/* سند پیگیری: ستون کد ملی با کپی، و رنگ جدا برای بخش هر کارشناس */
+const tGroups = App.checklistGroups();
+eq(tGroups.length, 2, "follow-up checklist groups the day by expert");
+eq(tGroups.find(g => g.name === "حسین یحیی پور").rows[0].nid, "0871234567", "checklist row carries the customer national ID");
+const cTmp = window.document.createElement("div");
+cTmp.innerHTML = App.checklistHtml(tGroups);
+eq(cTmp.textContent.includes("کد ملی"), true, "follow-up document has the national ID column");
+eq(cTmp.querySelectorAll("tbody .copy-nid").length, 3, "every follow-up row has its national ID copy button");
+const cSecs = [...cTmp.querySelectorAll(".chk-expert-sec")];
+eq(cSecs.length, 2, "follow-up document has one section per expert");
+eq(new Set(cSecs.map(s => [...s.classList].find(x => x.startsWith("exp-t")))).size, 2, "two experts get two different section colours");
+/* خروجی PDF گزارش افقی (لندسکیپ) است */
+eq(html.includes("@page landscape") && html.includes("body.printing-report { page: landscape; }"), true, "report PDF prints landscape");
+/* یادداشت پیگیری روی هر مغایرت: دکمه در هر سطر، ذخیره در localStorage، سند پیگیری، اکسل و بایگانی */
+eq(window.document.querySelectorAll("#sDisc tbody [data-note-btn]").length, 3, "every discrepancy row carries a follow-up note button");
+const notedRow = () => window.document.querySelector('#sDisc tbody tr[data-cust="تست الف"]');
+eq(notedRow() !== null, true, "the customer row is found for the note");
+notedRow().querySelector("[data-note-btn]").click();
+const noteInput = notedRow().querySelector(".note-input");
+eq(!!noteInput, true, "the note button opens a short note box in the row");
+noteInput.value = "پیگیری با مشتری انجام شد";
+notedRow().querySelector("[data-note-save]").click();
+const savedNotes = JSON.parse(window.localStorage.getItem("gozareshgiri-disc-notes") || "{}");
+const savedNoteKeys = Object.keys(savedNotes);
+eq(savedNoteKeys.length, 1, "the note is stored under gozareshgiri-disc-notes");
+eq(savedNoteKeys[0].includes("مشهد") && savedNoteKeys[0].includes("1405/09/19") && savedNoteKeys[0].includes("0871234567") && savedNoteKeys[0].endsWith("|req"), true, "the note key is built from report, branch, date, customer and discrepancy type");
+eq(savedNotes[savedNoteKeys[0]], "پیگیری با مشتری انجام شد", "the short note text is kept");
+eq(notedRow().classList.contains("note-on"), true, "the row with a note is marked");
+eq(notedRow().querySelector(".note-text").textContent, "پیگیری با مشتری انجام شد", "the note shows in the row");
+const tGroups2 = App.checklistGroups();
+eq(tGroups2.find(g => g.name === "حسین یحیی پور").rows.some(r => r.name === "تست الف" && r.note === "پیگیری با مشتری انجام شد"), true, "the note rides with the checklist row");
+const cTmp2 = window.document.createElement("div");
+cTmp2.innerHTML = App.checklistHtml(tGroups2);
+const chkNoteRows = [...cTmp2.querySelectorAll(".chk-note-row")];
+eq(chkNoteRows.length, 1, "the printed checklist shows the note under its row");
+eq(chkNoteRows[0].textContent.includes("پیگیری با مشتری انجام شد"), true, "the printed checklist carries the note text");
+const noteSheet = App.buildExportSheets().find(s => s.name === "چک‌لیست پیگیری");
+eq(noteSheet.rows.some(r => r[0] === "حسین یحیی پور" && r[2] === "تست الف" && r[9] === "پیگیری با مشتری انجام شد"), true, "the checklist sheet carries the note in its own column");
+const noteArc = [
+  { id: "nA", branch: "مشهد", day: "1405/09/19", recipient: "وحید احمد بیگی", savedAt: "2025-12-21T10:00:00Z", metrics: { issues: 1, buyA: 1000, sellA: 0, net: 1000, uniCrm: 1, uniBranch: 1 } },
+  { id: "nB", branch: "مشهد", day: "1405/09/18", recipient: "وحید احمد بیگی", savedAt: "2025-12-20T10:00:00Z", metrics: { issues: 2, buyA: 2000, sellA: 0, net: 2000, uniCrm: 1, uniBranch: 1 } }
+];
+const noteCmp = App.archiveCompareRows(noteArc[0], noteArc[1], noteArc);
+eq(noteCmp.find(r => r.label === "یادداشت‌ها").a.includes("پیگیری با مشتری انجام شد"), true, "archive comparison reads the saved note of the report");
+eq(noteCmp.find(r => r.label === "یادداشت‌ها").b, "—", "the other report has no note");
+const noteMonth = App.archiveMonthHtml({ label: "آذر ۱۴۰۵", items: noteArc });
+eq(noteMonth.includes("پیگیری با مشتری انجام شد"), true, "archive branch view shows the saved notes");
+window.localStorage.removeItem("gozareshgiri-disc-notes");
+App.state.disc = keptFState.disc; App.state.totals = keptFState.totals; App.state.fundPerf = keptFState.fundPerf;
+App.state.expertBranch = keptFState.expertBranch; App.state.expertCrm = keptFState.expertCrm; App.state.expertCompare = keptFState.expertCompare;
+App.state.discFilter = { q: "", expert: "", fund: "", type: "" };
+App.state.selected = null;
+App.state.recipient = "";
 
 /* کارنامه تیکت: شمارش وضعیت/کانال/موضوع/SLA */
 const bd = App.ticketBreakdown([
@@ -413,7 +573,8 @@ eq(window.document.querySelector("#pdfBtn") instanceof window.HTMLButtonElement,
 eq(window.document.querySelector("#archiveListBtn").classList.contains("hidden"), true, "archive UI hidden without desktop bridge");
 eq(window.document.querySelector("#hub").classList.contains("hidden"), true, "hub shown only in desktop shell");
 eq(window.document.querySelector("#homeBtn").hidden, true, "home button only in desktop shell");
-eq(window.document.querySelector("#archiveOverlay").classList.contains("hidden"), true, "archive overlay starts hidden");
+eq(window.document.querySelector("#archiveOverlay"), null, "old archive overlay is gone; the archive is a branch view in the hub");
+eq(window.document.querySelector("#arcBranch"), null, "branch archive view is not built outside the desktop shell");
 window.document.querySelector('[data-back="5"]').click();
 phase(5);
 eq($("report").textContent, "", "going back clears stale report");
@@ -444,6 +605,445 @@ eq($("regForm").classList.contains("hidden"), false, "reg form re-asked for the 
 submit("regForm");
 phase(6);
 eq(App.state.tkts.length, 1, "CRM CSV supports Persian dates and a branch prefix");
+
+/* چک‌لیست پیگیری از دکمهٔ بخش مغایرت‌ها: سند چاپی با جای علامت زدن و سطر یادداشت */
+const chkBtn = window.document.querySelector("#checklistBtn");
+eq(chkBtn instanceof window.HTMLButtonElement, true, "checklist button is in the discrepancies section");
+eq(chkBtn.textContent.trim(), "چک‌لیست پیگیری", "checklist button label");
+chkBtn.click();
+const chkOverlay = window.document.querySelector("#checklistOverlay");
+const chkBody = window.document.querySelector("#checklistBody");
+eq(chkOverlay.classList.contains("hidden"), false, "checklist document opens");
+eq(chkBody.querySelectorAll("tbody tr").length, 1, "one row per mismatch of the day");
+eq(chkBody.querySelectorAll("tbody input[type=checkbox]").length, 1, "every row has its own tick box");
+eq(chkBody.querySelectorAll("td.chk-memo").length, 1, "every row has its own note line");
+eq(chkBody.textContent.includes("کد ملی"), true, "checklist document shows the national ID column");
+eq(chkBody.querySelectorAll("tbody .nid-cell").length, 1, "every checklist row shows the customer national ID cell");
+eq(chkBody.textContent.includes("شعبه: مشهد"), true, "document head shows the branch");
+eq(chkBody.textContent.includes("گزارش‌گیرنده: " + App.state.recipient), true, "document head shows the report taker");
+eq(chkBody.textContent.includes("امضای گزارش‌گیرنده"), true, "document head has a signature line");
+eq(chkBody.textContent.includes("کارشناس: کارشناس ۱"), true, "mismatches are listed under their expert");
+window.document.querySelector("#checklistClose").click();
+eq(chkOverlay.classList.contains("hidden"), true, "checklist document closes");
+
+/* روند ۳۰ روزه شعبه: بازهٔ روزهای شمسی، جمع‌بندی، نمودار SVG و شیت اکسل */
+eq(App.jAddDays("1405/09/19", 0), "1405/09/19", "same day stays put");
+eq(App.jAddDays("1405/09/19", 1), "1405/09/20", "next day");
+eq(App.jAddDays("1405/09/19", 30), "1405/10/19", "crosses a 30-day month");
+eq(App.jAddDays("1405/09/19", -19), "1405/08/30", "goes back over the month start");
+eq(App.jAddDays("1405/01/31", 1), "1405/02/01", "first half month end");
+eq(App.jAddDays("1405/06/31", 1), "1405/07/01", "second half month start");
+eq(App.jAddDays("1405/01/01", 186), "1405/07/01", "six months are 186 days");
+eq(App.jAddDays("", 5), "", "unknown date stays unknown");
+let walk = "1405/09/19", roundTripOk = true;
+for (let i = 0; i < 400; i++) {
+  const next = App.jAddDays(walk, 1);
+  if (App.jAddDays(next, -1) !== walk) roundTripOk = false;
+  walk = next;
+}
+eq(roundTripOk, true, "400 consecutive days round-trip");
+
+const trendDays = [
+  { day: "1405/09/17", has: false, issues: null, buyA: null, sellA: null, expert: "", expertN: 0, fund: "", fundN: 0 },
+  { day: "1405/09/18", has: true, issues: 4, buyA: 3000000000, sellA: 500000000, expert: "سعید مصدق", expertN: 3, fund: "گنجینه زرین شهر", fundN: 2 },
+  { day: "1405/09/19", has: true, issues: 1, buyA: 1000000000, sellA: 0, expert: "سعید مصدق", expertN: 1, fund: "دلتا", fundN: 3 }
+];
+const trendS = App.trendSummary(trendDays);
+eq(trendS.reported, 2, "summary counts days with a report");
+eq(trendS.missing, 1, "summary counts days without a report");
+eq(trendS.issues, 5, "summary sums the mismatches");
+eq(trendS.avg, 2.5, "average mismatch per reported day");
+eq(trendS.expert.name, "سعید مصدق", "most frequent mismatch expert");
+eq(trendS.expert.n, 4, "expert count is summed over the days");
+eq(trendS.fund.name, "دلتا", "fund with most mismatches");
+eq(trendS.fund.n, 3, "fund count is summed over the days");
+
+const trendSvg = App.svgTrend({ days: trendDays, summary: trendS });
+eq(trendSvg.startsWith("<svg"), true, "trend chart is inline SVG (no library)");
+eq((trendSvg.match(/<path /g) || []).length, 3, "one line each for mismatches, issuance and redemption");
+eq((trendSvg.match(/fill="#eff4f3"/g) || []).length, 1, "day without a report is shaded");
+eq(trendSvg.includes("۰۹/۱۹"), true, "day labels are Persian digits");
+eq(trendSvg.includes("۲ روز دارای گزارش و ۱ روز بدون گزارش"), true, "chart describes the reported/missing days");
+
+App.state.trend = { days: trendDays, summary: trendS };
+const trendSheet = App.buildExportSheets().find(s => s.name === "روند ۳۰ روزه");
+eq(!!trendSheet, true, "trend sheet is exported");
+eq(trendSheet.rows[0].slice(0, 3), ["تاریخ", "وضعیت گزارش", "تعداد مغایرت"], "trend sheet header");
+eq(trendSheet.rows.length, 9, "trend sheet has a row per day plus summary rows");
+eq(trendSheet.rows[1][1], "بدون گزارش", "trend sheet marks the day without a report");
+eq(trendSheet.rows[2][3], 3000000000, "trend sheet carries the issuance sum");
+eq(trendSheet.rows[3][4], 0, "trend sheet carries the redemption sum");
+eq(trendSheet.rows.some(r => r[0] === "پرتکرارترین کارشناس مغایرت‌دار" && r[1] === "سعید مصدق"), true, "trend sheet carries the expert line");
+eq(trendSheet.rows.some(r => r[0] === "صندوقی که بیشترین مغایرت را داشته" && r[1] === "دلتا"), true, "trend sheet carries the fund line");
+App.state.trend = null;
+
+/* جمع‌بندی ماهانهٔ شعبه: از گزارش‌های بایگانی‌شدهٔ شعبه‌های همین گزارش (اکسل همان بسته + معیارهای قدیمی) */
+const monBare = s => String(s ?? "").replace(/[\s\u200c\u200d\u200e\u200f]/g, "");
+const monXlsx = App.writeXlsx([
+  { name: "عملکرد صندوق", rows: [
+    ["صندوق", "صدور (تعداد)", "مبلغ صدور", "ابطال (تعداد)", "مبلغ ابطال", "خالص", "پوز (کارت‌خوان)", "تیکت صدور", "تیکت ابطال"],
+    ["صندوق الف", 5, 500000000, 1, 100000000, 400000000, 0, 0, 0],
+    ["صندوق ب", 2, 200000000, 0, 0, 200000000, 0, 0, 0],
+    ["جمع کل", 7, 700000000, 1, 100000000, 600000000, 0, 0, 0]
+  ]},
+  { name: "کارشناسان برنچ", rows: [
+    ["کارشناس", "کد ملی", "کل درخواست", "صدور (تعداد)", "مبلغ صدور", "ابطال (تعداد)", "مبلغ ابطال", "خالص"],
+    ["کارشناس الف", "1582196575", 3, 5, 500000000, 1, 100000000, 400000000],
+    ["کارشناس ب", "1583181415", 1, 2, 200000000, 0, 0, 200000000]
+  ]}
+]);
+const monXlsxB64 = Buffer.from(monXlsx).toString("base64");
+const arcMonItems = [
+  { id: "m1", branch: "مشهد", day: "1405/09/19", savedAt: "2025-12-21T10:00:00Z", issues: 3, xlsx: monXlsxB64,
+    metrics: { issues: 3, buyN: 7, buyA: 700000000, sellN: 1, sellA: 100000000, expert: "کارشناس الف", expertN: 2, fund: "صندوق الف", fundN: 2 } },
+  { id: "m2", branch: "مشهد", day: "1405/09/17", savedAt: "2025-12-19T10:00:00Z", issues: 2,
+    metrics: { issues: 2, buyN: 1, buyA: 100000000, sellN: 0, sellA: 0, expert: "کارشناس ب", expertN: 1, fund: "صندوق ب", fundN: 1 } },
+  { id: "m3", branch: "مشهد", day: "1405/08/29", savedAt: "2025-11-20T10:00:00Z", issues: 4, xlsx: monXlsxB64,
+    metrics: { issues: 4, buyN: 7, buyA: 700000000, sellN: 1, sellA: 100000000, expert: "کارشناس الف", expertN: 3, fund: "صندوق الف", fundN: 3 } },
+  { id: "m4", branch: "تهران", day: "1405/09/18", savedAt: "2025-12-20T10:00:00Z", issues: 1 }
+];
+const arcMonthSum = await App.monthSummaryOfBranch("مشهد", arcMonItems, "1405/09/19");
+eq(arcMonthSum.months.length, 2, "one row-group per month of the branch");
+eq(arcMonthSum.months[0].label, "آذر ۱۴۰۵", "newest month comes first");
+eq(arcMonthSum.months[0].issues, 5, "month mismatches are summed over the archived reports");
+eq(arcMonthSum.months[0].missing, 17, "month counts the days without a report up to the report day");
+eq(arcMonthSum.months[0].lastDay, "1405/09/19", "month carries its last reported day");
+const arcFundRow = name => arcMonthSum.months[0].funds.find(f => f.name === name);
+const arcExpertRow = name => arcMonthSum.months[0].experts.find(e => e.name === name);
+eq(!!arcFundRow("صندوق الف"), true, "fund rows come from the archived workbook");
+eq(arcFundRow("صندوق الف").buyN, 5, "fund issuance count comes from the archived workbook");
+eq(arcFundRow("صندوق الف").buyA, 500000000, "fund issuance amount comes from the archived workbook");
+eq(arcFundRow("صندوق الف").sellN, 1, "fund redemption count comes from the archived workbook");
+eq(arcFundRow("صندوق الف").sellA, 100000000, "fund redemption amount comes from the archived workbook");
+eq(arcFundRow("صندوق ب").buyN, 3, "legacy package adds its day totals to the same fund");
+eq(arcFundRow("صندوق ب").buyA, 300000000, "legacy package amount adds to the same fund");
+eq(arcMonthSum.months[0].funds[0].name, "صندوق الف", "funds are sorted by turnover");
+eq(!!arcExpertRow("کارشناس الف"), true, "expert rows come from the archived workbook");
+eq(arcExpertRow("کارشناس الف").buyN, 5, "expert issuance count comes from the archived workbook");
+eq(arcExpertRow("کارشناس الف").sellA, 100000000, "expert redemption amount comes from the archived workbook");
+eq(arcExpertRow("کارشناس ب").buyN, 3, "legacy package adds its day totals to the same expert");
+eq(arcExpertRow("کارشناس ب").buyA, 300000000, "legacy package amount adds to the same expert");
+eq(arcMonthSum.months[1].label, "آبان ۱۴۰۵", "older month follows");
+eq(arcMonthSum.months[1].missing, 29, "older month counts its whole-month days without a report");
+eq((await App.monthSummaryOfBranch("تهران", [], "1405/09/19")).months.length, 0, "a branch without archived reports has no month rows");
+const arcMonBranches = await App.monthSummaryFromItems(["مشهد", "تهران"], [arcMonItems[0]], "1405/09/19");
+eq(arcMonBranches.length, 2, "every branch of the report gets its own group");
+eq(arcMonBranches[1].months.length, 0, "a branch without archived reports stays empty");
+eq((await App.readMonthSummary()).source, "unavailable", "without the desktop bridge the archive is reported unavailable");
+
+App.state.monthSummary = { stamp: "x", source: "archive", branches: [arcMonthSum, { branch: "تهران", months: [] }] };
+const monSheets = App.buildExportSheets();
+const monSheet = monSheets.find(s => monBare(s.name) === monBare("جمع‌بندی ماهانه"));
+eq(!!monSheet, true, "monthly summary sheet is exported");
+eq(monBare(monSheet.rows[0][0]).includes(monBare("جمع‌بندی ماهانه")), true, "monthly sheet carries its title");
+eq(monSheet.rows.some(r => r[0] === "شعبه" && r[1] === "مشهد"), true, "monthly sheet names the branch");
+eq(monSheet.rows.some(r => r[0] === "ماه" && r[1] === "آذر ۱۴۰۵" && r[2] === "جمع مغایرت" && r[3] === 5), true, "month row carries the mismatches");
+eq(monSheet.rows.some(r => r[0] === "ماه" && r[1] === "آذر ۱۴۰۵" && r[4] === "روزهای بدون گزارش" && r[5] === 17), true, "month row carries the days without a report");
+eq(monSheet.rows.some(r => r[0] === "ماه" && r[1] === "آذر ۱۴۰۵" && r[6] === "آخرین روز" && r[7] === "1405/09/19"), true, "month row carries the last day");
+eq(monSheet.rows.some(r => r[0] === "صندوق الف" && r[1] === 5 && r[2] === 500000000 && r[3] === 1 && r[4] === 100000000), true, "fund row carries the counts and amounts");
+eq(monSheet.rows.some(r => r[0] === "کارشناس الف" && r[1] === 5 && r[2] === 500000000 && r[3] === 1 && r[4] === 100000000), true, "expert row carries the counts and amounts");
+eq(monSheet.rows.some(r => monBare(r[0]).includes(monBare("بایگانی‌ای برای این شعبه نیست"))), true, "branch without archived reports gets the clear note");
+eq(monSheets.some(s => s.name === "خلاصه") && monSheets.some(s => s.name === "روند ۳۰ روزه"), true, "other sheets stay as they are");
+App.state.monthSummary = { stamp: "x", source: "unavailable", branches: [] };
+const monOff = App.buildExportSheets().find(s => monBare(s.name) === monBare("جمع‌بندی ماهانه"));
+eq(monOff.rows.length, 2, "sheet stays short when the archive is unavailable");
+eq(monBare(monOff.rows[1][0]).includes(monBare("بایگانی‌ای برای این شعبه نیست")), true, "unavailable archive carries the clear note");
+App.state.monthSummary = null;
+
+/* معیارهای روزانهٔ روند از مغایرت‌های همین روز (با بازگرداندن وضعیت پیشین) */
+const keptDisc = App.state.disc, keptTotals = App.state.totals;
+App.state.disc = {
+  reqAlone: [{ reg: "5729981562", fund: "گنجینه" }],
+  tktAlone: [{ owner: "سعید مصدق", fund: "دلتا" }],
+  tktDup: [{ owner: "سعید مصدق", fund: "دلتا" }],
+  amtDiff: [], pairs: []
+};
+App.state.totals = { buyA: 2500, sellA: 700 };
+const todayMetrics = App.trendMetrics();
+eq(todayMetrics.issues, 3, "day metrics count every mismatch");
+eq(todayMetrics.buyA, 2500, "day metrics carry the issuance sum");
+eq(todayMetrics.sellA, 700, "day metrics carry the redemption sum");
+eq(todayMetrics.expert, "سعید مصدق", "day metrics pick the expert with most mismatches");
+eq(todayMetrics.expertN, 2, "day metrics count that expert");
+eq(todayMetrics.fund, "دلتا", "day metrics pick the fund with most mismatches");
+App.state.disc = keptDisc; App.state.totals = keptTotals;
+
+/* بخش روند در خود گزارش و در ناوبری بخش‌ها */
+eq(window.document.querySelectorAll("#sTrend").length, 1, "trend section is rendered in the report");
+eq(window.document.querySelector("#sTrend").tagName, "DETAILS", "trend section is collapsible like the others");
+eq(window.document.querySelector("#trendBox") !== null, true, "trend box is mounted");
+eq(window.document.querySelectorAll('#secnav a[href="#sTrend"]').length, 1, "section nav links to the trend");
+
+/* بایگانی شعبه: فهرست ماهانه، ستون‌های گزارش و مقایسهٔ دو روز */
+eq(App.archiveMonthLabel("1405/09/19"), "آذر ۱۴۰۵", "archive month label is the Persian month and year");
+eq(App.archiveMonthLabel("1405/01/05"), "فروردین ۱۴۰۵", "archive month label for the first month");
+eq(App.archiveMonthLabel(""), "بدون تاریخ", "archive month label without a date");
+const arcItems = [
+  { id: "a2", branch: "مشهد", day: "1405/09/19", recipient: "وحید احمد بیگی", savedAt: "2025-12-21T10:00:00Z",
+    metrics: { issues: 5, reqAlone: 3, tktAlone: 1, tktDup: 0, amtDiff: 1, buyA: 500000000, sellA: 100000000, net: 400000000, uniCrm: 12, uniBranch: 14 } },
+  { id: "a1", branch: "مشهد", day: "1405/09/18", recipient: "وحید احمد بیگی", savedAt: "2025-12-20T10:00:00Z",
+    metrics: { issues: 8, reqAlone: 4, tktAlone: 2, tktDup: 1, amtDiff: 1, buyA: 400000000, sellA: 250000000, net: 150000000, uniCrm: 9, uniBranch: 11 } },
+  { id: "a3", branch: "مشهد", day: "1405/10/02", recipient: "سعید مصدق", savedAt: "2025-12-22T10:00:00Z",
+    metrics: { issues: 0, reqAlone: 0, tktAlone: 0, tktDup: 0, amtDiff: 0, buyA: 1200000000, sellA: 0, net: 1200000000, uniCrm: 20, uniBranch: 22 } },
+  { id: "b1", branch: "تهران", day: "1405/09/19", recipient: "کارشناس تهران", savedAt: "2025-12-21T09:00:00Z", metrics: null }
+];
+const arcMonths = App.archiveMonths(arcItems, App.branchKey("مشهد"));
+eq(arcMonths.length, 2, "reports are grouped by month for the chosen branch");
+eq(arcMonths[0].label, "دی ۱۴۰۵", "newest month comes first");
+eq(arcMonths[1].items.map(i => i.id), ["a2", "a1"], "days inside a month are newest first");
+eq(App.archiveMonths(arcItems, App.branchKey("تهران")).length, 1, "another branch keeps its own months");
+eq(App.archivePrevItem(arcItems.find(i => i.id === "a2"), arcItems).id, "a1", "previous day is the closest earlier report of the branch");
+eq(App.archivePrevItem(arcItems.find(i => i.id === "a1"), arcItems), null, "the oldest report has no previous day");
+
+const arcCmp = App.archiveCompareRows(arcItems.find(i => i.id === "a2"), arcItems.find(i => i.id === "a3"), arcItems);
+const arcRow = label => arcCmp.find(r => r.label === label);
+eq(arcCmp.length, 11, "comparison rows cover mismatches, turnover, customers, changes and notes");
+eq(arcRow("تعداد مغایرت").a, "۵", "mismatch count of the first report");
+eq(arcRow("تعداد مغایرت").b, "۰", "mismatch count of the second report");
+eq(arcRow("جمع صدور").a, App.money(500000000), "issuance total of the first report");
+eq(arcRow("جمع ابطال").b, App.money(0), "redemption total of the second report");
+eq(arcRow("گردش خالص (صدور − ابطال)").a, App.money(400000000), "net turnover of the first report");
+eq(arcRow("مشتریان یکتا در CRM").a, "۱۲", "unique CRM customers of the first report");
+eq(arcRow("مشتریان یکتا در برنچ").b, "۲۲", "unique branch customers of the second report");
+eq(arcRow("ترکیب مغایرت‌ها").a.includes("درخواست بدون تیکت ۳"), true, "mismatch mix is spelled out");
+const arcIssueChange = arcRow("تغییر مغایرت نسبت به روز قبل").a;
+eq(arcIssueChange.includes("۳"), true, "mismatch change shows the three-mismatch drop");
+eq(/^[−-]/.test(arcIssueChange), true, "a drop carries a minus sign");
+eq(arcIssueChange.includes("۱۴۰۵/۰۹/۱۸"), true, "change names the previous day");
+eq(arcRow("تغییر جمع صدور نسبت به روز قبل").a.includes("+"), true, "issuance change is signed");
+eq(arcRow("تغییر جمع صدور نسبت به روز قبل").a.includes("۲۵٪"), true, "issuance change carries a percentage");
+const arcOldest = App.archiveCompareRows(arcItems.find(i => i.id === "a1"), arcItems.find(i => i.id === "a2"), arcItems);
+eq(arcOldest.find(r => r.label === "تغییر مغایرت نسبت به روز قبل").a, "—", "the oldest report of a branch has no change to compare");
+const arcNoMetric = App.archiveCompareRows(arcItems.find(i => i.id === "b1"), arcItems.find(i => i.id === "a2"), arcItems);
+eq(arcNoMetric.find(r => r.label === "جمع صدور").a, "—", "a package without numbers shows no turnover");
+/* بستهٔ قدیمی‌تر که فقط تعداد مغایرت را دارد: همان ستون ساخته می‌شود، بقیه «نامعلوم» */
+const arcLegacy = { id: "old", branch: "مشهد", day: "1405/08/11", recipient: "کارشناس قدیمی", issues: 3 };
+eq(App.archiveIssueCount(arcLegacy), 3, "mismatch count is read from the package itself");
+eq(App.archiveIssueCount(arcItems.find(i => i.id === "a2")), 5, "mismatch count comes from the stored metrics");
+eq(App.archiveIssueCount({}), null, "a package without any count stays unknown");
+const arcLegacyCmp = App.archiveCompareRows(arcLegacy, arcItems.find(i => i.id === "a2"), arcItems.concat([arcLegacy]));
+eq(arcLegacyCmp.find(r => r.label === "تعداد مغایرت").a, "۳", "legacy package still reports its mismatch count");
+eq(arcLegacyCmp.find(r => r.label === "جمع صدور").a, "—", "legacy package has no turnover to show");
+eq(arcLegacyCmp.find(r => r.label === "مشتریان یکتا در CRM").b, "۱۲", "newer package still shows its unique customers");
+
+/* اعداد بایگانی از گزارش باز: مغایرت‌ها، گردش، مشتریان یکتا و تفکیک مغایرت‌ها */
+const keptArcDisc = App.state.disc, keptArcTotals = App.state.totals, keptArcTkts = App.state.tkts, keptArcReqs = App.state.reqs;
+App.state.disc = { reqAlone: [{}, {}], tktAlone: [{}], tktDup: [], amtDiff: [{}], pairs: [{}] };
+App.state.totals = { buyN: 3, buyA: 900000000, sellN: 1, sellA: 200000000, net: 700000000 };
+App.state.tkts = [{ nid: "0871234567" }, { nid: "0871234567" }, { nid: "0912222333" }];
+App.state.reqs = [{ nid: "0871234567" }, { nid: "0555555555" }];
+const arcSnap = App.archiveMetricsSnapshot();
+eq(arcSnap.issues, 4, "snapshot counts every mismatch");
+eq(arcSnap.reqAlone + arcSnap.tktAlone + arcSnap.amtDiff, 4, "snapshot keeps the mismatch mix");
+eq(arcSnap.buyA, 900000000, "snapshot keeps the issuance total for the archive list");
+eq(arcSnap.uniCrm, 2, "snapshot counts unique CRM customers");
+eq(arcSnap.uniBranch, 2, "snapshot counts unique branch customers");
+App.state.disc = keptArcDisc; App.state.totals = keptArcTotals; App.state.tkts = keptArcTkts; App.state.reqs = keptArcReqs;
+
+/* مقایسهٔ گزارش باز با آخرین روز بایگانی: دکمهٔ سرصفحه، بخش تاشو و جدول همان‌سبک بایگانی */
+const arcPrevBtn = window.document.querySelector("#arcPrevBtn");
+eq(arcPrevBtn instanceof window.HTMLButtonElement, true, "compare-with-archive button is in the report header");
+eq(arcPrevBtn.disabled, true, "the button stays disabled without the desktop archive bridge");
+eq(window.document.querySelectorAll("#reportToolbar #arcPrevBtn").length, 1, "the button sits in the report toolbar");
+eq(window.document.querySelector("#sArcPrev").tagName, "DETAILS", "compare-with-archive part is collapsible under the header");
+eq(window.document.querySelector("#sArcPrev").open, false, "the collapsible part starts closed");
+eq(window.document.querySelector("#arcPrevBox").textContent.includes("مقایسه با آخرین روز بایگانی"), true, "the part invites the button before any compare");
+eq(App.arcPrevLatest(arcItems, "مشهد", "1405/09/19").id, "a1", "latest older archived report of the branch is picked");
+eq(App.arcPrevLatest(arcItems, "مشهد", "1405/10/02").id, "a2", "newest day before the report is picked even across months");
+eq(App.arcPrevLatest(arcItems, "مشهد", "1405/09/18"), null, "a day without an older archived report stays empty");
+eq(App.arcPrevLatest(arcItems, "تهران", "1405/09/19"), null, "another branch does not lend its archived reports");
+eq(App.arcPrevLatest([], "مشهد", "1405/09/19"), null, "an empty archive gives no archived report");
+const arcPrevLive = { branch: "مشهد", day: "1405/10/02", recipient: "حسین یحیی پور", issues: 0,
+  metrics: { issues: 0, reqAlone: 0, tktAlone: 0, tktDup: 0, amtDiff: 0, buyA: 600000000, sellA: 0, net: 600000000, uniCrm: 15, uniBranch: 16 } };
+const arcPrevCmp = App.arcPrevHtml(arcPrevLive, arcItems.find(i => i.id === "a2"), arcItems.concat([arcPrevLive]));
+eq(arcPrevCmp.includes("<table") && arcPrevCmp.includes("تعداد مغایرت"), true, "compare table is built in the archive comparison style");
+eq(monBare(arcPrevCmp).includes(monBare("ترکیب مغایرت‌ها")) && monBare(arcPrevCmp).includes(monBare("گردش خالص (صدور − ابطال)")), true, "compare table carries the same archive rows");
+eq(arcPrevCmp.includes("مشتریان یکتا در CRM") && arcPrevCmp.includes("مشتریان یکتا در برنچ"), true, "compare table carries the unique customer rows");
+eq(arcPrevCmp.includes("تغییر جمع صدور نسبت به روز قبل") && arcPrevCmp.includes("۲۰٪"), true, "compare table carries the change against the previous day");
+eq(arcPrevCmp.includes("روز قبل ۱۴۰۵/۰۹/۱۹"), true, "change line names the previous archived day of the branch");
+const arcPrevLegacyCmp = App.arcPrevHtml(arcPrevLive, arcLegacy, arcItems.concat([arcPrevLive, arcLegacy]));
+eq(monBare(arcPrevLegacyCmp).includes(monBare("عددهای همین گزارش در بسته ذخیره نشده است")), true, "legacy archived report carries the clear note");
+
+const keptPrevSel = App.state.selected, keptPrevRecipient = App.state.recipient;
+App.state.selected = { branch: "مشهد", day: "1405/10/02", key: "مشهد" };
+App.state.recipient = "حسین یحیی پور";
+await App.refreshArcPrev(async () => arcItems);
+const arcPrevBox = window.document.querySelector("#arcPrevBox");
+eq(arcPrevBox.innerHTML.includes("<table"), true, "the collapsible part shows the compare table from the archive");
+eq(window.document.querySelector("#sArcPrev").open, true, "the collapsible part opens with the comparison");
+eq(arcItems.length, 4, "the archive data stays as it was");
+App.state.selected = { branch: "مشهد", day: "1405/09/18", key: "مشهد" };
+await App.refreshArcPrev(async () => arcItems);
+eq(monBare(arcPrevBox.textContent).includes(monBare("گزارش بایگانی")), true, "no older archived report gives a clear message");
+App.state.selected = { branch: "مشهد", day: "1405/10/02", key: "مشهد" };
+await App.refreshArcPrev(async () => { throw new Error("خرابی"); });
+eq(arcPrevBox.textContent.includes("خواندن آرشیو ممکن نشد"), true, "a failing archive read is reported clearly");
+await App.refreshArcPrev();
+eq(arcPrevBox.textContent.includes("آرشیو در این نشست در دسترس نیست"), true, "without the desktop bridge the part says the archive is unavailable");
+App.state.selected = keptPrevSel; App.state.recipient = keptPrevRecipient;
+
+/* آموزش: ستارهٔ علاقه‌مندی‌ها، دستهٔ «علاقه‌مندی‌ها» و چیپ‌های «پرپرسش‌ترین» */
+window.document.querySelector("#hubLearn").click();
+const learnCats = window.document.querySelector("#learnCats");
+const learnSearch = window.document.querySelector("#learnSearch");
+eq(learnCats.firstElementChild.textContent.trim().startsWith("علاقه‌مندی‌ها"), true, "favourites category sits above all categories");
+eq(window.document.querySelectorAll("#learnBody details.learn-item [data-fav]").length > 1, true, "every learn item carries a star");
+learnSearch.value = "سقف";
+learnSearch.dispatchEvent(new window.Event("input"));
+const hitItem = window.document.querySelector("#learnBody details.learn-item");
+const openedQ = hitItem.getAttribute("data-q");
+hitItem.querySelector("summary").click();
+eq(JSON.parse(window.localStorage.getItem("gozareshgiri-learn-hits") || "{}")[openedQ], 1, "an item opened from search is counted");
+eq(window.document.querySelector("#learnChips button[data-q]").getAttribute("data-q"), openedQ, "most-opened item heads the «پرپرسش‌ترین» chips");
+const starBtn = hitItem.querySelector("[data-fav]");
+const favQ = starBtn.getAttribute("data-fav");
+starBtn.click();
+eq(JSON.parse(window.localStorage.getItem("gozareshgiri-learn-favs")), [favQ], "starred item is stored under gozareshgiri-learn-favs");
+eq(hitItem.querySelector("[data-fav]").classList.contains("on"), true, "the star is filled after starring");
+eq(learnCats.firstElementChild.textContent.trim(), "علاقه‌مندی‌ها (۱)", "favourites count follows the stars");
+learnSearch.value = "";
+learnSearch.dispatchEvent(new window.Event("input"));
+learnCats.firstElementChild.click();
+const favItems = [...window.document.querySelectorAll("#learnBody details.learn-item")];
+eq(favItems.length, 1, "favourites category lists only starred items");
+eq(favItems[0].getAttribute("data-q"), favQ, "the starred item is the one listed");
+
+/* تازه‌سازی بانک دانش: راهنمای گام‌به‌گام در آموزش + هم‌خوانی ابزار ورک‌فلو با ۱۴ دستهٔ برنامه */
+eq(!!window.document.querySelector("#kbRefresh"), true, "the knowledge-base refresh guide is in the learn section");
+eq(window.document.querySelector("#kbRefresh").textContent.includes("LEARN_KB:START"), true, "the guide names the block markers to replace");
+eq(window.document.querySelector("#kbRefresh").textContent.includes("refresh-learn-kb"), true, "the guide names the workflow to run");
+eq(App.LEARN_KB.length, 14, "the app ships 14 knowledge categories");
+eq(learnTool.CATEGORIES.map(c => c.cat), App.LEARN_KB.map(c => c.cat), "workflow categories match the app order and names");
+eq(learnTool.CATEGORIES.length, 14, "the generator knows 14 categories");
+/* تفکیک متن جزوه: هر بلوک به دستهٔ کلیدواژه‌دار خودش می‌رود و پرسش‌ها ساخته می‌شوند */
+const kbSample = learnTool.buildKb([
+  "مجمع صندوق",
+  "بالاترین رکن صندوق است و ارکان اصلی صندوق مثل متولی و حسابرس را انتخاب می‌کند.",
+  "تغییر شماره همراه",
+  "مشتری شماره همراه تازه را با کد پیامکی و پس از احراز هویت ثبت می‌کند.",
+  "فرم عملیات مشکوک به پولشویی",
+  "برای موارد تردید در صحت اطلاعات ارباب رجوع فرم عملیات مشکوک تکمیل می‌شود."
+].join("\n"));
+eq(kbSample.length, 14, "generated bank keeps all 14 categories");
+const kbCat = name => kbSample.find(c => c.cat === name).items;
+eq(kbCat("مفاهیم پایه صندوق").some(([q]) => q === "مجمع صندوق؟"), true, "fund-structure paragraph lands in the base concepts category");
+eq(kbCat("تغییر حساب و شماره همراه").some(([q]) => q === "تغییر شماره همراه؟"), true, "phone-change paragraph lands in its own category");
+eq(kbCat("پولشویی").some(([q, a]) => q === "فرم عملیات مشکوک به پولشویی؟" && a.includes("ارباب رجوع")), true, "anti-money-laundering paragraph carries its answer");
+const kbJs = learnTool.toJavaScript(kbSample);
+eq(kbJs.includes("/* >>> LEARN_KB:START") && kbJs.includes("/* <<< LEARN_KB:END */"), true, "artifact is wrapped in the replacement markers");
+eq(new Function(kbJs + "\nreturn LEARN_KB;")().length, 14, "artifact is valid JavaScript with 14 categories");
+
+/* پیوند آموزش و گزارش: آیتم جزوه ← بخش گزارش و برعکس (فقط با گزارش باز) */
+const arcBare = s => String(s ?? "").replace(/[\s\u200c\u200d\u200e\u200f]/g, "");
+eq(App.learnReportTarget("قاعده مغایرت‌گیری چیست؟").id, "sDisc", "discrepancy rule item points to the discrepancy section");
+eq(App.learnReportTarget("مشتری چند صدور/ابطال بدون تیکت داشت؟").id, "sDisc", "per-customer mismatch item points to the discrepancy section");
+eq(App.learnReportTarget("سقف هر روش پرداخت برای هر صندوق؟").id, "sFunds", "issuance limit item points to the funds section");
+eq(App.learnReportTarget("سقف ابطال؟").id, "sFunds", "redemption limit item points to the funds section");
+eq(App.learnReportTarget("مدارک پایه برای ارائه خدمات؟"), null, "a procedure item is not linked to the report");
+eq(App.learnReportTarget("کارشناسان شعبه در گزارش"), { id: "sExpCmp", label: "عملکرد کارشناسان" }, "expert items point to the experts comparison section");
+eq(arcBare(App.REPORT_SECTION_GUIDES.sDisc).includes(arcBare("قاعده مغایرت‌گیری")), true, "discrepancy section guide points back to the booklet");
+
+/* همهٔ آیتم‌ها را نشان بده و پیوندها را با گزارش باز بررسی کن */
+const arcAllCats = [...window.document.querySelectorAll("#learnCats button[data-cat]")].find(b => b.dataset.cat === "");
+arcAllCats.click();
+$("learnSearch").value = "";
+$("learnSearch").dispatchEvent(new window.Event("input", { bubbles: true }));
+const arcLearnItem = needle => [...window.document.querySelectorAll("#learnBody details.learn-item")]
+  .find(d => arcBare(d.getAttribute("data-q")).includes(arcBare(needle)));
+const mismItem = arcLearnItem("قاعده مغایرت‌گیری");
+eq(!!mismItem, true, "booklet item is listed while a report is open");
+eq(mismItem.querySelectorAll("[data-goto]").length, 1, "one report link on a data-related item");
+eq(mismItem.querySelector("[data-goto]").getAttribute("data-goto"), "sDisc", "the link targets the discrepancy section");
+eq(arcLearnItem("مدارک پایه برای ارائه خدمات").querySelectorAll("[data-goto]").length, 0, "no report link on an unrelated item");
+mismItem.querySelector("[data-goto]").click();
+eq(window.document.querySelector("#hub").classList.contains("hidden"), true, "the report link closes the training section");
+eq($("reportView").classList.contains("hidden"), false, "the report view comes back into view");
+eq(window.document.querySelector("#sDisc").open, true, "the discrepancy section opens");
+/* برعکس: از سرصفحهٔ بخش مغایرت‌ها به آیتم جزوه */
+const discGuide = window.document.querySelector('#sDisc [data-guide="sDisc"]');
+eq(!!discGuide, true, "discrepancy section header carries the booklet guide link");
+discGuide.click();
+eq($("reportView").classList.contains("hidden"), true, "the guide link leaves the report");
+eq(window.document.querySelector("#hub").classList.contains("hidden"), false, "the guide link opens the hub");
+const guidedItem = window.document.querySelector("#learnBody details.learn-item.learn-target");
+eq(!!guidedItem, true, "the related booklet item is highlighted");
+eq(arcBare(guidedItem.getAttribute("data-q")).includes(arcBare("قاعده مغایرت‌گیری")), true, "the highlighted item is the guide of that section");
+eq(guidedItem.open, true, "the guided item is open");
+/* بدون گزارش باز هیچ پیوندی ساخته نمی‌شود */
+const openStep = App.state.step;
+App.state.step = 5;
+window.document.querySelector("#hubLearn").click();
+eq(window.document.querySelectorAll("#learnBody [data-goto]").length, 0, "no report link while no report is open");
+eq(window.document.querySelector("#learnBackReport"), null, "no back-to-report button while no report is open");
+App.state.step = openStep;
+
+/* ماشین حساب صندوق‌ها: همان فهرست صندوق‌ها و فرمول سود پروژهٔ Branch ibshop */
+const cpA = App.calcProfit(100000000, 180, 30, true);
+eq(cpA.profit, cpA.finalValue - cpA.principal, "fund calculator profit is final value minus principal");
+eq(Math.round(cpA.dailyProfit), Math.round(100000000 * 0.3 / 365), "fund calculator daily profit uses the 365-day basis");
+const cpB = App.calcProfit(100000000, 180, 30, false);
+eq(cpB.finalValue < cpA.finalValue, true, "simple interest stays below compound interest");
+eq(Math.round(cpB.finalValue), Math.round(100000000 * (1 + 0.3 * 180 / 365)), "simple interest follows principal × (1 + rate × days / 365)");
+eq(App.CALC_FUNDS.map(f => f.id), ["ganjineh", "tadavom", "edbi", "padash"], "fund calculator lists the ibshop funds");
+/* صفحهٔ ماشین حساب: محیط ساده — فقط مبلغ، و جدول سود همهٔ صندوق‌ها */
+const calcNow = new Date().toISOString();
+window.localStorage.setItem("gozareshgiri-fund-quotes", JSON.stringify({
+  ganjineh: { navIssue: 1016169, navRedeem: 1015148, annualRate: 30, monthlyYield: 2.24, lastUpdateJalali: "1405/09/20", fetchedAt: calcNow },
+  tadavom: { navIssue: 28592, navRedeem: 28569, annualRate: 39.064, monthlyYield: 2.894, lastUpdateJalali: "1405/09/22", fetchedAt: calcNow },
+  edbi: { navIssue: 1004549, navRedeem: 1003649, annualRate: 30.1, lastUpdateJalali: "1405/09/20", fetchedAt: calcNow },
+  padash: { navIssue: 25006, navRedeem: 24988, annualRate: 35.69, lastUpdateJalali: "1405/09/21", fetchedAt: calcNow }
+}));
+window.document.querySelector("#hubCalc").click();
+eq(window.document.querySelectorAll("#hubView input").length, 1, "fund calculator asks only for the amount");
+eq(window.document.querySelectorAll("#hubView select").length, 0, "fund calculator keeps no other controls");
+eq(window.document.querySelector("#calcTable").textContent.includes("مبلغ را وارد کنید"), true, "with no amount a short hint is shown");
+const calcAmountField = window.document.querySelector("#calcAmount");
+calcAmountField.value = "100000000";
+calcAmountField.dispatchEvent(new window.Event("input"));
+const calcTableEl = window.document.querySelector("#calcTable table");
+eq(!!calcTableEl, true, "entering the amount fills the profit table at once");
+const calcHead = [...calcTableEl.querySelectorAll("thead th")].map(th => th.textContent.trim());
+eq(calcHead, ["صندوق", "سود روزانه", "سود ماهانه", "مجموع سود در یک سال", "سود موثر"], "profit table columns");
+const calcRows = [...calcTableEl.querySelectorAll("tbody tr")];
+eq(calcRows.length, 5, "one row per fund plus the bank deposit");
+const calcDaily = App.calcProfit(100000000, 1, 30, true).profit;
+const calcYearly = App.calcProfit(100000000, 365, 30, true).profit;
+const calcCells = [...calcRows[0].querySelectorAll("td")].map(td => td.textContent);
+eq(calcCells[0].includes("گنجینه زرین شهر"), true, "first row is the first fund");
+eq(calcCells[1], App.money(calcDaily), "daily profit of the fund");
+eq(calcCells[2], App.money(calcDaily * 30), "monthly profit is thirty days of the daily profit");
+eq(calcCells[3], App.money(calcYearly), "one-year profit compounds daily at the source rate");
+eq(calcCells[4], (Math.round(((calcYearly / 100000000) * 100) * 100) / 100).toLocaleString("fa-IR") + "٪", "effective annual rate in its own column");
+const calcBankCells = [...calcRows[4].querySelectorAll("td")].map(td => td.textContent);
+eq(calcBankCells[0].includes("سپردهٔ بانکی"), true, "bank deposit row closes the list of funds");
+eq(calcBankCells[1], App.money(App.calcProfit(100000000, 1, 20, true).profit), "bank deposit daily profit uses its own rate");
+/* کلیدهای مدت نگهداری کنار کادر مبلغ: با هر انتخاب، ستون سود دوره در جدول عوض می‌شود */
+const calcPeriodBtns = [...window.document.querySelectorAll("#calcPeriodChips button[data-calc-days]")];
+eq(calcPeriodBtns.map(b => b.textContent.trim()), ["۱ ماه", "۳ ماه", "۶ ماه", "۱ سال"], "holding period keys sit next to the amount");
+window.document.querySelector('#calcPeriodChips button[data-calc-days="90"]').click();
+const calcHead90 = [...window.document.querySelector("#calcTable table").querySelectorAll("thead th")].map(th => th.textContent.trim());
+eq(calcHead90[3], "سود ۳ ماه", "choosing a period changes the profit column of the table");
+const calcRow90 = [...window.document.querySelector("#calcTable table tbody tr")[0].querySelectorAll("td")].map(td => td.textContent);
+eq(calcRow90[3], App.money(App.calcProfit(100000000, 90, 30, true).profit), "the table profits follow the selected period");
+eq(window.document.querySelectorAll("#calcTable table tbody tr").length, 5, "the bank deposit row stays after the period changes");
+window.document.querySelector('#calcPeriodChips button[data-calc-days="365"]').click();
+calcAmountField.value = "";
+calcAmountField.dispatchEvent(new window.Event("input"));
+eq(window.document.querySelector("#calcTable").textContent.includes("مبلغ را وارد کنید"), true, "clearing the amount brings the hint back");
+/* دادهٔ صندوق‌ها همراه خود برنامه در مخزن عمومی است؛ دکمهٔ به‌روزرسانی اول همان را می‌خواند */
+const bundledQuotes = JSON.parse(readFileSync("fund-quotes.json", "utf8"));
+eq(Array.isArray(bundledQuotes) && bundledQuotes.length === 4, true, "bundled fund quotes ship with the app");
+eq(bundledQuotes.every(q => q.id && Number(q.annualRate) > 0 && q.lastUpdateJalali), true, "bundled quotes carry a rate and an update date for every fund");
+eq(html.includes('["fund-quotes.json", CALC_QUOTES_URL]'), true, "calculator reads the bundled file before the GitHub address");
+window.localStorage.removeItem("gozareshgiri-fund-quotes");
+let fundFetchUrl = "";
+window.fetch = async url => { fundFetchUrl = String(url); return { ok: true, status: 200, json: async () => bundledQuotes }; };
+window.document.querySelector("#calcRefresh").click();
+await new Promise(r => setTimeout(r, 0));
+await new Promise(r => setTimeout(r, 0));
+eq(fundFetchUrl, "fund-quotes.json", "refresh reads the bundled quotes file first");
+eq(Number(JSON.parse(window.localStorage.getItem("gozareshgiri-fund-quotes") || "{}").ganjineh.annualRate), 30, "refreshed quotes are stored for the calculator");
+window.localStorage.removeItem("gozareshgiri-fund-quotes");
 
 /* keep a copy for the python/openpyxl validation step */
 writeFileSync("test-out.xlsx", Buffer.from(xlsxAb));
