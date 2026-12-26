@@ -3940,7 +3940,7 @@ async function openSettingsPanel() {
   if (canAI) { try { const a = await desktop.settingsGetAi(); aiSaved = !!a.saved; aiMask = a.mask || ""; aiSource = a.source || (a.saved ? "settings" : "none"); } catch { /* نسخه‌های قدیمی */ } }
   const aiSourceLabel = { settings: "از تنظیمات (نسخهٔ قدیمی پوسته — همچنان معتبر)", env: "متغیر محیطی FREEMODEL_API_KEY", userdata: "فایل freemodel.key در پوشهٔ دادهٔ نرم‌افزار", documents: "فایل freemodel.key در پوشهٔ Documents", none: "تنظیم نشده — دستیار با پشتیبان گیت‌هاب پاسخ می‌دهد" }[aiSource] || "نامشخص";
   const lanOk = lanInfo && Array.isArray(lanInfo.urls) && lanInfo.urls.length;
-  await refreshFundRates();
+  /* تنظیمات فوراً و با نرخ‌های همین دستگاه باز می‌شود؛ شبکه نباید باز شدن آن را معطل کند */
   const fundRates = readFundRates();
   $("hubView").innerHTML =
     "<h3>تنظیمات</h3>" + table(["بخش", "وضعیت"], [
@@ -3949,6 +3949,17 @@ async function openSettingsPanel() {
       ["آرشیو", "ذخیره خودکار: فایل برنچ، فایل CRM، نمایش گزارش، PDF و اکسل"],
       ["دسترسی شبکه", lanOk ? "فعال — نشانی‌ها در پایین همین صفحه" : (typeof desktop?.lanGet === "function" ? "در انتظار اتصال شبکه" : "نیازمند نصاب تازه پوسته")]
     ]) +
+    "<h3>سود صندوق‌ها (نرخ سالانه)</h3>" +
+    '<p class="hub-note">نرخ سود سالانهٔ هر صندوق را همین‌جا به درصد وارد و ذخیره کنید؛ ماشین حساب صندوق‌ها با همین عددها حساب می‌کند و خانهٔ خالی به نرخ پیش‌فرض برنامه برمی‌گردد. نرخ‌ها روی رایانهٔ اصلی شعبه ذخیره و از نشانی شبکه به رایانه‌های دیگر هم داده می‌شود.</p>' +
+    '<div class="scope-fields">' +
+    CALC_FUNDS.map(f => {
+      const rate = Number(fundRates[f.id]) > 0 ? String(fundRates[f.id]) : "";
+      return '<div><label class="field" for="rate_' + f.id + '">' + escHtml(f.short) + ' (درصد)</label>' +
+        '<input class="control num" id="rate_' + f.id + '" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="مثلاً 30" value="' + escAttr(rate) + '"></div>';
+    }).join("") +
+    "</div>" +
+    '<div class="feedback" id="fundRatesMsg" aria-live="polite"></div>' +
+    '<div class="actions"><button type="button" id="saveFundRates">ذخیرهٔ نرخ سود صندوق‌ها</button></div>' +
     "<h3>مسیر ذخیره گزارش‌ها</h3>" +
     '<p class="hub-note">در این مسیر برای هر گزارش این ساختار ساخته می‌شود: «گزارشات روزانه ← شعبه ← سال ← ماه ← روز ← ساعت و شماره گزارش» و فایل‌های همان گزارش (اکسل، PDF، فایل برنچ و فایل CRM) در آن ذخیره می‌شود.</p>' +
     (canSaveDir ?
@@ -3981,20 +3992,10 @@ async function openSettingsPanel() {
     (lanOk ? '<div class="lan-urls">' + lanInfo.urls.map(u => '<code dir="ltr">' + escHtml(u) + "</code>").join("") + "</div>" : "") + "</div>" +
     '<p class="hub-note">' + (aiSaved ? "موتور اصلی دستیار روی این رایانه فعال است؛ روی سایر سیستم‌های شعبه نیازی به کلید نیست. " : "برای موتور اصلی، در رایانهٔ اصلی شعبه فایل متنی «freemodel.key» حاوی کلید را در پوشهٔ دادهٔ نرم‌افزار یا پوشهٔ Documents بگذارید — بدون هیچ فیلدی برای کاربر. ") + "کلیدها هرگز در تنظیمات قابل مشاهده یا ویرایش نیستند و فقط از همین مسیرها خوانده می‌شوند.</p>" +
     "</div>" +
-    "<h3>سود صندوق‌ها (نرخ سالانه)</h3>" +
-    '<p class="hub-note">نرخ سود سالانهٔ هر صندوق به درصد. ماشین حساب بدون هیچ تنظیمی با نرخ‌های پیش‌فرض همراه برنامه کار می‌کند؛ اگر نرخ صندوقی عوض شد همین‌جا تغییر دهید (خالی گذاشتن یعنی برگشت به نرخ پیش‌فرض). نرخ‌ها روی رایانهٔ اصلی شعبه ذخیره و از نشانی شبکه به رایانه‌های دیگر هم داده می‌شود.</p>' +
-    '<div class="scope-fields">' +
-    CALC_FUNDS.map(f => {
-      const rate = Number(fundRates[f.id]) > 0 ? String(fundRates[f.id]) : "";
-      return '<div><label class="field" for="rate_' + f.id + '">' + escHtml(f.short) + ' (درصد)</label>' +
-        '<input class="control num" id="rate_' + f.id + '" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="مثلاً 30" value="' + escAttr(rate) + '"></div>';
-    }).join("") +
-    "</div>" +
-    '<div class="feedback" id="fundRatesMsg" aria-live="polite"></div>' +
-    '<div class="actions"><button type="button" id="saveFundRates">ذخیرهٔ نرخ سود صندوق‌ها</button></div>' +
     '<p class="hub-note">آرشیو فقط اضافه می‌شود؛ هیچ گزارش و داده‌ای پاک نمی‌شود.</p>';
   $("saveFundRates").onclick = async () => {
-    const map = readFundRates();
+    /* فقط نرخ‌هایی که کاربر خودش وارد کرده ذخیره می‌شود؛ خانهٔ خالی یعنی نرخ پیش‌فرض برنامه */
+    const map = cleanFundRates(readStoredRates());
     let n = 0, bad = 0;
     for (const f of CALC_FUNDS) {
       const el = $("rate_" + f.id);
@@ -4582,7 +4583,13 @@ async function refreshFundRates() {
   }
   if (typeof fetch !== "function") return false;
   try {
-    const resp = await fetch("api/fund-rates", { cache: "no-store" });
+    /* اگر درخواست شبکه دیر جواب داد، بیشتر از چند ثانیه منتظر نمی‌مانیم */
+    const ctl = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => { try { ctl.abort(); } catch { /* پایان یافته */ } }, 4000) : null;
+    let resp;
+    try {
+      resp = await fetch("api/fund-rates", { cache: "no-store", signal: ctl ? ctl.signal : undefined });
+    } finally { if (timer) clearTimeout(timer); }
     if (!resp || !resp.ok) return false;
     const j = await resp.json();
     const remote = cleanFundRates(j && j.rates);
@@ -4669,7 +4676,7 @@ function openFundCalc() {
     const period = CALC_PERIODS.find(p => p[1] === days) || CALC_PERIODS[CALC_PERIODS.length - 1];
     const entered = CALC_FUNDS.filter(f => Number(rates[f.id]) > 0).length;
     $("calcWords").textContent = amount > 0 ? faWords(amount) + " ریال" : "";
-    $("calcBasis").textContent = "سپردهٔ بانکی با نرخ " + calcPct(CALC_BANK_RATE) +
+    $("calcBasis").textContent = "سپردهٔ بانکی با نرخ " + calcPct(CALC_BANK_RATE) + " · برای تغییر نرخ صندوق‌ها «تنظیم نرخ سود صندوق‌ها» را بزنید" +
       (entered < CALC_FUNDS.length ? " — نرخ " + fa(CALC_FUNDS.length - entered) + " صندوق هنوز وارد نشده است" : "");
     $("calcPeriodChips").innerHTML = CALC_PERIODS.map(([label, d]) =>
       '<button type="button" class="secondary' + (days === d ? " on" : "") + '" data-calc-days="' + d + '" aria-pressed="' + (days === d ? "true" : "false") + '">' + label + "</button>").join("");
