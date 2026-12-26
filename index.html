@@ -4275,20 +4275,21 @@ $("hubConvert").onclick = () => {
     } catch (e) { feedback("cvResult", "تبدیل ممکن نشد: " + (e && e.message ? e.message : e), true); }
   };
 };
-/* ---------- ماشین حساب صندوق‌ها — داده و الگوی محاسبه از پروژهٔ Branch ibshop (ibshop-fixed-income) ---------- */
-/* فهرست صندوق‌ها همان Fund.all در FundModels.swift است: شناسه، نام کامل، نام کوتاه، مدیر و نشانی منبع */
+/* ---------- ماشین حساب صندوق‌ها — داده از سایت ای بی شاپ (ibshop.ir) و الگوی محاسبه از پروژهٔ Branch ibshop ---------- */
+/* فهرست صندوق‌ها همان Fund.all در FundModels.swift است: شناسه، نام کامل، نام کوتاه، مدیر و نشانی صفحهٔ همان صندوق در ibshop.ir */
 const CALC_FUNDS = [
-  { id: "ganjineh", name: "صندوق سرمایه‌گذاری گنجینه زرین شهر", short: "گنجینه زرین شهر", manager: "تأمین سرمایه تمدن", site: "ganjinehzarinshahr.ir" },
-  { id: "tadavom", name: "صندوق سرمایه‌گذاری تداوم اطمینان تمدن", short: "تداوم اطمینان تمدن", manager: "تأمین سرمایه تمدن", site: "tadavomtamadon.ir" },
-  { id: "edbi", name: "صندوق سرمایه‌گذاری اندوخته توسعه صادرات آرمانی", short: "اندوخته آرمانی", manager: "تأمین سرمایه تمدن", site: "edbifund.ir" },
-  { id: "padash", name: "صندوق سرمایه‌گذاری پاداش اعتماد تمدن", short: "پاداش اعتماد تمدن", manager: "تأمین سرمایه تمدن", site: "padashetemadfund.ir" }
+  { id: "ganjineh", name: "صندوق سرمایه‌گذاری گنجینه زرین شهر", short: "گنجینه زرین شهر", manager: "تأمین سرمایه تمدن", site: "ganjinehzarinshahr.ir", ibshop: "https://ibshop.ir/funds/fixed-income/details/10919" },
+  { id: "tadavom", name: "صندوق سرمایه‌گذاری تداوم اطمینان تمدن", short: "تداوم اطمینان تمدن", manager: "تأمین سرمایه تمدن", site: "tadavomtamadon.ir", ibshop: "https://ibshop.ir/funds/etf/details/11367" },
+  { id: "edbi", name: "صندوق سرمایه‌گذاری اندوخته توسعه صادرات آرمانی", short: "اندوخته آرمانی", manager: "تأمین سرمایه تمدن", site: "edbifund.ir", ibshop: "https://ibshop.ir/funds/fixed-income/details/11405" },
+  { id: "padash", name: "صندوق سرمایه‌گذاری پاداش اعتماد تمدن", short: "پاداش اعتماد تمدن", manager: "تأمین سرمایه تمدن", site: "padashetemadfund.ir", ibshop: "https://ibshop.ir/funds/fixed-income/details/11521" }
 ];
-/* همان نشانی که FundDataStore.remoteDataURL در اپ ibshop می‌خواند؛ روزی چند مرتبه با Actions تازه می‌شود.
-   مخزن ibshop خصوصی است، پس همین داده در مخزن عمومی خود برنامه هم نگه داشته می‌شود (fund-quotes.json) و
-   اول از کنار خود برنامه خوانده می‌شود؛ نشانی گیت‌هاب پشتیبان است. */
+/* دادهٔ صندوق‌ها از سایت خودِ ای بی شاپ (ibshop.ir) خوانده می‌شود: صفحهٔ هر صندوق «سود موثر سالانه» و
+   ناو صدور و ابطال را دارد. اگر سایت ای بی شاپ در دسترس نبود، همان داده در فایل همراه برنامه
+   (fund-quotes.json) و سپس در نشانی گیت‌هاب نگه داشته می‌شود؛ هر دو پشتیبان‌اند. */
 const CALC_QUOTES_URL = "https://raw.githubusercontent.com/128yahyapour-byte/ibshop-fixed-income/main/data/quotes.json";
 const CALC_QUOTES_URLS = ["fund-quotes.json", CALC_QUOTES_URL];
 const CALC_QUOTES_KEY = "gozareshgiri-fund-quotes";
+let calcQuotesSource = "";
 /* پنجرهٔ تازگی داده: همان freshWindow اپ ibshop */
 const CALC_FRESH_MS = 45 * 60 * 1000;
 /* مدت‌های نگهداری برای کلیدهای انتخاب مدت، و نرخ سپردهٔ بانکی مقایسه (پیش‌فرض SettingsStore اپ ibshop) */
@@ -4319,13 +4320,76 @@ const calcQage = q => {
   return Number.isFinite(t) ? Date.now() - t : Infinity;
 };
 const calcPct = v => (Math.round(Number(v) * 100) / 100).toLocaleString("fa-IR") + "٪";
-/* خواندن فایل quotes.json مثل loadRemoteQuotes اپ ibshop: فقط صندوق‌های همین فهرست برداشته می‌شوند */
+/* درخواست شبکه با مهلت کوتاه؛ اگر سایتی پاسخ نداد، خواندن داده روی همان صفحه قفل نماند */
+function calcFetchWithTimeout(url, ms = 8000) {
+  if (typeof AbortController !== "function") return fetch(url, { cache: "no-store" });
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  return fetch(url, { cache: "no-store", signal: ctrl.signal }).finally(() => clearTimeout(timer));
+}
+/* از «سود موثر سالانه» سایت ای بی شاپ، نرخ سالانهٔ اسمی همان روزشمار ۳۶۵ روزه ساخته می‌شود */
+const calcNominal = eff => 365 * (Math.pow(1 + (Number(eff) || 0) / 100, 1 / 365) - 1) * 100;
+/* خواندن صفحهٔ صندوق در ibshop.ir: «سود موثر سالانه»، ناو صدور و ابطال، ارزش دارایی و تعداد واحدها.
+   متن صفحه به یک خط تبدیل می‌شود و عدد بعد از هر برچسب برداشته می‌شود؛ ارقام فارسی هم به لاتین برمی‌گردند. */
+function calcParseIb(fund, html) {
+  const text = asciiDigits(String(html || ""))
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/[\u200c\u200d]/g, " ")
+    .replace(/\s+/g, " ");
+  const after = (label, pattern) => {
+    const i = text.indexOf(label);
+    if (i < 0) return null;
+    const tail = text.slice(i + label.length, i + label.length + 90);
+    const m = tail.match(pattern || /[0-9][0-9,]*(?:\.[0-9]+)?/);
+    return m ? Number(m[0].replace(/,/g, "")) : null;
+  };
+  const eff = after("سود موثر سالانه", /-?[0-9]+(?:\.[0-9]+)?/);
+  if (eff === null || !(eff > 0)) return null;
+  const quote = {
+    id: fund.id,
+    /* نرخ ذخیره‌شده همان الگوی پیشین است؛ سود موثر نمایش‌داده‌شده از همین نرخ درمی‌آید */
+    annualRate: Math.round(calcNominal(eff) * 10000) / 10000,
+    effectiveRate: eff,
+    navIssue: after("قیمت صدور هر واحد"),
+    navRedeem: after("قیمت ابطال هر واحد"),
+    totalAssets: after("کل خالص ارزش دارایی"),
+    unitsCount: after("تعداد واحدهای سرمایه گذاری نزد سرمایه گذاران"),
+    source: "ibshop",
+    fetchedAt: new Date().toISOString()
+  };
+  return quote;
+}
+/* خواندن زندهٔ همهٔ صندوق‌ها از سایت ای بی شاپ؛ هر صندوق که خوانده نشود، مقدار پیشین خود را نگه می‌دارد */
+async function calcIbQuotes() {
+  if (typeof fetch !== "function") throw new Error("این دستگاه امکان خواندن داده از شبکه را ندارد.");
+  const out = calcQuotesRead();
+  let n = 0;
+  for (const fund of CALC_FUNDS) {
+    if (!fund.ibshop) continue;
+    try {
+      const res = await calcFetchWithTimeout(fund.ibshop);
+      if (!res || !res.ok) continue;
+      const parsed = calcParseIb(fund, await res.text());
+      if (!parsed) continue;
+      out[fund.id] = Object.assign({}, out[fund.id] || {}, parsed);
+      n++;
+    } catch { /* این صندوق از سایت ای بی شاپ خوانده نشد */ }
+  }
+  if (!n) throw new Error("صفحهٔ صندوق‌ها در ibshop.ir خوانده نشد.");
+  calcQuotesWrite(out);
+  calcQuotesSource = "ibshop";
+  return out;
+}
+/* خواندن داده: اول سایت ای بی شاپ، بعد فایل همراه برنامه و سپس نشانی گیت‌هاب
+   (هر سه همان قالب را دارند؛ فقط صندوق‌های همین فهرست برداشته می‌شوند) */
 async function calcFetchQuotes() {
   if (typeof fetch !== "function") throw new Error("این دستگاه امکان خواندن داده از شبکه را ندارد.");
   let lastError = null;
+  try { return await calcIbQuotes(); } catch (e) { lastError = e; }
   for (const url of CALC_QUOTES_URLS) {
     try {
-      const res = await fetch(url, { cache: "no-store" });
+      const res = await calcFetchWithTimeout(url);
       if (!res || !res.ok) throw new Error("(" + (res ? res.status : "؟") + ")");
       const list = await res.json();
       if (!Array.isArray(list) || !list.length) throw new Error("فایل داده صندوق‌ها خالی بود.");
@@ -4334,7 +4398,7 @@ async function calcFetchQuotes() {
       for (const row of list) {
         if (!row || typeof row !== "object" || !CALC_FUNDS.some(f => f.id === row.id)) continue;
         const q = Object.assign({}, out[row.id] || {});
-        for (const k of ["navIssue", "navRedeem", "annualRate", "monthlyYield", "lastUpdateJalali", "statPrice", "unitsCount", "totalAssets", "yields", "fetchedAt"]) {
+        for (const k of ["navIssue", "navRedeem", "annualRate", "effectiveRate", "monthlyYield", "lastUpdateJalali", "statPrice", "unitsCount", "totalAssets", "yields", "source", "fetchedAt"]) {
           if (row[k] !== undefined && row[k] !== null) q[k] = row[k];
         }
         out[row.id] = q;
@@ -4342,18 +4406,54 @@ async function calcFetchQuotes() {
       }
       if (!n) throw new Error("صندوقی از این فهرست در داده نبود.");
       calcQuotesWrite(out);
+      calcQuotesSource = url === "fund-quotes.json" ? "file" : "github";
       return out;
     } catch (e) { lastError = e; }
   }
   throw new Error("داده صندوق‌ها خوانده نشد: " + (lastError && lastError.message ? lastError.message : lastError));
 }
+/* ---------- مبلغ به حروف و سه‌رقم‌سه‌رقم برای کادر مبلغ ماشین حساب ---------- */
+const FA_ONES = ["", "یک", "دو", "سه", "چهار", "پنج", "شش", "هفت", "هشت", "نه"];
+const FA_TEENS = ["ده", "یازده", "دوازده", "سیزده", "چهارده", "پانزده", "شانزده", "هفده", "هجده", "نوزده"];
+const FA_TENS = ["", "", "بیست", "سی", "چهل", "پنجاه", "شصت", "هفتاد", "هشتاد", "نود"];
+const FA_HUNDREDS = ["", "یکصد", "دویست", "سیصد", "چهارصد", "پانصد", "ششصد", "هفتصد", "هشتصد", "نهصد"];
+const FA_SCALES = ["", " هزار", " میلیون", " میلیارد", " هزار میلیارد"];
+function faThreeWords(n) {
+  const parts = [];
+  const h = Math.floor(n / 100), rest = n % 100;
+  if (h) parts.push(FA_HUNDREDS[h]);
+  if (rest >= 10 && rest < 20) parts.push(FA_TEENS[rest - 10]);
+  else {
+    const t = Math.floor(rest / 10), o = rest % 10;
+    if (t) parts.push(FA_TENS[t]);
+    if (o) parts.push(FA_ONES[o]);
+  }
+  return parts.join(" و ");
+}
+/* مبلغ به حروف: 1000000 → «یک میلیون» */
+function faWords(value) {
+  const n = Math.floor(Number(value) || 0);
+  if (!n) return "صفر";
+  const groups = [];
+  for (let rest = n; rest > 0; rest = Math.floor(rest / 1000)) groups.push(rest % 1000);
+  const parts = [];
+  for (let i = groups.length - 1; i >= 0; i--) {
+    if (!groups[i]) continue;
+    const words = faThreeWords(groups[i]);
+    parts.push(i < FA_SCALES.length ? words + FA_SCALES[i] : words);
+  }
+  return parts.join(" و ");
+}
+/* جدا کردن سه‌رقمی مبلغ: 1000000 → 1,000,000 */
+const calcGroupDigits = value => String(value || "").replace(/^0+(?=\d)/, "").replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 function openFundCalc() {
   $("hubView").classList.remove("hidden");
   $("hubView").innerHTML =
     "<h3>ماشین حساب صندوق‌ها</h3>" +
-    '<p class="hub-note">مبلغ را به ریال وارد کنید و مدت نگهداری را از کلیدهای زیر انتخاب کنید؛ سود روزانه، سود ماهانه، سود همان مدت و نرخ مؤثر همهٔ صندوق‌ها یک‌جا نشان داده می‌شود. نرخ‌ها از همان دادهٔ پروژهٔ <bdi translate="no">Branch ibshop</bdi> خوانده می‌شود.</p>' +
+    '<p class="hub-note">مبلغ را به ریال وارد کنید و مدت نگهداری را از کلیدهای زیر انتخاب کنید؛ سود روزانه، سود ماهانه، سود همان مدت و نرخ مؤثر همهٔ صندوق‌ها یک‌جا نشان داده می‌شود. نرخ‌ها از صفحهٔ صندوق‌ها در سایت ای بی شاپ (<bdi translate="no">ibshop.ir</bdi>) خوانده می‌شود.</p>' +
     '<label class="field" for="calcAmount">مبلغ (ریال)</label>' +
-    '<input class="control num" id="calcAmount" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="مثلاً 100000000">' +
+    '<input class="control num" id="calcAmount" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="مثلاً 100,000,000">' +
+    '<div class="muted" id="calcWords" aria-live="polite"></div>' +
     '<div class="chips" id="calcPeriodChips" role="group" aria-label="مدت نگهداری"></div>' +
     '<div class="feedback" id="calcStatus" aria-live="polite"></div>' +
     '<div id="calcTable" aria-live="polite"></div>' +
@@ -4366,8 +4466,9 @@ function openFundCalc() {
     const days = calcState.days;
     const period = CALC_PERIODS.find(p => p[1] === days) || CALC_PERIODS[CALC_PERIODS.length - 1];
     const missing = CALC_FUNDS.filter(f => { const q = calcQof(quotes, f.id); return !(q && Number.isFinite(Number(q.annualRate))); }).length;
-    $("calcBasis").textContent = "داده صندوق‌ها از data/quotes.json پروژهٔ Branch ibshop · سپردهٔ بانکی با نرخ " + calcPct(CALC_BANK_RATE) +
-      (missing ? " — نرخ " + fa(missing) + " صندوق از منبع نرسیده است" : "");
+    $("calcWords").textContent = amount > 0 ? faWords(amount) + " ریال" : "";
+    $("calcBasis").textContent = "داده صندوق‌ها از سایت ای بی شاپ (ibshop.ir)؛ اگر در دسترس نباشد از فایل همراه برنامه · سپردهٔ بانکی با نرخ " + calcPct(CALC_BANK_RATE) +
+      (missing ? " — نرخ " + fa(missing) + " صندوق خوانده نشد" : "");
     $("calcPeriodChips").innerHTML = CALC_PERIODS.map(([label, d]) =>
       '<button type="button" class="secondary' + (days === d ? " on" : "") + '" data-calc-days="' + d + '" aria-pressed="' + (days === d ? "true" : "false") + '">' + label + "</button>").join("");
     if (!amount) {
@@ -4386,7 +4487,9 @@ function openFundCalc() {
     const rows = CALC_FUNDS.map(f => {
       const q = calcQof(quotes, f.id);
       const rate = q && Number.isFinite(Number(q.annualRate)) ? Number(q.annualRate) : null;
-      const updated = q && q.lastUpdateJalali ? " · بروزرسانی ناو: " + escHtml(String(q.lastUpdateJalali)) : "";
+      const updated = q && q.lastUpdateJalali
+        ? " · بروزرسانی ناو: " + escHtml(String(q.lastUpdateJalali))
+        : (q && q.source === "ibshop" ? " · از سایت ای بی شاپ" : "");
       return rowOf(escHtml(f.short) + '<div class="muted">' + (rate === null ? "نرخ سود از منبع نرسیده" : "نرخ سالانه: " + calcPct(rate) + updated) + "</div>", rate);
     });
     /* سپردهٔ بانکی در انتهای همان لیست */
@@ -4394,17 +4497,32 @@ function openFundCalc() {
     $("calcTable").innerHTML = table(head, rows, [1, 2, 3, 4]);
   };
   const refresh = async manual => {
-    feedback("calcStatus", "در حال خواندن داده صندوق‌ها از منبع…");
+    feedback("calcStatus", "در حال خواندن داده صندوق‌ها از سایت ای بی شاپ…");
     try {
       quotes = await calcFetchQuotes();
-      feedback("calcStatus", "داده صندوق‌ها از منبع تازه شد.");
+      feedback("calcStatus", calcQuotesSource === "ibshop"
+        ? "داده صندوق‌ها از سایت ای بی شاپ تازه شد."
+        : "سایت ای بی شاپ در دسترس نبود؛ دادهٔ همراه برنامه نمایش داده می‌شود.");
     } catch (e) {
       feedback("calcStatus", (manual ? "به‌روزرسانی ممکن نشد: " : "داده ذخیره‌شده روی دستگاه نمایش داده می‌شود؛ ") + (e && e.message ? e.message : e), true);
     }
     draw();
   };
-  $("calcAmount").value = calcState.amount ? String(calcState.amount) : "";
-  $("calcAmount").oninput = e => { calcState.amount = Number(digits(e.target.value)) || 0; draw(); };
+  $("calcAmount").value = calcState.amount ? calcGroupDigits(String(calcState.amount)) : "";
+  $("calcAmount").oninput = e => {
+    const el = e.target;
+    const caret = typeof el.selectionStart === "number" ? el.selectionStart : el.value.length;
+    const before = digits(el.value.slice(0, caret)).length;
+    const d = digits(el.value);
+    const formatted = calcGroupDigits(d);
+    el.value = formatted;
+    /* مکان‌نما بعد از همان تعداد رقم بماند (جداکننده‌ها پرش می‌کنند) */
+    let pos = 0, seen = 0;
+    while (pos < formatted.length && seen < before) { if (/[0-9]/.test(formatted[pos])) seen++; pos++; }
+    try { el.setSelectionRange(pos, pos); } catch { /* ورودی بدون مکان‌نما */ }
+    calcState.amount = Number(d) || 0;
+    draw();
+  };
   $("calcRefresh").onclick = () => refresh(true);
   $("calcPeriodChips").onclick = e => {
     const b = e.target.closest("button[data-calc-days]");
@@ -4413,7 +4531,7 @@ function openFundCalc() {
     draw();
   };
   draw();
-  /* اگر داده کهنه یا نبود، بی‌درنگ از همان منبع اپ ibshop خوانده می‌شود */
+  /* اگر داده کهنه یا نبود، بی‌درنگ از سایت ای بی شاپ خوانده می‌شود */
   if (CALC_FUNDS.some(f => calcQage(calcQof(quotes, f.id)) > CALC_FRESH_MS)) refresh(false);
 }
 $("hubCalc").onclick = openFundCalc;
@@ -4437,7 +4555,7 @@ document.addEventListener("click", e => {
   if (d && d.tagName === "DETAILS") d.open = true;
 });
 
-window.App = { state, findBranchScopes, scopedTickets, filterBranchTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows, fundOK, fundCanon, FUND_DIRECTORY, ticketBreakdown, regBasisCounts, checklistGroups, checklistText, LEARN_KB, learnReportTarget, LEARN_REPORT_RULES, REPORT_SECTION_GUIDES, openReportSection, openLearnItem, branchKey, archiveMonthLabel, archiveMonths, archivePrevItem, archiveCompareRows, archiveMetricsSnapshot, archiveIssueCount, money, jAddDays, jSerial, trendMetrics, trendSummary, svgTrend, trendSheetRows, refreshTrend, readMonthSummary, ensureMonthSummary, monthSummarySheetRows, monthSummaryOfBranch, monthSummaryFromItems, arcPrevLatest, arcPrevLiveItem, arcPrevHtml, refreshArcPrev, render, applyDiscFilter, checklistHtml, discNotesForReport, archiveMonthHtml, calcProfit, CALC_FUNDS, openFundCalc };
+window.App = { state, findBranchScopes, scopedTickets, filterBranchTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows, fundOK, fundCanon, FUND_DIRECTORY, ticketBreakdown, regBasisCounts, checklistGroups, checklistText, LEARN_KB, learnReportTarget, LEARN_REPORT_RULES, REPORT_SECTION_GUIDES, openReportSection, openLearnItem, branchKey, archiveMonthLabel, archiveMonths, archivePrevItem, archiveCompareRows, archiveMetricsSnapshot, archiveIssueCount, money, jAddDays, jSerial, trendMetrics, trendSummary, svgTrend, trendSheetRows, refreshTrend, readMonthSummary, ensureMonthSummary, monthSummarySheetRows, monthSummaryOfBranch, monthSummaryFromItems, arcPrevLatest, arcPrevLiveItem, arcPrevHtml, refreshArcPrev, render, applyDiscFilter, checklistHtml, discNotesForReport, archiveMonthHtml, calcProfit, CALC_FUNDS, openFundCalc, faWords, calcGroupDigits, calcParseIb, calcNominal };
 </script>
 </body>
 </html>

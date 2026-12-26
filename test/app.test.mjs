@@ -1000,6 +1000,21 @@ eq(window.document.querySelector("#calcTable").textContent.includes("مبلغ ر
 const calcAmountField = window.document.querySelector("#calcAmount");
 calcAmountField.value = "100000000";
 calcAmountField.dispatchEvent(new window.Event("input"));
+eq(calcAmountField.value, "100,000,000", "amount input groups digits by three while typing");
+eq(window.document.querySelector("#calcWords").textContent, "یکصد میلیون ریال", "amount is written in words under the input");
+eq(App.faWords(2500000), "دو میلیون و پانصد هزار", "number to words helper reads millions and thousands");
+/* خواندن داده از صفحهٔ صندوق در سایت ای بی شاپ (ibshop.ir) */
+const ibHtml = "<div>سود موثر سالانه : 25.7%</div><div>قیمت صدور هر واحد سرمایه گذاری</div><div>1,003,457ریال</div>" +
+  "<div>قیمت ابطال هر واحد سرمایه گذاری</div><div>1,002,367ریال</div>" +
+  "<div>کل خالص ارزش دارایی ها</div><div>594,039,290,570,403ریال</div>" +
+  "<div>تعداد واحدهای سرمایه گذاری نزد سرمایه گذاران</div><div>592,636,179واحد</div>";
+const ibQuote = App.calcParseIb(App.CALC_FUNDS[0], ibHtml);
+eq(ibQuote.effectiveRate, 25.7, "ibshop page gives the effective annual rate");
+eq(Math.round(App.calcProfit(100000000, 365, ibQuote.annualRate, true).profit / 100000000 * 100 * 100) / 100, 25.7, "nominal rate from the ibshop page yields the same effective rate");
+eq(ibQuote.navIssue, 1003457, "ibshop page gives the issue NAV");
+eq(ibQuote.navRedeem, 1002367, "ibshop page gives the redemption NAV");
+eq(ibQuote.totalAssets, 594039290570403, "ibshop page gives the fund total assets");
+eq(ibQuote.source, "ibshop", "quotes read from ibshop are marked as such");
 const calcTableEl = window.document.querySelector("#calcTable table");
 eq(!!calcTableEl, true, "entering the amount fills the profit table at once");
 const calcHead = [...calcTableEl.querySelectorAll("thead th")].map(th => th.textContent.trim());
@@ -1036,12 +1051,13 @@ eq(Array.isArray(bundledQuotes) && bundledQuotes.length === 4, true, "bundled fu
 eq(bundledQuotes.every(q => q.id && Number(q.annualRate) > 0 && q.lastUpdateJalali), true, "bundled quotes carry a rate and an update date for every fund");
 eq(html.includes('["fund-quotes.json", CALC_QUOTES_URL]'), true, "calculator reads the bundled file before the GitHub address");
 window.localStorage.removeItem("gozareshgiri-fund-quotes");
-let fundFetchUrl = "";
-window.fetch = async url => { fundFetchUrl = String(url); return { ok: true, status: 200, json: async () => bundledQuotes }; };
+const fundFetched = [];
+window.fetch = async url => { fundFetched.push(String(url)); return { ok: true, status: 200, json: async () => bundledQuotes, text: async () => "" }; };
 window.document.querySelector("#calcRefresh").click();
 await new Promise(r => setTimeout(r, 0));
 await new Promise(r => setTimeout(r, 0));
-eq(fundFetchUrl, "fund-quotes.json", "refresh reads the bundled quotes file first");
+eq(fundFetched[0].includes("ibshop.ir"), true, "refresh tries the ibshop site first");
+eq(fundFetched[fundFetched.length - 1], "fund-quotes.json", "when ibshop is unreachable the bundled quotes file is read next");
 eq(Number(JSON.parse(window.localStorage.getItem("gozareshgiri-fund-quotes") || "{}").ganjineh.annualRate), 30, "refreshed quotes are stored for the calculator");
 window.localStorage.removeItem("gozareshgiri-fund-quotes");
 
