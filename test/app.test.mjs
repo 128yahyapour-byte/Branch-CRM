@@ -1049,7 +1049,7 @@ eq(calcCells[4], (Math.round(((calcYearly / 100000000) * 100) * 100) / 100).toLo
 const calcTadavomCells = [...calcRows[1].querySelectorAll("td")].map(td => td.textContent);
 eq(calcTadavomCells[0].includes("تداوم اطمینان تمدن"), true, "second row is the second fund");
 eq(calcTadavomCells[1], App.money(App.calcProfit(100000000, 1, 38.9, true).profit), "second fund profit follows its own entered rate");
-eq([...window.document.querySelectorAll("#calcTable tbody tr")[2].querySelectorAll("td")][1], App.money(App.calcProfit(100000000, 1, 29.1, true).profit), "third fund profit follows the rate saved from settings");
+eq([...window.document.querySelectorAll("#calcTable tbody tr")[2].querySelectorAll("td")][1].textContent, App.money(App.calcProfit(100000000, 1, 29.1, true).profit), "third fund profit follows the rate saved from settings");
 const calcBankCells = [...calcRows[4].querySelectorAll("td")].map(td => td.textContent);
 eq(calcBankCells[0].includes("سپردهٔ بانکی"), true, "bank deposit row closes the list of funds");
 eq(calcBankCells[1], App.money(App.calcProfit(100000000, 1, 20, true).profit), "bank deposit daily profit uses its own rate");
