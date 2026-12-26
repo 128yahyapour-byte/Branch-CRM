@@ -57,6 +57,7 @@ const indexPage = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta http-equiv="Cache-Control" content="no-store">
 <title>سامانه گزارش نظارت روزانه</title>
 </head>
 <body>

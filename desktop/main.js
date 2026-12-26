@@ -3,7 +3,6 @@
    ۲) اگر اینترنت نبود، نسخه ذخیره‌شده قبلی در AppData باز می‌شود
    ۳) آرشیو گزارش‌ها در پوشه داده خود نرم‌افزار ذخیره می‌شود */
 const { app, BrowserWindow, Menu, ipcMain, protocol, net, dialog, shell } = require("electron");
-const { pathToFileURL } = require("node:url");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const fsp = require("node:fs/promises");
@@ -84,7 +83,10 @@ app.whenReady().then(async () => {
     const file = path.resolve(cacheDir(), rel);
     if (!file.startsWith(cacheDir() + path.sep)) return new Response("forbidden", { status: 403 });
     if (!fs.existsSync(file)) return new Response("not found", { status: 404 });
-    return net.fetch(pathToFileURL(file).toString());
+    /* بدون این سربرگ‌ها، پنجره نسخهٔ کهنهٔ کش‌شدهٔ index.html را پس از به‌روزرسانی نشان می‌دهد */
+    return new Response(new Uint8Array(fs.readFileSync(file)), {
+      headers: { "Content-Type": MIME[path.extname(file).toLowerCase()] || "application/octet-stream", "Cache-Control": "no-store" }
+    });
   });
 
   /* آرشیو گزارش‌ها: در پوشه داده خود نرم‌افزار (AppData) نگه‌داری می‌شود؛ فقط اضافه می‌شود و حذف ندارد */
@@ -458,7 +460,8 @@ app.whenReady().then(async () => {
           const file = path.resolve(cacheDir(), rel);
           if (!file.startsWith(cacheDir() + path.sep)) { res.writeHead(403); res.end(); return; }
           if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end("not found"); return; }
-          res.writeHead(200, { "Content-Type": MIME[path.extname(file).toLowerCase()] || "application/octet-stream" });
+          /* پاسخ‌ها کش نشوند تا مرورگر رایانه‌های دیگر شعبه همیشه نسخهٔ تازه را بگیرد */
+          res.writeHead(200, { "Content-Type": MIME[path.extname(file).toLowerCase()] || "application/octet-stream", "Cache-Control": "no-store" });
           res.end(fs.readFileSync(file));
         } catch { try { res.writeHead(500); res.end(); } catch { /* پاسخ بسته شده */ } }
       });
