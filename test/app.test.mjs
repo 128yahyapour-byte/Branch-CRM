@@ -576,7 +576,8 @@ eq(window.document.querySelector("#sFunds th.num") !== null, true, "numeric tabl
 eq(App.buildExportSheets()[0].rows.find(r => r[0] === "گزارش‌گیرنده")[1], App.state.recipient, "recipient exported by name");
 eq(window.document.querySelector("#pdfBtn") instanceof window.HTMLButtonElement, true, "PDF export button is in the report view");
 eq(window.document.querySelector("#archiveListBtn").classList.contains("hidden"), true, "archive UI hidden without desktop bridge");
-eq(window.document.querySelector("#hub").classList.contains("hidden"), true, "hub shown only in desktop shell");
+eq(window.document.querySelector("#hub").classList.contains("hidden"), false, "the hub is the first screen in browsers too, not only in the desktop shell");
+eq(window.document.querySelector("#wizard").classList.contains("hidden"), true, "the report wizard waits behind the hub at start");
 eq(window.document.querySelector("#homeBtn").hidden, true, "home button only in desktop shell");
 eq(window.document.querySelector("#archiveOverlay"), null, "old archive overlay is gone; the archive is a branch view in the hub");
 eq(window.document.querySelector("#arcBranch"), null, "branch archive view is not built outside the desktop shell");
