@@ -538,6 +538,62 @@
     .chk-expert-sec { break-inside:avoid; }
   }
   @media (prefers-reduced-motion: reduce) { * { transition:none !important; scroll-behavior:auto !important; } }
+  /* ---------- رنگ و لعاب: زنده‌تر کردن نمای گزارش و کل نرم‌افزار (فقط روی صفحه؛ چاپ دست‌نخورده می‌ماند) ---------- */
+  @media screen {
+    :root { --blue:#1d6fa5; --violet:#7b3fa0; --rose:#b03a55; }
+    body { background: linear-gradient(180deg, #e9f1f3 0%, #f4f7f8 320px, #f2f5f6 100%); }
+    .masthead { background: radial-gradient(circle at 8% 0%, rgba(201,138,45,.30), transparent 42%), radial-gradient(circle at 92% 10%, rgba(29,111,165,.38), transparent 48%), linear-gradient(135deg, #06171e 0%, #0d2a32 48%, #155660 100%); box-shadow: 0 8px 26px rgba(6,23,30,.28); }
+    .brand-mark { background: linear-gradient(145deg, #1e8089, #0f4a52); border-color: #6ea6ad; color: #ffe9c4; box-shadow: 0 4px 16px rgba(0,0,0,.35); }
+    .credit { color: #ffdfa8; }
+    button { background: linear-gradient(180deg, #1e8089, #14626a); box-shadow: 0 2px 8px rgba(14,42,49,.20); transition: background .15s, box-shadow .15s, transform .12s; }
+    button:hover { background: linear-gradient(180deg, #25929c, #176d75); box-shadow: 0 4px 12px rgba(14,42,49,.24); }
+    button.secondary { background: linear-gradient(180deg, #f2f8f9, #e4eef0); color: var(--teal-deep); border: 1px solid #c5d9dc; }
+    button.secondary:hover { background: linear-gradient(180deg, #e8f3f5, #d7e8eb); border-color: #8fbcc2; }
+    .card { background: linear-gradient(180deg, #ffffff, #f9fcfc); border-color: #d3e0e2; box-shadow: 0 5px 20px rgba(14,42,49,.07); }
+    .verdict { background: linear-gradient(135deg, #eefaf3 0%, #ffffff 60%); border: 1px solid #bfe3cf; border-inline-start: 6px solid var(--ok); box-shadow: 0 6px 22px rgba(27,127,77,.14); }
+    .verdict.bad { background: linear-gradient(135deg, #fdeeec 0%, #ffffff 60%); border-color: #f2c9c4; border-inline-start-color: var(--bad); box-shadow: 0 6px 22px rgba(179,38,30,.14); }
+    .verdict .vi { width: 46px; height: 46px; box-shadow: 0 4px 14px rgba(14,42,49,.20); }
+    .verdict.ok .vi { background: linear-gradient(145deg, #25a268, #15784a); }
+    .verdict.bad .vi { background: linear-gradient(145deg, #d6483f, #a22019); }
+    .verdict b { font-size: 18px; }
+    .cunic { background: linear-gradient(135deg, #fff3d9, #ffedcd); border-color: #eccf96; box-shadow: 0 4px 14px rgba(201,138,45,.16); }
+    .kbox .stat { background: linear-gradient(180deg, #ffffff, #f7fbfb); border: 1px solid var(--line); border-top: 4px solid var(--stat, var(--teal)); border-radius: 14px; }
+    .kbox .stat:nth-child(4n+1) { --stat: #16656d; --stat-bg: #e8f3f4; }
+    .kbox .stat:nth-child(4n+2) { --stat: #1d6fa5; --stat-bg: #e8f1f8; }
+    .kbox .stat:nth-child(4n+3) { --stat: #c98a2d; --stat-bg: #fbf1e1; }
+    .kbox .stat:nth-child(4n+4) { --stat: #7b3fa0; --stat-bg: #f4ebf9; }
+    .kbox .stat small { color: #4f6f79; font-weight: 600; }
+    .kbox .stat b { color: var(--stat, var(--teal-deep)); font-size: 19px; }
+    details.sec { border-color: #d5e2e4; }
+    details.sec > summary { background: linear-gradient(90deg, rgba(22,101,109,.09), rgba(255,255,255,0) 70%); border-radius: 12px; }
+    details.sec > summary h2 .ic { width: 30px; height: 30px; padding: 5px; border-radius: 9px; background: #e6f1f2; color: var(--teal); }
+    details.sec.ok > summary { background: linear-gradient(90deg, rgba(27,127,77,.10), rgba(255,255,255,0) 70%); }
+    details.sec.ok > summary h2 .ic { background: #e3f3ea; color: var(--ok); }
+    details.sec.bad > summary { background: linear-gradient(90deg, rgba(179,38,30,.10), rgba(255,255,255,0) 70%); }
+    details.sec.bad > summary h2 .ic { background: #fbeceb; color: var(--bad); }
+    details.disc { border-color: #d6e2e5; box-shadow: 0 2px 9px rgba(14,42,49,.05); }
+    details.disc > summary { background: linear-gradient(90deg, #f2f9fa, #ffffff 75%); }
+    .wrap { border-color: #cfdde0; box-shadow: 0 3px 14px rgba(14,42,49,.05); }
+    table thead th { background: linear-gradient(180deg, #124c55, #16656d); color: #fff; border-bottom: 0; }
+    table tbody tr:hover td { background: #edf6f7; }
+    tr.total td { background: linear-gradient(90deg, #e2f1eb, #f1f8f4); }
+    .secnav { border-color: #d3e1e3; box-shadow: 0 2px 8px rgba(14,42,49,.05); }
+    .secnav a.here { background: linear-gradient(180deg, #1b7a83, #125860); color: #fff; border-color: #16656d; box-shadow: 0 2px 9px rgba(22,101,109,.32); }
+    .rail, .wizard-main, .report-head { border-color: #d3e1e3; box-shadow: 0 6px 22px rgba(14,42,49,.07); }
+    .wizard-main { background: linear-gradient(180deg, #ffffff, #fafdfd); }
+    .report-head { background: linear-gradient(180deg, #ffffff, #f6fbfb); }
+    .step-counter { color: #9a6b00; }
+    #progress li[aria-current]::before { background: linear-gradient(145deg, #218b95, #14626a); box-shadow: 0 0 0 4px rgba(22,101,109,.16); }
+    #hub .hub-card { background: linear-gradient(180deg, #ffffff, #f7fbfb); border-color: #cfe0e2; box-shadow: 0 14px 44px rgba(14,42,49,.12); }
+    .hub-tile { background: linear-gradient(180deg, #ffffff, #f7fbfb); border-color: #d4e3e5; transition: transform .15s, box-shadow .15s, border-color .15s; }
+    .hub-tile:hover { transform: translateY(-2px); border-color: #8fbcc2; box-shadow: 0 9px 24px rgba(14,42,49,.14); }
+    .hub-tile:nth-child(4n+1) .ticon { background: #e4f2f3; color: #16656d; }
+    .hub-tile:nth-child(4n+2) .ticon { background: #e8f1f8; color: #1d6fa5; }
+    .hub-tile:nth-child(4n+3) .ticon { background: #fbf1e1; color: #a05a00; }
+    .hub-tile:nth-child(4n+4) .ticon { background: #f4ebf9; color: #7b3fa0; }
+    table.calc-grid thead th { background: linear-gradient(180deg, #124c55, #16656d); }
+    .ai-status { border-inline-start-color: var(--blue); background: linear-gradient(180deg, #ffffff, #f7fbfd); }
+  }
 </style>
 </head>
 <body>
