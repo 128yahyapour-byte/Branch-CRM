@@ -6,6 +6,14 @@
 <meta name="theme-color" content="#0b4a3e">
 <title>تطبیق برنچ و CRM — گزارش روزانه</title>
 <style>
+  /* قلم رابط کاربری: وزیرمتن (variable) — همراه صفحه منتشر می‌شود و آفلاین هم کار می‌کند */
+  @font-face {
+    font-family: "Vazirmatn";
+    src: url("vazirmatn.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+  }
   :root {
     --ink:#0e2a31; --ink-2:#51666d; --paper:#f6f7f5; --card:#ffffff;
     --line:#dbe2e0; --teal:#16656d; --teal-deep:#0e2a31; --gold:#c98a2d; --gold-soft:#f3e7d3;
@@ -1709,6 +1717,224 @@
       .wz-progress > span { transition: none; }
     }
   }
+
+  /* ======================================================================
+     پاس نهایی ۲۰۲۷ — «اتاق کنترل آرام»
+     قلم وزیرمتن همراه برنامه، شفق متحرک در سربرگ و پس‌زمینه، جدول‌های تمیز
+     بدون راه‌راه با نشان‌های رنگی، حرکت‌های کوتاهِ پاسخ‌گو به کار کاربر،
+     و کنترل‌های سفارشی. همه‌چیز فقط روی صفحه است؛ چاپ دست‌نخورده می‌ماند.
+     ====================================================================== */
+  @media screen {
+    /* متن فارسی پیوسته بماند: فاصلهٔ حروف فقط برای خط فارسی آزاردهنده است */
+    body, body * { letter-spacing: normal !important; }
+    body {
+      font-family: var(--font-fa);
+      font-size: 14.5px; line-height: 1.85; color: var(--ink);
+      font-optical-sizing: auto; font-kerning: normal;
+      -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+      background: #f3f6f5;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* اعداد و برچسب‌ها هم با همان قلم، نه قلم‌های قدیمی فهرست‌شده در استایل پایه */
+    td.num, th.num, .num, input.mny, input.num, .kpi b, .kpi small, .kpi em, .kbox .stat b, .kbox .stat small {
+      font-family: var(--font-fa);
+    }
+    h1, h2, h3 { text-wrap: balance; }
+    p { text-wrap: pretty; }
+    ::selection { background: rgba(23, 160, 138, .25); color: #06231c; }
+    .ic { stroke-width: 1.7; }
+
+    /* ---------- پس‌زمینهٔ زندهٔ صفحه ---------- */
+    body { position: relative; }
+    body::before {
+      content: ""; position: fixed; inset: -10%; z-index: 0; pointer-events: none;
+      background:
+        radial-gradient(620px 420px at 88% 4%, rgba(23, 160, 138, .16), transparent 66%),
+        radial-gradient(540px 380px at 4% 18%, rgba(177, 31, 69, .07), transparent 68%),
+        radial-gradient(700px 520px at 55% 112%, rgba(37, 99, 168, .07), transparent 70%);
+      animation: ambientDrift 28s ease-in-out infinite alternate;
+    }
+    body > * { position: relative; z-index: 1; }
+    @keyframes ambientDrift {
+      from { transform: translate3d(-1.5%, -1%, 0) scale(1); opacity: .85; }
+      to { transform: translate3d(1.5%, 1.5%, 0) scale(1.06); opacity: 1; }
+    }
+
+    /* ---------- سربرگ: شفق متحرک برند ---------- */
+    .masthead {
+      overflow: hidden; isolation: isolate; background: #061c17; border: 0;
+      padding: 22px max(18px, env(safe-area-inset-right)) 56px max(18px, env(safe-area-inset-left));
+      box-shadow: 0 30px 60px -40px rgba(4, 20, 16, .95);
+    }
+    .masthead::before {
+      content: ""; position: absolute; inset: -45% -12%; z-index: -1;
+      background:
+        radial-gradient(34% 56% at 18% 44%, rgba(23, 160, 138, .62), transparent 66%),
+        radial-gradient(32% 52% at 82% 30%, rgba(224, 69, 110, .38), transparent 66%),
+        radial-gradient(28% 46% at 56% 88%, rgba(46, 125, 210, .28), transparent 66%);
+      filter: blur(10px) saturate(120%);
+      animation: aurora 20s ease-in-out infinite alternate;
+    }
+    .masthead::after {
+      content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 1px; background: none;
+      background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, .32) 20%, rgba(255, 255, 255, .32) 80%, transparent);
+    }
+    .masthead .inner { position: relative; z-index: 1; }
+    @keyframes aurora {
+      0% { transform: translate3d(-4%, -2%, 0) scale(1) rotate(-1deg); }
+      50% { transform: translate3d(2%, 3%, 0) scale(1.08) rotate(1deg); }
+      100% { transform: translate3d(5%, -2%, 0) scale(1.03) rotate(-.5deg); }
+    }
+    .brand-mark {
+      border-radius: 14px; background: linear-gradient(160deg, #ffffff, #e4f4ee);
+      box-shadow: 0 14px 30px -14px rgba(0, 0, 0, .8), 0 0 0 1px rgba(255, 255, 255, .55);
+      transition: transform .25s cubic-bezier(.22, .8, .3, 1), box-shadow .25s;
+    }
+    .brand:hover .brand-mark { transform: rotate(-4deg) scale(1.04); box-shadow: 0 18px 34px -14px rgba(0, 0, 0, .85), 0 0 22px rgba(23, 160, 138, .45); }
+    .credit { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+    .masthead h1 { font-weight: 800; color: #fff; }
+    .masthead h1 bdi { color: #ffcbd9; }
+    .masthead p { color: #b3dcd0; }
+
+    /* ---------- سطوح، عنوان‌ها و ورودی‌ها ---------- */
+    .card, .rail, .wizard-main, .report-head, #hub .hub-card, details.card.sec, details.sec {
+      box-shadow: 0 1px 2px rgba(9, 32, 26, .04), 0 22px 44px -34px rgba(9, 32, 26, .42);
+    }
+    .card { border-radius: 22px; padding: 24px 26px; }
+    .wizard-main, .report-head { border-radius: 24px; }
+    .card h2 { font-size: 16px; font-weight: 800; color: var(--ink); }
+    .wizard-panel h2, .report-head h2 { font-weight: 800; color: var(--ink); line-height: 1.4; }
+    #hub h2 { font-weight: 800; color: var(--ink); }
+    .lead { color: var(--ink-2); font-size: 13.5px; }
+    .step-counter {
+      background: rgba(255, 255, 255, .72); border: 1px solid var(--line); color: var(--ink-2);
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    }
+    .step-counter::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 3px rgba(14, 122, 99, .16); }
+
+    /* نوار پیشرفت مراحل: نازک با هالهٔ سبز */
+    .wz-progress { height: 5px; background: #eaf0ee; box-shadow: inset 0 1px 2px rgba(9, 32, 26, .06); }
+    .wz-progress > span { background: linear-gradient(90deg, var(--teal), var(--teal-2) 70%, #35c3a7); box-shadow: 0 0 12px rgba(23, 160, 138, .55); }
+
+    /* ورودی‌ها و انتخاب‌گرها با فلش سفارشی */
+    .control, input.mny, select.control { border-radius: 12px; }
+    select.control {
+      appearance: none; -webkit-appearance: none;
+      padding-inline-end: 34px;
+      background-color: #fff;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c706b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: left 12px center;
+      background-size: 14px 14px;
+    }
+    select.control:focus { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230e7a63' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+    #discQ {
+      background-color: #fff;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c706b' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10.8' cy='10.8' r='6.4'/%3E%3Cpath d='m15.6 15.6 4 4'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: left 12px center;
+      background-size: 16px 16px;
+      padding-left: 38px;
+    }
+    #discQ:focus {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230e7a63' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10.8' cy='10.8' r='6.4'/%3E%3Cpath d='m15.6 15.6 4 4'/%3E%3C/svg%3E");
+    }
+    input::placeholder, textarea::placeholder { color: var(--ink-3); opacity: 1; }
+    .arc-pick, .chk-box { accent-color: var(--teal); }
+
+    /* دکمه‌ها: ریزتعامل فشردن */
+    button { transition: background .16s, border-color .16s, box-shadow .16s, transform .1s, color .16s; }
+    button:active { transform: translateY(0) scale(.985); }
+    .report-heading .actions button { transition: background .15s, border-color .15s, transform .15s, box-shadow .15s; }
+    .report-heading .actions button:hover { transform: translateY(-1px); }
+
+    /* ورود به حساب در هاب */
+    #hubLogin .id-input { width: 100%; max-width: 330px; height: 52px; font-size: 18px; font-weight: 700; border-radius: 14px; }
+    #hubLogin .actions button { width: 100%; max-width: 330px; min-height: 48px; border-radius: 14px; }
+    #hubLogin .lead { max-width: 48ch; }
+
+    /* ---------- حکم کلی و شاخص‌ها ---------- */
+    .verdict {
+      border-inline-start: 4px solid var(--ok); border-radius: 22px; padding: 18px 20px;
+      background: linear-gradient(135deg, #effaf5 0%, #ffffff 62%);
+    }
+    .verdict.ok { border-inline-start-color: var(--ok); }
+    .verdict.bad { border-inline-start-color: var(--bad); background: linear-gradient(135deg, #fdf0f3 0%, #ffffff 62%); }
+    .verdict .vi { box-shadow: 0 10px 22px -12px rgba(18, 128, 92, .75); }
+    .verdict.bad .vi { box-shadow: 0 10px 22px -12px rgba(177, 31, 69, .75); }
+    .kbox { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .kbox .stat { flex: initial; min-width: 0; border-radius: 20px; padding: 14px; }
+    .kbox .stat b { font-size: clamp(18px, 2vw, 23px); padding: 13px 14px; }
+    .kgrid { gap: 12px; }
+
+    /* ---------- جدول‌ها: تمیز، بدون راه‌راه، با نشان‌های رنگی ---------- */
+    .wrap { border-radius: 16px; background: #fff; }
+    th, table thead th {
+      height: 44px; padding: 12px 15px; background: #f6f9f8; color: var(--ink-2);
+      font-size: 11.5px; font-weight: 700; border-bottom: 1px solid var(--line);
+    }
+    td { padding: 12px 15px; border-bottom: 1px solid #eff4f2; transition: background .12s; }
+    tbody tr:nth-child(even) td { background: #fff; }
+    tbody tr:hover td, table tbody tr:hover td { background: #f2f9f6; }
+    tbody tr:last-child td { border-bottom: 0; }
+    td.num { font-weight: 700; color: var(--ink); }
+    tr.total td { background: #edf8f3; border-top: 1px solid var(--line); }
+    .wrap table th:first-child, .wrap table td:first-child { background: #fff; }
+    .wrap table th:first-child { background: #f6f9f8; }
+    .wrap table tbody tr:nth-child(even) td:first-child { background: #fff; }
+    .wrap table tbody tr:hover td:first-child { background: #f2f9f6; }
+    .wrap table tr.total td:first-child { background: #edf8f3; }
+    .wrap table tr.picked td:first-child { background: #e7f6f0; }
+    .wrap table tr.note-on td:first-child, .wrap table tr.chk-note-row td:first-child { background: #fffaf0; }
+    table.calc-grid tbody tr:nth-child(even) td { background: #fff; }
+    table.calc-grid tbody tr:hover td, table.calc-grid tbody tr:hover td:first-child { background: var(--fund-bg); }
+    table.calc-grid tbody td.best,
+    table.calc-grid tbody tr:nth-child(even) td.best { background: #e9f7f1; box-shadow: inset 0 0 0 1px #a9dcc3; }
+    .tag-ok, .tag-bad, .tag-warn {
+      display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; line-height: 1.75; white-space: nowrap;
+    }
+    .tag-ok { color: #0e6b4c; background: #eaf7f1; box-shadow: inset 0 0 0 1px #c6e5d7; }
+    .tag-bad { color: #9c1a3d; background: #fcedf1; box-shadow: inset 0 0 0 1px #f2ccd6; }
+    .tag-warn { color: #7c5507; background: #fdf4e4; box-shadow: inset 0 0 0 1px #f0dcb6; }
+
+    /* ناوبری بخش‌ها: نوار قرصی بدون نوار پیمایش */
+    .secnav { scrollbar-width: none; -ms-overflow-style: none; }
+    .secnav::-webkit-scrollbar { display: none; }
+    .secnav a:active { transform: scale(.97); }
+
+    /* ---------- حرکت‌های کوتاه و پاسخ‌گو ---------- */
+    .wizard-panel { animation: rise .3s cubic-bezier(.22, .8, .3, 1) backwards; }
+    #hub .hub-card { animation: cardIn .45s cubic-bezier(.22, .8, .3, 1) backwards; }
+    #verdict, #kpis { animation: cardIn .35s cubic-bezier(.22, .8, .3, 1) backwards; }
+    #kpis { animation-delay: .06s; }
+    @keyframes cardIn { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+    .hub-tile { animation: tileIn .5s cubic-bezier(.22, .8, .3, 1) backwards; }
+    .hub-tile:nth-child(1) { animation-delay: .02s; }
+    .hub-tile:nth-child(2) { animation-delay: .06s; }
+    .hub-tile:nth-child(3) { animation-delay: .10s; }
+    .hub-tile:nth-child(4) { animation-delay: .14s; }
+    .hub-tile:nth-child(5) { animation-delay: .18s; }
+    .hub-tile:nth-child(6) { animation-delay: .22s; }
+    .hub-tile:nth-child(7) { animation-delay: .26s; }
+    @keyframes tileIn { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: none; } }
+    details.sec > summary h2 .ic { transition: transform .2s cubic-bezier(.22, .8, .3, 1), background .16s; }
+    details.sec > summary:hover h2 .ic { transform: scale(1.07) rotate(-3deg); }
+    details.sec[open] > *:not(summary), details.disc[open] > *:not(summary) { animation: contentIn .26s cubic-bezier(.22, .8, .3, 1) backwards; }
+    @keyframes contentIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
+    .archive-panel { animation: modalIn .24s cubic-bezier(.22, .8, .3, 1) backwards; }
+    @keyframes modalIn { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+    .learn-item > summary::after { transition: transform .2s cubic-bezier(.22, .8, .3, 1); }
+
+    @media (prefers-reduced-motion: reduce) {
+      .masthead::before, body::before { animation: none !important; }
+      .hub-tile, #hub .hub-card, #verdict, #kpis, .wizard-panel, .archive-panel,
+      details.sec[open] > *:not(summary), details.disc[open] > *:not(summary) { animation: none !important; }
+      button:hover, button:active, .hub-tile:hover, .kpi:hover, .kbox .stat:hover,
+      .brand:hover .brand-mark, .secnav a:active, .report-heading .actions button:hover { transform: none !important; }
+    }
+  }
 </style>
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1748,6 +1974,12 @@
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.6" y="8.6" width="11.4" height="11.4" rx="2"/><path d="M15.5 8.6V5.9A1.9 1.9 0 0 0 13.6 4H5.9A1.9 1.9 0 0 0 4 5.9v7.7a1.9 1.9 0 0 0 1.9 1.9h2.7"/></symbol>
   <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 4.6h14v10.2l-4.6 4.6H5V4.6Z"/><path d="M19 14.8h-4.6v4.6"/><path d="M8 9h8M8 12.4h5"/></symbol>
   <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5.2" y="3.2" width="13.6" height="17.6" rx="2"/><rect x="8.2" y="6.2" width="7.6" height="3.6" rx="0.9"/><path d="M8.5 13.2h.01M12 13.2h.01M15.5 13.2h.01M8.5 16.9h.01M12 16.9h.01M15.5 16.9h.01"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.4"/><path d="m15.6 15.6 4 4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5"/><path d="M12 7.8v.01"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.8 5.4 6.4v5.3c0 3.9 2.6 6.7 6.6 8.3 4-1.6 6.6-4.4 6.6-8.3V6.4L12 3.8Z"/><path d="m9.2 12 2 2 3.7-3.8"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 0 1-13 5.1M4.5 12a7.5 7.5 0 0 1 13-5.1"/><path d="M17.5 3.6v3.5H14M6.5 20.4v-3.5H10"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M4 9.4a11.4 11.4 0 0 1 16 0"/><path d="M7 12.8a7.3 7.3 0 0 1 10 0"/><path d="M10 16.1a3.4 3.4 0 0 1 4 0"/><path d="M12 19.4v.01"/></symbol>
 </svg>
 <header class="masthead">
   <div class="inner mast-grid">
@@ -1804,11 +2036,11 @@
           <label class="field" for="recipientId">کد ملی</label>
           <input class="control num id-input" id="recipientId" name="recipientId" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" aria-describedby="recipientHint recipientMsg">
           <div id="recipientMsg" class="feedback" aria-live="polite"></div>
-          <div class="actions" id="recipientSearch"><button type="submit">جست‌وجوی نام</button><button type="button" class="secondary hidden" id="homeBtn1">منوی اصلی</button></div>
+          <div class="actions" id="recipientSearch"><button type="submit"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>جست‌وجوی نام</button><button type="button" class="secondary hidden" id="homeBtn1">منوی اصلی</button></div>
         </form>
         <div id="recipientConfirm" class="confirmation hidden">
           <p id="recipientName"></p>
-          <div class="actions"><button id="confirmRecipient" type="button" aria-describedby="recipientName">بله، تأیید می‌کنم</button><button id="editRecipient" class="secondary" type="button">اصلاح کد ملی</button></div>
+          <div class="actions"><button id="confirmRecipient" type="button" aria-describedby="recipientName"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>بله، تأیید می‌کنم</button><button id="editRecipient" class="secondary" type="button">اصلاح کد ملی</button></div>
         </div>
       </section>
       <section class="wizard-panel hidden" data-step="2">
@@ -3006,7 +3238,7 @@ function render() {
     discSel("discFund", "صافی صندوق", roster.funds, flt.fund, "همهٔ صندوق‌ها") +
     discKindSel(flt.type) +
     '<div class="df-end"><span id="discCount" class="badge" aria-live="polite">نمایش ۰ از ۰ مورد</span>' +
-    '<button type="button" class="secondary" id="discClear">پاک کردن صافی</button></div>' +
+    '<button type="button" class="secondary" id="discClear"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>پاک کردن صافی</button></div>' +
     "</div>" +
     (issues ? '<div class="none-ok">' + fa(issues) + " مورد در بخش‌های زیر فهرست شده است.</div>" : "") +
     '<div id="discNone" class="none-ok hidden" role="status">موردی یافت نشد</div>' +

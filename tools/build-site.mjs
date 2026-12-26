@@ -51,8 +51,12 @@ const appFile = "app." + hashOf(appBundle) + ".js";
 
 /* صفحهٔ ورودی: بدون قفل رمز؛ باندل برنامه را مستقیم باز می‌کند.
    رمز دسترسی فقط در بخش تنظیمات خود برنامه (index.html) پرسیده می‌شود.
-   نشان برنامه (favicon و apple-touch-icon) هم کنار صفحه منتشر می‌شود. */
-const ICONS = ["favicon.png", "apple-touch-icon.png"];
+   نشان برنامه (favicon و apple-touch-icon) و قلم وزیرمتن هم کنار صفحه منتشر می‌شوند. */
+const ICONS = ["favicon.png", "apple-touch-icon.png", "vazirmatn.woff2"];
+const fontFile = existsSync("vazirmatn.woff2") ? "vazirmatn.woff2" : "";
+const fontPreload = fontFile
+  ? `<link rel="preload" href="${fontFile}" as="font" type="font/woff2" crossorigin>\n`
+  : "";
 const iconLinks = [
   existsSync("favicon.png") ? '<link rel="icon" type="image/png" href="favicon.png">' : "",
   existsSync("apple-touch-icon.png") ? '<link rel="apple-touch-icon" href="apple-touch-icon.png">' : ""
@@ -60,6 +64,7 @@ const iconLinks = [
 const iconFiles = {};
 if (existsSync("favicon.png")) iconFiles.icon = "favicon.png";
 if (existsSync("apple-touch-icon.png")) iconFiles.touchIcon = "apple-touch-icon.png";
+if (fontFile) iconFiles.font = fontFile;
 const indexPage = `<!doctype html>
 <html lang="fa" dir="rtl">
 <head>
@@ -69,7 +74,7 @@ const indexPage = `<!doctype html>
 <meta http-equiv="Cache-Control" content="no-store">
 <meta name="theme-color" content="#0b4a3e">
 <title>سامانه گزارش نظارت روزانه</title>
-${iconLinks ? iconLinks + "\n" : ""}</head>
+${fontPreload}${iconLinks ? iconLinks + "\n" : ""}</head>
 <body>
 <script src="${appFile}" defer></script>
 </body>

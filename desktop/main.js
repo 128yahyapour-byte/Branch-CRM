@@ -40,7 +40,7 @@ async function updateFromWeb() {
   const dir = cacheDir();
   const current = await readJSON(path.join(dir, "manifest.json"), null);
   if (current && current.files && current.files.app === manifest.files.app && current.files.gate === manifest.files.gate) return false;
-  for (const f of ["index.html", manifest.files.gate, manifest.files.app, manifest.files.icon, manifest.files.touchIcon].filter(Boolean)) {
+  for (const f of ["index.html", manifest.files.gate, manifest.files.app, manifest.files.icon, manifest.files.touchIcon, manifest.files.font].filter(Boolean)) {
     const r = await net.fetch(SOURCE + f + "?t=" + Date.now(), { cache: "no-store" });
     if (!r.ok) throw new Error(f + " HTTP " + r.status);
     await fsp.writeFile(path.join(dir, f), Buffer.from(await r.arrayBuffer()));
@@ -469,7 +469,7 @@ app.whenReady().then(async () => {
   const safeName = s => String(s ?? "").replace(/[\\/:*?"<>|]/g, "-").replace(/\u200c/g, " ").trim() || "بدون نام";
   /* دسترسی شعبه: همان گزارش به‌صورت صفحه شبکه (LAN) سرو می‌شود تا در سایر سیستم‌های شعبه هم باز شود */
   const lan = { server: null, port: 0 };
-  const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png" };
+  const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".woff2": "font/woff2" };
   const MIME_FILE = { ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ".pdf": "application/pdf", ".csv": "text/csv" };
   const sendJson = (res, code, obj) => {
     try { res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }); res.end(JSON.stringify(obj)); } catch { /* پاسخ بسته شده */ }
