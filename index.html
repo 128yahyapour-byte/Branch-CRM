@@ -299,6 +299,28 @@
   .kbox .stat { flex: 1 1 170px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; }
   .kbox .stat small { color: var(--ink-2); font-size: 12px; display: block; }
   .kbox .stat b { font-family: "B Koodak", "BKoodak", "B Nazanin", Tahoma, sans-serif; direction: ltr; unicode-bidi: plaintext; text-align: left; display: block; font-size: 17px; margin: 2px 0; }
+  /* جدول ماشین حساب صندوق‌ها: ستون‌های روشن‌تر و رنگ مخصوص هر صندوق */
+  table.calc-grid { width: 100%; min-width: 660px; border-collapse: separate; border-spacing: 0; font-size: 14px; background: #fff; }
+  table.calc-grid thead th { background: var(--teal-deep); color: #fff; padding: 12px 14px; font-size: 13px; font-weight: bold; border: 0; position: static; }
+  table.calc-grid tbody tr { --fund: var(--teal); --fund-bg: #eef4f5; }
+  table.calc-grid tbody tr.cf-ganjineh { --fund: #1e7d5b; --fund-bg: #e8f5ef; }
+  table.calc-grid tbody tr.cf-tadavom { --fund: #1d6fa5; --fund-bg: #e8f1f8; }
+  table.calc-grid tbody tr.cf-edbi { --fund: #a05a00; --fund-bg: #fbf1e1; }
+  table.calc-grid tbody tr.cf-padash { --fund: #8e3fa8; --fund-bg: #f4ebf9; }
+  table.calc-grid tbody tr.cf-bank { --fund: #4f626a; --fund-bg: #eef2f4; }
+  table.calc-grid tbody td { padding: 13px 14px; border-bottom: 1px solid #edf0ef; vertical-align: middle; background: #fff; }
+  table.calc-grid tbody tr:last-child td { border-bottom: 0; }
+  table.calc-grid tbody tr td:first-child { border-inline-start: 6px solid var(--fund); }
+  table.calc-grid tbody tr:hover td { background: var(--fund-bg); }
+  table.calc-grid tbody td.num { font-size: 14.5px; font-weight: bold; color: var(--ink); font-variant-numeric: tabular-nums; }
+  table.calc-grid tbody td.best { background: #e7f3ec; color: #125a37; }
+  .calc-fund { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .calc-fund .fund-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--fund); box-shadow: 0 0 0 3px var(--fund-bg); }
+  .calc-fund b { display: block; font-size: 14.5px; line-height: 1.5; color: var(--fund); }
+  .calc-fund small { display: block; color: var(--ink-2); font-size: 11.5px; }
+  .calc-eff { display: inline-block; padding: 2px 11px; border-radius: 999px; border: 1px solid var(--fund); background: var(--fund-bg); color: var(--fund); font-weight: bold; font-size: 13px; white-space: nowrap; }
+  .calc-legend { display: flex; align-items: center; gap: 6px; margin: 10px 2px 0; font-size: 12.5px; color: var(--ink-2); }
+  .calc-legend i { flex: none; display: inline-block; width: 12px; height: 12px; border-radius: 4px; background: #e7f3ec; border: 1px solid #125a37; }
   td.num, th.num, .num, input.mny, input.num { font-family: "B Koodak", "BKoodak", "B Nazanin", Tahoma, sans-serif; }
   details.sec { padding: 0; }
   details.sec > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 10px 6px; }
@@ -3278,14 +3300,14 @@ async function openArchiveBranchView(presetBranch) {
   archiveView.picked = [];
   renderArchiveBranchView();
 }
+/* عملیات هر گزارش بایگانی؛ حذف ندارد چون هیچ داده‌ای پاک نمی‌شود */
 function archiveRowActions(item) {
   const kinds = [["xlsx", "اکسل"], ["pdf", "PDF"], ["branchFile", "برنچ"], ["crmFile", "CRM"]];
   const canOpen = Boolean(item.branchFile?.b64 && item.crmFile?.b64);
   return '<div class="arc-actions">' +
     '<button type="button" data-open="' + item.id + '"' + (canOpen ? "" : ' disabled title="بستهٔ این گزارش فایل برنچ و CRM را ندارد"') + ">باز کردن</button>" +
     kinds.filter(([k]) => item[k]).map(([k, label]) =>
-      '<button type="button" class="secondary" data-kind="' + k + '" data-id="' + item.id + '">' + label + "</button>").join("") +
-    '<button type="button" class="secondary" data-del="' + item.id + '">حذف</button></div>';
+      '<button type="button" class="secondary" data-kind="' + k + '" data-id="' + item.id + '">' + label + "</button>").join("") + "</div>";
 }
 function archiveMonthHtml(month) {
   const head = ["مقایسه", "تاریخ", "تعداد مغایرت", "جمع صدور", "جمع ابطال", "گزارش‌گیرنده", "یادداشت‌ها", "عملیات"];
@@ -3405,12 +3427,6 @@ async function openArchivedReport(id) {
     arcMsg("بازکردن گزارش ممکن نشد: " + (e && e.message ? e.message : e), true);
   }
 }
-async function archiveDeleteItem(id) {
-  if (typeof desktop?.archiveDelete !== "function") return;
-  try { await desktop.archiveDelete(id); } catch { /* حذف نشد؛ فهرست دوباره خوانده می‌شود */ }
-  archiveView.items = archiveView.items.filter(x => x.id !== id);
-  renderArchiveBranchView();
-}
 if (desktop) {
   for (const id of ["archiveListBtn"]) $(id).classList.remove("hidden");
   /* دکمهٔ «مقایسه با آخرین روز بایگانی» فقط با داشتن آرشیو فعال می‌شود؛ بدون آن غیرفعال می‌ماند */
@@ -3474,7 +3490,6 @@ if (desktop) {
       } catch (err) { arcMsg("ذخیره فایل ممکن نشد: " + (err && err.message ? err.message : err), true); }
       return;
     }
-    if (t.dataset.del) archiveDeleteItem(t.dataset.del);
   });
   $("hubView").addEventListener("change", e => {
     const el = e.target;
@@ -3690,7 +3705,6 @@ $("hubStats").onclick = async () => {
 };
 $("hubSettings").onclick = async () => {
   $("hubView").classList.remove("hidden");
-  const canClear = typeof desktop?.archiveClear === "function";
   const canSaveDir = typeof desktop?.settingsChooseSaveDir === "function";
   let dirNow = "";
   if (canSaveDir) { try { dirNow = (await desktop.settingsGetSaveDir())?.saveDir || ""; } catch { dirNow = ""; } }
@@ -3755,9 +3769,7 @@ $("hubSettings").onclick = async () => {
     "</div>" +
     '<div class="feedback" id="fundRatesMsg" aria-live="polite"></div>' +
     '<div class="actions"><button type="button" id="saveFundRates">ذخیرهٔ نرخ سود صندوق‌ها</button></div>' +
-    '<div class="actions"><button type="button" class="secondary" id="hubClearArchive"' + (canClear ? "" : " disabled") + ">پاک کردن کامل آرشیو</button></div>" +
-    '<p class="hub-note">پاک‌کردن آرشیو برگشت‌پذیر نیست؛ پیش از آن در «عملکردها» یا «گزارش‌های گذشته» خروجی فایل‌ها را بگیرید.</p>';
-  const clearBtn = $("hubClearArchive");
+    '<p class="hub-note">آرشیو فقط اضافه می‌شود؛ هیچ گزارش و داده‌ای پاک نمی‌شود.</p>';
   $("saveFundRates").onclick = () => {
     const map = readFundRates();
     let n = 0, bad = 0;
@@ -3770,13 +3782,6 @@ $("hubSettings").onclick = async () => {
     }
     writeFundRates(map);
     feedback("fundRatesMsg", bad ? "نرخ " + fa(bad) + " صندوق خوانده نشد؛ عددی بین ۱ تا ۲۰۰ وارد کنید." : (n ? "نرخ " + fa(n) + " صندوق ذخیره شد." : "نرخی وارد نشد."), bad > 0);
-  };
-  if (clearBtn && canClear) clearBtn.onclick = async () => {
-    if (!confirm("همه گزارش‌های ذخیره‌شده در آرشیو پاک شود؟ این کار برگشت‌پذیر نیست.")) return;
-    await desktop.archiveClear();
-    feedback("exportMsg");
-    clearBtn.disabled = true;
-    clearBtn.textContent = "آرشیو پاک شد";
   };
   if (canSaveDir) {
     $("chooseSaveDir").onclick = async () => {
@@ -4398,20 +4403,35 @@ function openFundCalc() {
     }
     const periodHead = days === 365 ? "مجموع سود در یک سال" : "سود " + period[0];
     const head = ["صندوق", "سود روزانه", "سود ماهانه", periodHead, "سود موثر"];
-    const rowOf = (name, rate) => {
-      if (rate === null) return [name, "—", "—", "—", "—"];
-      const daily = calcProfit(amount, 1, rate, true).profit;
-      const periodProfit = calcProfit(amount, days, rate, true).profit;
-      const yearly = calcProfit(amount, 365, rate, true).profit;
-      return [name, money(daily), money(daily * 30), money(periodProfit), calcPct((yearly / amount) * 100)];
-    };
-    const rows = CALC_FUNDS.map(f => {
-      const rate = Number(rates[f.id]) > 0 ? Number(rates[f.id]) : null;
-      return rowOf(escHtml(f.short) + '<div class="muted">' + (rate === null ? "نرخ در تنظیمات وارد نشده" : "نرخ سالانه: " + calcPct(rate)) + "</div>", rate);
-    });
+    const rows = CALC_FUNDS.map(f => ({ cls: "cf-" + f.id, name: f.short, rate: Number(rates[f.id]) > 0 ? Number(rates[f.id]) : null }));
     /* سپردهٔ بانکی در انتهای همان لیست */
-    rows.push(rowOf(escHtml("سپردهٔ بانکی") + '<div class="muted">نرخ سالانه: ' + calcPct(CALC_BANK_RATE) + "</div>", CALC_BANK_RATE));
-    $("calcTable").innerHTML = table(head, rows, [1, 2, 3, 4]);
+    rows.push({ cls: "cf-bank", name: "سپردهٔ بانکی", rate: CALC_BANK_RATE });
+    for (const r of rows) {
+      if (r.rate === null) { r.daily = r.monthly = r.period = r.eff = null; continue; }
+      const daily = calcProfit(amount, 1, r.rate, true).profit;
+      r.daily = daily;
+      r.monthly = daily * 30;
+      r.period = calcProfit(amount, days, r.rate, true).profit;
+      r.eff = (calcProfit(amount, 365, r.rate, true).profit / amount) * 100;
+    }
+    const top = key => Math.max(...rows.filter(r => r[key] !== null).map(r => r[key]));
+    const best = { daily: top("daily"), monthly: top("monthly"), period: top("period"), eff: top("eff") };
+    const moneyCell = (v, key) => v === null
+      ? '<td class="num muted">—</td>'
+      : '<td class="num' + (v === best[key] ? " best" : "") + '">' + money(v) + "</td>";
+    let html = '<div class="wrap calc-wrap" tabindex="0" role="region" aria-label="جدول سود صندوق‌ها؛ برای دیدن همهٔ ستون‌ها افقی پیمایش کنید"><table class="calc-grid"><thead><tr>' +
+      head.map((h, i) => '<th scope="col"' + (i ? ' class="num"' : "") + ">" + h + "</th>").join("") + "</tr></thead><tbody>";
+    for (const r of rows) {
+      html += '<tr class="' + r.cls + '">' +
+        '<td><div class="calc-fund"><span class="fund-dot" aria-hidden="true"></span><span><b>' + escHtml(r.name) + "</b><small>" +
+        (r.rate === null ? "نرخ در تنظیمات وارد نشده" : "نرخ سالانه: " + calcPct(r.rate)) + "</small></span></div></td>" +
+        moneyCell(r.daily, "daily") + moneyCell(r.monthly, "monthly") + moneyCell(r.period, "period") +
+        (r.eff === null ? '<td class="num muted">—</td>' : '<td class="num"><span class="calc-eff">' + calcPct(r.eff) + "</span></td>") +
+        "</tr>";
+    }
+    html += "</tbody></table></div>" +
+      '<p class="calc-legend"><i aria-hidden="true"></i><span>خانه‌های سبز بیشترین سود هر ستون را نشان می‌دهند؛ رنگ هر ردیف مخصوص همان صندوق است.</span></p>';
+    $("calcTable").innerHTML = html;
   };
   $("calcAmount").value = calcState.amount ? calcGroupDigits(String(calcState.amount)) : "";
   $("calcAmount").oninput = e => {

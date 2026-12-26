@@ -87,13 +87,9 @@ app.whenReady().then(async () => {
     return net.fetch(pathToFileURL(file).toString());
   });
 
-  /* آرشیو گزارش‌ها: در پوشه داده خود نرم‌افزار (AppData) نگه‌داری می‌شود */
+  /* آرشیو گزارش‌ها: در پوشه داده خود نرم‌افزار (AppData) نگه‌داری می‌شود؛ فقط اضافه می‌شود و حذف ندارد */
   ipcMain.handle("archive:list", async () => (await readJSON(archiveFile(), { items: [] })).items || []);
   ipcMain.handle("app:version", () => app.getVersion());
-  ipcMain.handle("archive:clear", async () => {
-    await fsp.writeFile(archiveFile(), JSON.stringify({ items: [] }));
-    return true;
-  });
 
   /* تنظیمات: پوشه ذخیره گزارش‌ها روی دیسک کاربر (ساختار: گزارشات روزانه/شعبه/سال/ماه/روز/ساعت و شماره گزارش) */
   const settingsFile = () => path.join(app.getPath("userData"), "settings.json");
@@ -557,12 +553,6 @@ app.whenReady().then(async () => {
     if (!win) return null;
     const buf = await win.webContents.printToPDF({ printBackground: true, preferCSSPageSize: true });
     return buf.toString("base64");
-  });
-  ipcMain.handle("archive:delete", async (e, id) => {
-    const data = await readJSON(archiveFile(), { items: [] });
-    data.items = (data.items || []).filter(x => x.id !== id);
-    await fsp.writeFile(archiveFile(), JSON.stringify(data));
-    return true;
   });
   const ARCHIVE_FIELDS = { xlsx: item => ["گزارش تطبیق", item.xlsx, ".xlsx"], pdf: item => [item.name, item.pdf, ".pdf"], branchFile: item => [item.branchFile?.name || "فایل برنچ", item.branchFile?.b64, ".csv"], crmFile: item => [item.crmFile?.name || "فایل CRM", item.crmFile?.b64, ".xlsx"] };
   ipcMain.handle("archive:export-file", async (e, id, kind) => {

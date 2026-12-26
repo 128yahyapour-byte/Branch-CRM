@@ -293,6 +293,10 @@ eq(noteCmp.find(r => r.label === "یادداشت‌ها").a.includes("پیگیر
 eq(noteCmp.find(r => r.label === "یادداشت‌ها").b, "—", "the other report has no note");
 const noteMonth = App.archiveMonthHtml({ label: "آذر ۱۴۰۵", items: noteArc });
 eq(noteMonth.includes("پیگیری با مشتری انجام شد"), true, "archive branch view shows the saved notes");
+eq(noteMonth.includes("data-del"), false, "archive rows carry no delete button — nothing is ever deleted");
+window.document.querySelector("#hubSettings").click();
+await new Promise(r => setTimeout(r, 0));
+eq(window.document.querySelector("#hubClearArchive"), null, "settings no longer offer clearing the archive");
 window.localStorage.removeItem("gozareshgiri-disc-notes");
 App.state.disc = keptFState.disc; App.state.totals = keptFState.totals; App.state.fundPerf = keptFState.fundPerf;
 App.state.expertBranch = keptFState.expertBranch; App.state.expertCrm = keptFState.expertCrm; App.state.expertCompare = keptFState.expertCompare;
@@ -1014,6 +1018,9 @@ const calcHead = [...calcTableEl.querySelectorAll("thead th")].map(th => th.text
 eq(calcHead, ["صندوق", "سود روزانه", "سود ماهانه", "مجموع سود در یک سال", "سود موثر"], "profit table columns");
 const calcRows = [...calcTableEl.querySelectorAll("tbody tr")];
 eq(calcRows.length, 5, "one row per fund plus the bank deposit");
+eq(calcRows.map(tr => tr.className), ["cf-ganjineh", "cf-tadavom", "cf-edbi", "cf-padash", "cf-bank"], "each fund row carries its own colour class");
+eq(calcTableEl.querySelectorAll("tbody td.best").length > 0, true, "the highest value of every column is highlighted");
+eq(window.document.querySelector("#calcTable").textContent.includes("بیشترین سود هر ستون"), true, "a short legend explains the colours");
 const calcDaily = App.calcProfit(100000000, 1, 30, true).profit;
 const calcYearly = App.calcProfit(100000000, 365, 30, true).profit;
 const calcCells = [...calcRows[0].querySelectorAll("td")].map(td => td.textContent);
