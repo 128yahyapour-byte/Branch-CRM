@@ -985,14 +985,19 @@ const cpB = App.calcProfit(100000000, 180, 30, false);
 eq(cpB.finalValue < cpA.finalValue, true, "simple interest stays below compound interest");
 eq(Math.round(cpB.finalValue), Math.round(100000000 * (1 + 0.3 * 180 / 365)), "simple interest follows principal × (1 + rate × days / 365)");
 eq(App.CALC_FUNDS.map(f => f.id), ["ganjineh", "tadavom", "edbi", "padash"], "fund calculator lists the ibshop funds");
-/* صفحهٔ ماشین حساب: محیط ساده — فقط مبلغ، و جدول سود همهٔ صندوق‌ها */
-const calcNow = new Date().toISOString();
-window.localStorage.setItem("gozareshgiri-fund-quotes", JSON.stringify({
-  ganjineh: { navIssue: 1016169, navRedeem: 1015148, annualRate: 30, monthlyYield: 2.24, lastUpdateJalali: "1405/09/20", fetchedAt: calcNow },
-  tadavom: { navIssue: 28592, navRedeem: 28569, annualRate: 39.064, monthlyYield: 2.894, lastUpdateJalali: "1405/09/22", fetchedAt: calcNow },
-  edbi: { navIssue: 1004549, navRedeem: 1003649, annualRate: 30.1, lastUpdateJalali: "1405/09/20", fetchedAt: calcNow },
-  padash: { navIssue: 25006, navRedeem: 24988, annualRate: 35.69, lastUpdateJalali: "1405/09/21", fetchedAt: calcNow }
-}));
+/* نرخ سود را تنظیمات می‌پرسد؛ بدون دریافت اینترنتی */
+window.localStorage.removeItem("gozareshgiri-fund-rates");
+window.document.querySelector("#hubSettings").click();
+await new Promise(r => setTimeout(r, 0));
+eq(window.document.querySelectorAll('#hubView input[id^="rate_"]').length, 4, "settings ask for the annual rate of every fund");
+window.document.querySelector("#rate_ganjineh").value = "30";
+window.document.querySelector("#rate_tadavom").value = "38.9";
+window.document.querySelector("#saveFundRates").click();
+const storedRates = JSON.parse(window.localStorage.getItem("gozareshgiri-fund-rates") || "{}");
+eq(storedRates.ganjineh, 30, "fund rate is stored from the settings form");
+eq(storedRates.tadavom, 38.9, "second fund rate is stored too");
+eq(window.document.querySelector("#fundRatesMsg").textContent.includes("ذخیره شد"), true, "saving the rates is confirmed");
+/* صفحهٔ ماشین حساب: محیط ساده — فقط مبلغ، و جدول سود همهٔ صندوق‌ها با نرخ‌های واردشده */
 window.document.querySelector("#hubCalc").click();
 eq(window.document.querySelectorAll("#hubView input").length, 1, "fund calculator asks only for the amount");
 eq(window.document.querySelectorAll("#hubView select").length, 0, "fund calculator keeps no other controls");
@@ -1003,18 +1008,6 @@ calcAmountField.dispatchEvent(new window.Event("input"));
 eq(calcAmountField.value, "100,000,000", "amount input groups digits by three while typing");
 eq(window.document.querySelector("#calcWords").textContent, "یکصد میلیون ریال", "amount is written in words under the input");
 eq(App.faWords(2500000), "دو میلیون و پانصد هزار", "number to words helper reads millions and thousands");
-/* خواندن داده از صفحهٔ صندوق در سایت ای بی شاپ (ibshop.ir) */
-const ibHtml = "<div>سود موثر سالانه : 25.7%</div><div>قیمت صدور هر واحد سرمایه گذاری</div><div>1,003,457ریال</div>" +
-  "<div>قیمت ابطال هر واحد سرمایه گذاری</div><div>1,002,367ریال</div>" +
-  "<div>کل خالص ارزش دارایی ها</div><div>594,039,290,570,403ریال</div>" +
-  "<div>تعداد واحدهای سرمایه گذاری نزد سرمایه گذاران</div><div>592,636,179واحد</div>";
-const ibQuote = App.calcParseIb(App.CALC_FUNDS[0], ibHtml);
-eq(ibQuote.effectiveRate, 25.7, "ibshop page gives the effective annual rate");
-eq(Math.round(App.calcProfit(100000000, 365, ibQuote.annualRate, true).profit / 100000000 * 100 * 100) / 100, 25.7, "nominal rate from the ibshop page yields the same effective rate");
-eq(ibQuote.navIssue, 1003457, "ibshop page gives the issue NAV");
-eq(ibQuote.navRedeem, 1002367, "ibshop page gives the redemption NAV");
-eq(ibQuote.totalAssets, 594039290570403, "ibshop page gives the fund total assets");
-eq(ibQuote.source, "ibshop", "quotes read from ibshop are marked as such");
 const calcTableEl = window.document.querySelector("#calcTable table");
 eq(!!calcTableEl, true, "entering the amount fills the profit table at once");
 const calcHead = [...calcTableEl.querySelectorAll("thead th")].map(th => th.textContent.trim());
@@ -1025,10 +1018,14 @@ const calcDaily = App.calcProfit(100000000, 1, 30, true).profit;
 const calcYearly = App.calcProfit(100000000, 365, 30, true).profit;
 const calcCells = [...calcRows[0].querySelectorAll("td")].map(td => td.textContent);
 eq(calcCells[0].includes("گنجینه زرین شهر"), true, "first row is the first fund");
-eq(calcCells[1], App.money(calcDaily), "daily profit of the fund");
+eq(calcCells[1], App.money(calcDaily), "daily profit of the fund uses the rate entered in settings");
 eq(calcCells[2], App.money(calcDaily * 30), "monthly profit is thirty days of the daily profit");
-eq(calcCells[3], App.money(calcYearly), "one-year profit compounds daily at the source rate");
+eq(calcCells[3], App.money(calcYearly), "one-year profit compounds daily at the entered rate");
 eq(calcCells[4], (Math.round(((calcYearly / 100000000) * 100) * 100) / 100).toLocaleString("fa-IR") + "٪", "effective annual rate in its own column");
+const calcTadavomCells = [...calcRows[1].querySelectorAll("td")].map(td => td.textContent);
+eq(calcTadavomCells[0].includes("تداوم اطمینان تمدن"), true, "second row is the second fund");
+eq(calcTadavomCells[1], App.money(App.calcProfit(100000000, 1, 38.9, true).profit), "second fund profit follows its own entered rate");
+eq(window.document.querySelectorAll("#calcTable tbody tr")[2].querySelectorAll("td")[1].textContent, "—", "fund without an entered rate shows a dash");
 const calcBankCells = [...calcRows[4].querySelectorAll("td")].map(td => td.textContent);
 eq(calcBankCells[0].includes("سپردهٔ بانکی"), true, "bank deposit row closes the list of funds");
 eq(calcBankCells[1], App.money(App.calcProfit(100000000, 1, 20, true).profit), "bank deposit daily profit uses its own rate");
@@ -1045,21 +1042,11 @@ window.document.querySelector('#calcPeriodChips button[data-calc-days="365"]').c
 calcAmountField.value = "";
 calcAmountField.dispatchEvent(new window.Event("input"));
 eq(window.document.querySelector("#calcTable").textContent.includes("مبلغ را وارد کنید"), true, "clearing the amount brings the hint back");
-/* دادهٔ صندوق‌ها همراه خود برنامه در مخزن عمومی است؛ دکمهٔ به‌روزرسانی اول همان را می‌خواند */
-const bundledQuotes = JSON.parse(readFileSync("fund-quotes.json", "utf8"));
-eq(Array.isArray(bundledQuotes) && bundledQuotes.length === 4, true, "bundled fund quotes ship with the app");
-eq(bundledQuotes.every(q => q.id && Number(q.annualRate) > 0 && q.lastUpdateJalali), true, "bundled quotes carry a rate and an update date for every fund");
-eq(html.includes('["fund-quotes.json", CALC_QUOTES_URL]'), true, "calculator reads the bundled file before the GitHub address");
-window.localStorage.removeItem("gozareshgiri-fund-quotes");
-const fundFetched = [];
-window.fetch = async url => { fundFetched.push(String(url)); return { ok: true, status: 200, json: async () => bundledQuotes, text: async () => "" }; };
-window.document.querySelector("#calcRefresh").click();
-await new Promise(r => setTimeout(r, 0));
-await new Promise(r => setTimeout(r, 0));
-eq(fundFetched[0].includes("ibshop.ir"), true, "refresh tries the ibshop site first");
-eq(fundFetched[fundFetched.length - 1], "fund-quotes.json", "when ibshop is unreachable the bundled quotes file is read next");
-eq(Number(JSON.parse(window.localStorage.getItem("gozareshgiri-fund-quotes") || "{}").ganjineh.annualRate), 30, "refreshed quotes are stored for the calculator");
-window.localStorage.removeItem("gozareshgiri-fund-quotes");
+eq(!!window.document.querySelector("#calcSettings"), true, "calculator links to the rate settings");
+/* بی نرخ: پیام راهنما به‌جای جدول */
+window.localStorage.removeItem("gozareshgiri-fund-rates");
+window.document.querySelector("#hubCalc").click();
+eq(window.document.querySelector("#calcTable").textContent.includes("نرخ سود صندوق‌ها وارد نشده"), true, "without any rate the calculator asks for the settings");
 
 /* keep a copy for the python/openpyxl validation step */
 writeFileSync("test-out.xlsx", Buffer.from(xlsxAb));

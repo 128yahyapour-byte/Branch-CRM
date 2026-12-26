@@ -40,26 +40,12 @@ async function updateFromWeb() {
   if (!manifest || !manifest.files || !manifest.files.app || !manifest.files.gate) throw new Error("manifest shape");
   const dir = cacheDir();
   const current = await readJSON(path.join(dir, "manifest.json"), null);
-  /* دادهٔ عمومی صندوق‌ها هر بار تازه می‌شود، حتی اگر کد برنامه عوض نشده باشد */
-  const syncQuotes = async () => {
-    try {
-      const r = await net.fetch(SOURCE + "fund-quotes.json?t=" + Date.now(), { cache: "no-store" });
-      if (!r.ok) return;
-      const text = await r.text();
-      JSON.parse(text);
-      await fsp.writeFile(path.join(dir, "fund-quotes.json"), text);
-    } catch { /* نبود داده صندوق‌ها مانع باز شدن برنامه نیست */ }
-  };
-  if (current && current.files && current.files.app === manifest.files.app && current.files.gate === manifest.files.gate) {
-    await syncQuotes();
-    return false;
-  }
+  if (current && current.files && current.files.app === manifest.files.app && current.files.gate === manifest.files.gate) return false;
   for (const f of ["index.html", manifest.files.gate, manifest.files.app]) {
     const r = await net.fetch(SOURCE + f + "?t=" + Date.now(), { cache: "no-store" });
     if (!r.ok) throw new Error(f + " HTTP " + r.status);
     await fsp.writeFile(path.join(dir, f), Buffer.from(await r.arrayBuffer()));
   }
-  await syncQuotes();
   await fsp.writeFile(path.join(dir, "manifest.json"), JSON.stringify(manifest, null, 2));
   return true;
 }
