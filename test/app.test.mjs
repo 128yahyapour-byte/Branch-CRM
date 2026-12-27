@@ -113,9 +113,12 @@ eq(a.expertBranch.length, 1, "one branch registrant");
 eq(a.expertBranch[0].key, "5729981562", "registrant id key");
 eq(a.expertBranch[0].name, "حسین یحیی پور", "registrant resolved to name from directory");
 eq(a.expertBranch[0].n, 3, "registrant request count");
+eq(a.expertBranch[0].uniq, 2, "unique customers of the branch registrant");
 eq(a.expertCrm.length, 2, "two CRM owners");
 eq(a.expertCrm[0].total, 3, "owner1 tickets");
+eq(a.expertCrm[0].uniq, 1, "unique customers of the CRM owner with three tickets");
 eq(a.expertCrm[1].total, 1, "owner2 tickets");
+eq(a.expertCrm[1].uniq, 1, "unique customers of the other CRM owner");
 eq(a.expertCompare.length, 3, "compare rows: two CRM-only + one branch-only");
 eq(a.expertCompare.find(o => o.name === "حسین یحیی پور").br !== null, true, "merged row has branch side");
 eq(a.expertCompare.find(o => o.name === "حسین یحیی پور").crm === null, true, "CRM owner names differ in synthetic data");
@@ -131,6 +134,18 @@ const tktsDup = App.parseTicketsWb(await App.parseXLSXBuffer(App.writeXlsx([{
 const r2 = App.reconcile(reqs.filter(r => r.no !== "9002"), tktsDup);
 eq(r2.pairs.length, 2, "dup scenario pairs");
 eq(r2.tktDup.length, 1, "dup scenario duplicate flagged");
+
+/* شمارش مشتری یکتا برای هر کارشناس: کد ملی تکراری یک بار شمرده می‌شود */
+const uniqReq = (no, nid) => ({ no, dir: "صدور", fund: "گنجینه زرین شهر", amount: 100, nid, reg: "5729981562",
+  day: "1405/09/19", time: "10:00:00", pay: "پوز", name: "مشتری", branch: "مشهد" });
+const uniqTkt = (id, nid) => ({ id, isReg: true, dir: "صدور", nid, fund: "گنجینه", amount: 100, day: "", time: "",
+  owner: "علی احمدی", status: "", cust: "", created: "" });
+const rUniq = App.reconcile([uniqReq("1", "0010000001"), uniqReq("2", "0010000001"), uniqReq("3", "0020000002")], []);
+eq(rUniq.expertBranch[0].uniq, 2, "a repeated customer counts once for the branch expert");
+eq(rUniq.expertBranch[0].n, 3, "request count still counts every request");
+const rUniqCrm = App.reconcile([], [uniqTkt("T1", "0010000001"), uniqTkt("T2", "0010000001"), uniqTkt("T3", "0020000002")]);
+eq(rUniqCrm.expertCrm[0].uniq, 2, "a repeated customer counts once for the CRM expert");
+eq(rUniqCrm.expertCrm[0].total, 3, "ticket count still counts every ticket");
 
 /* export sheets build */
 App.state.reqs = reqs; App.state.tkts = tkts; App.state.disc = a;
@@ -693,7 +708,7 @@ eq(chkBody.textContent.includes("کارشناس: کارشناس ۱"), true, "mis
 window.document.querySelector("#checklistClose").click();
 eq(chkOverlay.classList.contains("hidden"), true, "checklist document closes");
 
-/* روند ۳۰ روزه شعبه: بازهٔ روزهای شمسی، جمع‌بندی، نمودار SVG و شیت اکسل */
+/* تاریخ شمسی: رفت‌وبرگشت روزها */
 eq(App.jAddDays("1405/09/19", 0), "1405/09/19", "same day stays put");
 eq(App.jAddDays("1405/09/19", 1), "1405/09/20", "next day");
 eq(App.jAddDays("1405/09/19", 30), "1405/10/19", "crosses a 30-day month");
@@ -710,39 +725,13 @@ for (let i = 0; i < 400; i++) {
 }
 eq(roundTripOk, true, "400 consecutive days round-trip");
 
-const trendDays = [
-  { day: "1405/09/17", has: false, issues: null, buyA: null, sellA: null, expert: "", expertN: 0, fund: "", fundN: 0 },
-  { day: "1405/09/18", has: true, issues: 4, buyA: 3000000000, sellA: 500000000, expert: "سعید مصدق", expertN: 3, fund: "گنجینه زرین شهر", fundN: 2 },
-  { day: "1405/09/19", has: true, issues: 1, buyA: 1000000000, sellA: 0, expert: "سعید مصدق", expertN: 1, fund: "دلتا", fundN: 3 }
-];
-const trendS = App.trendSummary(trendDays);
-eq(trendS.reported, 2, "summary counts days with a report");
-eq(trendS.missing, 1, "summary counts days without a report");
-eq(trendS.issues, 5, "summary sums the mismatches");
-eq(trendS.avg, 2.5, "average mismatch per reported day");
-eq(trendS.expert.name, "سعید مصدق", "most frequent mismatch expert");
-eq(trendS.expert.n, 4, "expert count is summed over the days");
-eq(trendS.fund.name, "دلتا", "fund with most mismatches");
-eq(trendS.fund.n, 3, "fund count is summed over the days");
-
-const trendSvg = App.svgTrend({ days: trendDays, summary: trendS });
-eq(trendSvg.startsWith("<svg"), true, "trend chart is inline SVG (no library)");
-eq((trendSvg.match(/<path /g) || []).length, 3, "one line each for mismatches, issuance and redemption");
-eq((trendSvg.match(/fill="#eff4f3"/g) || []).length, 1, "day without a report is shaded");
-eq(trendSvg.includes("۰۹/۱۹"), true, "day labels are Persian digits");
-eq(trendSvg.includes("۲ روز دارای گزارش و ۱ روز بدون گزارش"), true, "chart describes the reported/missing days");
-
-App.state.trend = { days: trendDays, summary: trendS };
-const trendSheet = App.buildExportSheets().find(s => s.name === "روند ۳۰ روزه");
-eq(!!trendSheet, true, "trend sheet is exported");
-eq(trendSheet.rows[0].slice(0, 3), ["تاریخ", "وضعیت گزارش", "تعداد مغایرت"], "trend sheet header");
-eq(trendSheet.rows.length, 9, "trend sheet has a row per day plus summary rows");
-eq(trendSheet.rows[1][1], "بدون گزارش", "trend sheet marks the day without a report");
-eq(trendSheet.rows[2][3], 3000000000, "trend sheet carries the issuance sum");
-eq(trendSheet.rows[3][4], 0, "trend sheet carries the redemption sum");
-eq(trendSheet.rows.some(r => r[0] === "پرتکرارترین کارشناس مغایرت‌دار" && r[1] === "سعید مصدق"), true, "trend sheet carries the expert line");
-eq(trendSheet.rows.some(r => r[0] === "صندوقی که بیشترین مغایرت را داشته" && r[1] === "دلتا"), true, "trend sheet carries the fund line");
-App.state.trend = null;
+/* روند ۳۰ روزهٔ شعبه برداشته شده: نه بخشی در گزارش، نه پیوندی در ناوبری و نه شیتی در اکسل */
+eq(window.document.querySelectorAll("#sTrend").length, 0, "the 30-day trend section is gone from the report");
+eq(window.document.querySelectorAll("#trendBox").length, 0, "the trend chart box is gone");
+eq(window.document.querySelectorAll('#secnav a[href="#sTrend"]').length, 0, "no section-nav link to the trend");
+eq(window.document.querySelector("#report").textContent.includes("روند ۳۰ روزه"), false, "the report no longer mentions the 30-day trend");
+eq(App.buildExportSheets().some(s => s.name === "روند ۳۰ روزه"), false, "the trend sheet is gone from the export");
+eq(App.buildExportSheets().some(s => s.name === "جمع‌بندی ماهانه"), true, "the monthly summary sheet is still exported");
 
 /* جمع‌بندی ماهانهٔ شعبه: از گزارش‌های بایگانی‌شدهٔ شعبه‌های همین گزارش (اکسل همان بسته + معیارهای قدیمی) */
 const monBare = s => String(s ?? "").replace(/[\s\u200c\u200d\u200e\u200f]/g, "");
@@ -810,14 +799,14 @@ eq(monSheet.rows.some(r => r[0] === "ماه" && r[1] === "آذر ۱۴۰۵" && r[
 eq(monSheet.rows.some(r => r[0] === "صندوق الف" && r[1] === 5 && r[2] === 500000000 && r[3] === 1 && r[4] === 100000000), true, "fund row carries the counts and amounts");
 eq(monSheet.rows.some(r => r[0] === "کارشناس الف" && r[1] === 5 && r[2] === 500000000 && r[3] === 1 && r[4] === 100000000), true, "expert row carries the counts and amounts");
 eq(monSheet.rows.some(r => monBare(r[0]).includes(monBare("بایگانی‌ای برای این شعبه نیست"))), true, "branch without archived reports gets the clear note");
-eq(monSheets.some(s => s.name === "خلاصه") && monSheets.some(s => s.name === "روند ۳۰ روزه"), true, "other sheets stay as they are");
+eq(monSheets.some(s => s.name === "خلاصه") && monSheets.some(s => s.name === "کارنامه تیکت"), true, "other sheets stay as they are");
 App.state.monthSummary = { stamp: "x", source: "unavailable", branches: [] };
 const monOff = App.buildExportSheets().find(s => monBare(s.name) === monBare("جمع‌بندی ماهانه"));
 eq(monOff.rows.length, 2, "sheet stays short when the archive is unavailable");
 eq(monBare(monOff.rows[1][0]).includes(monBare("بایگانی‌ای برای این شعبه نیست")), true, "unavailable archive carries the clear note");
 App.state.monthSummary = null;
 
-/* معیارهای روزانهٔ روند از مغایرت‌های همین روز (با بازگرداندن وضعیت پیشین) */
+/* معیارهای روزانهٔ گزارش از مغایرت‌های همین روز (با بازگرداندن وضعیت پیشین) */
 const keptDisc = App.state.disc, keptTotals = App.state.totals;
 App.state.disc = {
   reqAlone: [{ reg: "5729981562", fund: "گنجینه" }],
@@ -835,11 +824,9 @@ eq(todayMetrics.expertN, 2, "day metrics count that expert");
 eq(todayMetrics.fund, "دلتا", "day metrics pick the fund with most mismatches");
 App.state.disc = keptDisc; App.state.totals = keptTotals;
 
-/* بخش روند در خود گزارش و در ناوبری بخش‌ها */
-eq(window.document.querySelectorAll("#sTrend").length, 1, "trend section is rendered in the report");
-eq(window.document.querySelector("#sTrend").tagName, "DETAILS", "trend section is collapsible like the others");
-eq(window.document.querySelector("#trendBox") !== null, true, "trend box is mounted");
-eq(window.document.querySelectorAll('#secnav a[href="#sTrend"]').length, 1, "section nav links to the trend");
+/* بخش روند در گزارش دیگر نیست */
+eq(window.document.querySelectorAll("#sTrend").length, 0, "trend section is not rendered in the report");
+eq(window.document.querySelectorAll('#secnav a[href="#sTrend"]').length, 0, "section nav has no link to the trend");
 
 /* بایگانی شعبه: فهرست ماهانه، ستون‌های گزارش و مقایسهٔ دو روز */
 eq(App.archiveMonthLabel("1405/09/19"), "آذر ۱۴۰۵", "archive month label is the Persian month and year");
@@ -970,6 +957,28 @@ eq(arcPrevBox.textContent.includes("خواندن آرشیو ممکن نشد"), t
 await App.refreshArcPrev();
 eq(arcPrevBox.textContent.includes("آرشیو در این نشست در دسترس نیست"), true, "without the desktop bridge the part says the archive is unavailable");
 App.state.selected = keptPrevSel; App.state.recipient = keptPrevRecipient;
+
+/* ستون «مشتری یکتا» در جدول‌های کارشناسان برنچ و CRM و در شیت‌های اکسل همان‌ها */
+const keptExpState = { expertBranch: App.state.expertBranch, expertCrm: App.state.expertCrm, expertCompare: App.state.expertCompare };
+App.state.expertBranch = rUniq.expertBranch;
+App.state.expertCrm = rUniqCrm.expertCrm;
+App.state.expertCompare = [];
+App.render();
+eq(window.document.querySelector("#sExpBr thead").textContent.includes("مشتری یکتا"), true, "branch experts header names the unique customer column");
+eq(window.document.querySelector("#sExpCrm thead").textContent.includes("مشتری یکتا"), true, "CRM experts header names the unique customer column");
+const brCells = [...window.document.querySelectorAll("#sExpBr tbody tr")[0].children].map(td => td.textContent.trim());
+eq(brCells[3], "۲", "branch experts row shows the unique customer count");
+const crmCells = [...window.document.querySelectorAll("#sExpCrm tbody tr")[0].children].map(td => td.textContent.trim());
+eq(crmCells[2], "۲", "CRM experts row shows the unique customer count");
+const uniqSheet = name => App.buildExportSheets().find(s => monBare(s.name) === monBare(name));
+eq(uniqSheet("کارشناسان برنچ").rows[0].includes("مشتری یکتا"), true, "branch experts sheet carries the unique customer column");
+eq(uniqSheet("کارشناسان برنچ").rows[1].includes(2), true, "branch experts sheet carries the expert's unique count");
+eq(uniqSheet("کارشناسان CRM").rows[0].includes("مشتری یکتا"), true, "CRM experts sheet carries the unique customer column");
+eq(uniqSheet("کارشناسان CRM").rows[1].includes(2), true, "CRM experts sheet carries the expert's unique count");
+App.state.expertBranch = keptExpState.expertBranch;
+App.state.expertCrm = keptExpState.expertCrm;
+App.state.expertCompare = keptExpState.expertCompare;
+App.render();
 
 /* آموزش: ستارهٔ علاقه‌مندی‌ها، دستهٔ «علاقه‌مندی‌ها» و چیپ‌های «پرپرسش‌ترین» */
 window.document.querySelector("#hubLearn").click();
