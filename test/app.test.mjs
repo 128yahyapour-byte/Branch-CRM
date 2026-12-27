@@ -265,6 +265,18 @@ await new Promise(r => setTimeout(r, 0));
 eq(copiedNid, "0871234567", "clicking the copy icon puts the national ID on the clipboard");
 eq(dEl("exportMsg").textContent.includes("کپی شد: 0871234567"), true, "copying the national ID is confirmed");
 eq(copyBtn.classList.contains("done"), true, "the copy button is marked done after copying");
+/* دو خط آمادهٔ گزارش در سرصفحه: تاریخ و شعبه، و تعداد مشتری — هر کدام با کلید کپی جداگانه */
+const repCopyRows = [...window.document.querySelectorAll("#repCopy .rep-copy-row")];
+eq(repCopyRows.length, 2, "report heading shows two ready-made lines");
+const repDayLine = repCopyRows[0].querySelector(".rep-copy-text").textContent;
+eq(repDayLine.startsWith("گزارش تاریخ روز ") && repDayLine.includes("به تاریخ ۱۴۰۵/۰۹/۱۹ شعبه مشهد"), true, "first line carries report weekday, date and branch");
+eq(repCopyRows[1].querySelector(".rep-copy-text").textContent, "تعداد مشتری: ۲", "second line carries the customer count");
+const repCopyBtns = [...window.document.querySelectorAll("#repCopy .rep-copy-btn")];
+eq(repCopyBtns.length, 2, "each report line has its own copy button");
+copiedNid = "";
+repCopyBtns[1].click();
+await new Promise(r => setTimeout(r, 0));
+eq(copiedNid, "تعداد مشتری: ۲", "copy button of the customer count copies only that line");
 const expChips = [...window.document.querySelectorAll("#sDisc tbody .exp-chip")];
 eq(expChips.length, 3, "expert column shows a colour chip per expert");
 eq(new Set(expChips.map(c => [...c.classList].find(x => x.startsWith("exp-t")))).size, 2, "two experts get two different colours");

@@ -507,7 +507,7 @@
     @page landscape { size: A4 landscape; margin: 12mm; }
     body.printing-report { page: landscape; }
     .copy-nid { display: none !important; }
-    .note-btn, .note-edit { display: none !important; }
+    .note-btn, .note-edit, .rep-copy-btn { display: none !important; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .secnav, .wizard, .report-heading .actions, #exportMsg, .foot, .skip { display:none !important; }
     th { position: static; }
@@ -1971,6 +1971,25 @@
     @keyframes modalIn { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
     .learn-item > summary::after { transition: transform .2s cubic-bezier(.22, .8, .3, 1); }
 
+    /* ---------- خط‌های آمادهٔ گزارش با کلید کپی جداگانه ---------- */
+    .rep-copy { display: grid; gap: 8px; margin-top: 12px; }
+    .rep-copy-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px;
+      background: #f2f8f7; color: var(--ink); font-size: 13px; font-weight: 700;
+    }
+    .rep-copy-text { min-width: 0; overflow-wrap: anywhere; }
+    .rep-copy-btn {
+      flex: none; display: inline-flex; align-items: center; gap: 6px;
+      border: 1px solid var(--line-2); background: #fff; color: var(--teal-deep);
+      border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+      transition: background .16s, transform .16s;
+    }
+    .rep-copy-btn .ic { width: 14px; height: 14px; }
+    .rep-copy-btn:hover { background: #e8f5f1; }
+    .rep-copy-btn:active { transform: scale(.96); }
+    .rep-copy-btn.done { background: var(--teal); border-color: var(--teal); color: #fff; }
+
     @media (prefers-reduced-motion: reduce) {
       .masthead::before, body::before { animation: none !important; }
       .hub-tile, #hub .hub-card, #verdict, #kpis, .wizard-panel, .archive-panel,
@@ -2145,7 +2164,7 @@
   <div id="reportView" class="hidden">
     <header class="report-head">
       <div class="report-heading">
-        <div class="report-meta"><p class="step-counter">مرحله ۶ از ۶ · گزارش نهایی</p><h2 id="reportTitle" tabindex="-1">گزارش تطبیق روزانه</h2><div class="scope" id="scope"></div><p class="reportline" id="reportLine"></p></div>
+        <div class="report-meta"><p class="step-counter">مرحله ۶ از ۶ · گزارش نهایی</p><h2 id="reportTitle" tabindex="-1">گزارش تطبیق روزانه</h2><div class="scope" id="scope"></div><div class="rep-copy" id="repCopy"></div><p class="reportline" id="reportLine"></p></div>
         <div class="actions" id="reportToolbar">
           <button type="button" class="secondary" id="homeBtn" title="منوی اصلی" aria-label="منوی اصلی" hidden><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></button>
           <button type="button" class="secondary" data-back="5" title="بازگشت به فایل CRM" aria-label="بازگشت به فایل CRM"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button>
@@ -3200,6 +3219,18 @@ function render() {
     '<span><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>تاریخ: <b><bdi>' + dayLabel(state.selected.day) + "</bdi></b></span>" +
     '<span><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>گزارش‌گیرنده: <b>' + escHtml(state.recipient) + "</b></span>";
   $("reportLine").textContent = "فایل برنچ: «" + state.fileNames.branch + "»؛ فایل CRM: «" + state.fileNames.crm + "». فقط ردیف‌های شعبه و تاریخ انتخابی در این گزارش آمده‌اند.";
+  /* دو خط آمادهٔ گزارش با کلید کپی جداگانه */
+  if ($("repCopy")) {
+    const repDayText = "گزارش تاریخ روز " + jWeekday(state.selected.day) + " به تاریخ " +
+      String(state.selected.day || "").replace(/\d/g, n => "۰۱۲۳۴۵۶۷۸۹"[n]) + " شعبه " + state.selected.branch;
+    const repCustText = "تعداد مشتری: " + fa(uniCrm);
+    const copyBtn = (label, text) => '<span class="rep-copy-text">' + escHtml(label) + "</span>" +
+      '<button type="button" class="rep-copy-btn" data-copy="' + escAttr(text) + '" title="کپی کردن" aria-label="کپی کردن: ' + escAttr(label) + '">' +
+      '<svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>کپی</button>';
+    $("repCopy").innerHTML =
+      '<div class="rep-copy-row">' + copyBtn(repDayText, repDayText) + "</div>" +
+      '<div class="rep-copy-row">' + copyBtn(repCustText, repCustText) + "</div>";
+  }
 
   const issues = d.reqAlone.length + d.tktAlone.length + d.tktDup.length + d.amtDiff.length;
   const manualBad = state.manual.filter(r => r.ok === false).length;
