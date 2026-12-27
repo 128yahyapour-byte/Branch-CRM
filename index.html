@@ -1608,6 +1608,35 @@
     details.arc-month > summary:hover, details.arc-month > summary:focus-visible { background: #f4faf8; }
     details.arc-month[open] > summary { border-bottom-color: var(--line); }
     details.arc-month .wrap { box-shadow: none; border-radius: 0; border-inline: 0; }
+    .arc-days { display: grid; gap: 10px; padding: 12px; }
+    .arc-day { border: 1px solid var(--line); border-radius: 16px; background: #fbfdfc; overflow: hidden; }
+    .arc-day.is-today { border-color: #a9d5c8; background: linear-gradient(180deg, #f3fbf8, #fbfdfc); box-shadow: 0 1px 2px rgba(9, 32, 26, .04), 0 10px 24px -20px rgba(14, 122, 99, .5); }
+    .arc-day-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--line); background: #f7faf9; }
+    .arc-day.is-today .arc-day-head { background: #edf8f4; border-bottom-color: #cfe7df; }
+    .arc-day-title { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13.5px; color: var(--ink); }
+    .arc-day-title b { font-weight: 800; }
+    .arc-today-tag { display: inline-flex; align-items: center; border-radius: 999px; padding: 1px 9px; font-size: 11px; font-weight: 700; color: #0e6b4c; background: #dcf3ea; box-shadow: inset 0 0 0 1px #b6e0d1; }
+    .arc-day-head .arc-count { color: var(--ink-2); font-size: 11.5px; font-weight: 600; }
+    .arc-reports { display: grid; gap: 0; }
+    .arc-report { display: flex; align-items: flex-start; gap: 10px; padding: 11px 14px; border-bottom: 1px solid var(--line); background: #fff; }
+    .arc-report:last-child { border-bottom: 0; }
+    .arc-report.picked { background: #f1faf6; }
+    .arc-pick-wrap { flex: none; display: grid; place-items: center; padding-top: 2px; cursor: pointer; }
+    .arc-report-body { flex: 1 1 auto; min-width: 0; display: grid; gap: 4px; }
+    .arc-report-head { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: 12.5px; color: var(--ink); }
+    .arc-report-time { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; color: var(--teal-deep); }
+    .arc-report-time .ic { width: 15px; height: 15px; color: var(--teal); }
+    .arc-report-time bdi { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+    .arc-report-recipient { color: var(--ink-2); font-size: 12px; }
+    .arc-report-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--ink-2); font-size: 12px; }
+    .arc-report-meta b { color: var(--ink); font-weight: 700; }
+    .arc-report-notes { font-size: 11.5px; color: var(--ink-2); }
+    .arc-report-notes .arc-notes { flex-direction: row; flex-wrap: wrap; gap: 4px 10px; }
+    .arc-report > .arc-actions { flex: none; align-items: flex-start; justify-content: flex-end; }
+    @media (max-width: 720px) {
+      .arc-report { flex-wrap: wrap; }
+      .arc-report > .arc-actions { width: 100%; padding-inline-start: 28px; }
+    }
     .arc-pick { accent-color: var(--teal); }
     tr.picked td { background: #e9f6f1; }
     .arc-actions button { border-radius: 9px; min-height: 32px; }
@@ -4720,6 +4749,46 @@ const archiveMetricValue = (item, key) => {
 };
 const arcDayLabel = day => (jDay(day) ? dayLabel(jDay(day)) : "—");
 const archiveMonthKey = day => String(day || "").slice(0, 7);
+/* امروز به تاریخ شمسی؛ برای نشانه‌گذاری روز جاری و شمارش گزارش‌های امروز */
+const todayJalaliKey = () => {
+  const n = new Date();
+  const g = gregorianToJalali(n.getFullYear(), n.getMonth() + 1, n.getDate());
+  return g[0] + "/" + String(g[1]).padStart(2, "0") + "/" + String(g[2]).padStart(2, "0");
+};
+/* ساعت گزارشگیری از زمان ذخیرهٔ بسته (ساعت محلی) با ارقام فارسی */
+const archiveSavedTime = item => {
+  const t = Date.parse((item && item.savedAt) || "");
+  if (!Number.isFinite(t)) return "";
+  try { return new Date(t).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" }); } catch { return ""; }
+};
+const archiveSavedDateKey = item => {
+  const t = Date.parse((item && item.savedAt) || "");
+  if (!Number.isFinite(t)) return "";
+  const d = new Date(t);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+};
+/* شمارش گزارش‌هایی که امروز تهیه شده‌اند و تشخیص دفعات پیاپی همان روز */
+function archiveTodayInfo(items, branch) {
+  const key = branchKey(branch || "");
+  const now = new Date();
+  const todayKey = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+  const todays = (items || []).filter(it => it && typeof it === "object" &&
+    (!key || branchKey(it.branch || "") === key) && archiveSavedDateKey(it) === todayKey);
+  todays.sort((a, b) => (Date.parse(a.savedAt || "") || 0) - (Date.parse(b.savedAt || "") || 0));
+  const byDay = new Map();
+  for (const it of todays) {
+    const d = String(it.day || "");
+    byDay.set(d, (byDay.get(d) || 0) + 1);
+  }
+  let repeatedDay = "", repeatedCount = 0;
+  for (const [d, n] of byDay) if (n > repeatedCount) { repeatedDay = d; repeatedCount = n; }
+  return {
+    count: todays.length,
+    lastTime: todays.length ? archiveSavedTime(todays[todays.length - 1]) : "",
+    repeatedDay, repeatedCount,
+    times: todays.map(archiveSavedTime).filter(Boolean)
+  };
+}
 function archiveMonthLabel(day) {
   const m = String(day || "").match(/^(\d{4})\/(\d{2})/);
   if (!m) return "بدون تاریخ";
@@ -4817,7 +4886,8 @@ function arcPrevLiveItem() {
 function arcPrevHtml(live, old, items) {
   const rows = archiveCompareRows(live, old, items || []).map(r => [escHtml(r.label), escHtml(r.a), escHtml(r.b)]);
   const head = ["شاخص", escHtml(arcDayLabel(live.day)) + '<div class="muted">' + escHtml(live.recipient || "—") + "</div>",
-    escHtml(arcDayLabel(old.day)) + '<div class="muted">' + escHtml(old.recipient || "—") + "</div>"];
+    escHtml(arcDayLabel(old.day)) + '<div class="muted">' + escHtml(old.recipient || "—") +
+    (archiveSavedTime(old) ? " · ساعت " + escHtml(archiveSavedTime(old)) : "") + "</div>"];
   const legacy = !archiveMetricsOf(old);
   return '<div class="arc-compare">' + table(head, rows, [1, 2]) +
     (legacy ? '<p class="hub-note">برای گزارش بایگانی‌شدهٔ قدیمی، عددهای همین گزارش در بسته ذخیره نشده است؛ با «باز کردن» آن گزارش در بایگانی، نما و اعدادش دوباره ساخته می‌شود.</p>' : "") + "</div>";
@@ -4907,37 +4977,62 @@ function archiveRowActions(item) {
     kinds.filter(([k]) => has(k)).map(([k, label]) =>
       '<button type="button" class="secondary" data-kind="' + k + '" data-id="' + item.id + '">' + label + "</button>").join("") + "</div>";
 }
-function archiveMonthHtml(month) {
-  const head = ["مقایسه", "تاریخ", "تعداد مغایرت", "جمع صدور", "جمع ابطال", "گزارش‌گیرنده", "یادداشت‌ها", "عملیات"];
-  const rows = month.items.map(item => {
+/* کادر مجزا برای هر روز: همهٔ گزارش‌های همان روز با ساعت گزارشگیری زیر هم می‌آیند */
+function archiveDayHtml(day, items) {
+  const label = arcDayLabel(day);
+  const isToday = String(day || "") === todayJalaliKey();
+  const reports = (items || []).map(item => {
     const m = archiveMetricsOf(item);
     const issues = archiveIssueCount(item);
     const picked = archiveView.picked.includes(item.id);
+    const time = archiveSavedTime(item);
     const amountCell = v => (v === null || v === undefined ? "—" : money(v));
-    const row = [
-      '<input type="checkbox" class="arc-pick" data-pick="' + item.id + '" aria-label="انتخاب گزارش ' + escHtml(arcDayLabel(item.day)) + '"' +
-        (picked ? " checked" : "") + (!picked && archiveView.picked.length >= 2 ? " disabled" : "") + ">",
-      escHtml(arcDayLabel(item.day)),
-      issues === null ? "—" : fa(issues),
-      m ? amountCell(m.buyA) : "—",
-      m ? amountCell(m.sellA) : "—",
-      escHtml(item.recipient || "—"),
-      arcNotesCell(item.branch, item.day),
-      archiveRowActions(item)
-    ];
-    row.__class = picked ? "picked" : "";
-    return row;
-  });
+    return '<div class="arc-report' + (picked ? " picked" : "") + '" data-id="' + escHtml(item.id) + '">' +
+      '<label class="arc-pick-wrap" title="انتخاب برای مقایسه">' +
+      '<input type="checkbox" class="arc-pick" data-pick="' + escHtml(item.id) + '" aria-label="انتخاب گزارش ' + escHtml(label) + (time ? " ساعت " + time : "") + '"' +
+      (picked ? " checked" : "") + (!picked && archiveView.picked.length >= 2 ? " disabled" : "") + "></label>" +
+      '<div class="arc-report-body">' +
+      '<div class="arc-report-head">' +
+      '<span class="arc-report-time" title="ساعت گزارشگیری"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>ساعت گزارش: <bdi>' + escHtml(time || "—") + "</bdi></span>" +
+      '<span class="arc-report-recipient">گزارش‌گیرنده: ' + escHtml(item.recipient || "—") + "</span>" +
+      "</div>" +
+      '<div class="arc-report-meta">' +
+      "<span>مغایرت: <b>" + (issues === null ? "—" : fa(issues)) + "</b></span>" +
+      "<span>جمع صدور: <b>" + (m ? amountCell(m.buyA) : "—") + "</b></span>" +
+      "<span>جمع ابطال: <b>" + (m ? amountCell(m.sellA) : "—") + "</b></span>" +
+      "</div>" +
+      '<div class="arc-report-notes">' + arcNotesCell(item.branch, item.day) + "</div>" +
+      "</div>" +
+      archiveRowActions(item) +
+      "</div>";
+  }).join("");
+  return '<div class="arc-day' + (isToday ? " is-today" : "") + '" data-day="' + escHtml(day || "") + '">' +
+    '<div class="arc-day-head">' +
+    '<div class="arc-day-title"><b>' + escHtml(label) + "</b>" + (isToday ? '<span class="arc-today-tag">امروز</span>' : "") + "</div>" +
+    '<span class="arc-count">' + fa((items || []).length) + " بار گزارش‌گیری برای این روز</span>" +
+    "</div>" +
+    '<div class="arc-reports">' + reports + "</div>" +
+    "</div>";
+}
+function archiveMonthHtml(month) {
+  const byDay = new Map();
+  for (const item of month.items || []) {
+    if (!item || typeof item !== "object") continue;
+    const key = String(item.day || "");
+    if (!byDay.has(key)) byDay.set(key, []);
+    byDay.get(key).push(item);
+  }
   return '<details class="arc-month" open><summary>' + escHtml(month.label) +
-    ' <span class="arc-count">' + fa(month.items.length) + " گزارش</span></summary>" +
-    table(head, rows, [2, 3, 4]) + "</details>";
+    ' <span class="arc-count">' + fa((month.items || []).length) + " گزارش</span></summary>" +
+    '<div class="arc-days">' + [...byDay.entries()].map(([day, items]) => archiveDayHtml(day, items)).join("") + "</div></details>";
 }
 function archiveCompareHtml() {
   const picked = archiveView.picked.map(id => (archiveView.items || []).find(x => x.id === id)).filter(Boolean);
   if (picked.length < 2) return '<p class="muted">برای مقایسهٔ کنار هم، دو گزارش را از فهرست بالا علامت بزنید.</p>';
   const [a, b] = picked;
-  const head = ["شاخص", escHtml(arcDayLabel(a.day)) + '<div class="muted">' + escHtml(a.recipient || "—") + "</div>",
-    escHtml(arcDayLabel(b.day)) + '<div class="muted">' + escHtml(b.recipient || "—") + "</div>"];
+  const title = item => escHtml(arcDayLabel(item.day)) + '<div class="muted">' + escHtml(item.recipient || "—") +
+    (archiveSavedTime(item) ? " · ساعت " + escHtml(archiveSavedTime(item)) : "") + "</div>";
+  const head = ["شاخص", title(a), title(b)];
   const rows = archiveCompareRows(a, b, archiveView.items).map(r => [escHtml(r.label), escHtml(r.a), escHtml(r.b)]);
   const legacy = !archiveMetricsOf(a) || !archiveMetricsOf(b);
   return "<h3>مقایسهٔ دو گزارش</h3>" + table(head, rows, [1, 2]) +
@@ -4960,11 +5055,21 @@ function renderArchiveBranchView() {
   }
   const months = archiveMonths(items, archiveView.branch);
   const total = months.reduce((n, m) => n + m.items.length, 0);
+  const todayInfo = archiveTodayInfo(items, archiveView.branch);
+  const todayMsg = todayInfo.count
+    ? '<div class="msg ' + (todayInfo.count > 1 ? "pending" : "ok") + '" id="arcTodayMsg">' +
+      (todayInfo.count > 1 ? "امروز " + fa(todayInfo.count) + " بار پیاپی گزارش تهیه شده است" : "امروز ۱ بار گزارش تهیه شده است") +
+      (todayInfo.times.length ? " (ساعت " + todayInfo.times.map(escHtml).join("، ") + ")" : "") +
+      (todayInfo.repeatedCount > 1 && todayInfo.repeatedDay
+        ? "؛ " + fa(todayInfo.repeatedCount) + " بار برای گزارش " + escHtml(arcDayLabel(todayInfo.repeatedDay)) : "") +
+      ".</div>"
+    : "";
   $("hubView").innerHTML = "<h3>بایگانی شعبه</h3>" +
-    '<p class="hub-note">گزارش‌های ذخیره‌شدهٔ شعبهٔ انتخابی، به تفکیک ماه. دو گزارش را برای مقایسهٔ کنار هم علامت بزنید؛ «باز کردن» همان گزارش را از بستهٔ ذخیره‌شده دوباره می‌سازد.</p>' +
+    '<p class="hub-note">گزارش‌های ذخیره‌شدهٔ شعبهٔ انتخابی، به تفکیک ماه و با کادر مجزا برای هر روز. ساعت گزارش‌گیری هر گزارش کنار آن آمده؛ دو گزارش را برای مقایسهٔ کنار هم علامت بزنید و «باز کردن» همان گزارش را از بستهٔ ذخیره‌شده دوباره می‌سازد.</p>' +
     '<div class="arc-toolbar"><div class="arc-field"><label class="field" for="arcBranch">شعبه</label><select class="control" id="arcBranch">' +
     options.map(([k, name]) => '<option value="' + escHtml(k) + '"' + (k === archiveView.branch ? " selected" : "") + ">" + escHtml(name) + "</option>").join("") +
     '</select></div><span class="arc-total">' + fa(total) + " گزارش در " + fa(months.length) + " ماه</span></div>" +
+    todayMsg +
     '<div id="arcMsg" class="feedback" aria-live="polite"></div>' +
     '<div class="arc-months">' + months.map(archiveMonthHtml).join("") + "</div>" +
     '<div id="arcCompare" class="arc-compare">' + archiveCompareHtml() + "</div>";
@@ -6400,7 +6505,7 @@ document.addEventListener("click", e => {
   if (d && d.tagName === "DETAILS") d.open = true;
 });
 
-window.App = { state, findBranchScopes, scopedTickets, filterBranchTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows, fundOK, fundCanon, FUND_DIRECTORY, ticketBreakdown, regBasisCounts, checklistGroups, checklistText, LEARN_KB, learnReportTarget, LEARN_REPORT_RULES, REPORT_SECTION_GUIDES, openReportSection, openLearnItem, branchKey, archiveMonthLabel, archiveMonths, archivePrevItem, archiveCompareRows, archiveMetricsSnapshot, archiveIssueCount, money, jAddDays, jSerial, trendMetrics, trendSummary, svgTrend, trendSheetRows, refreshTrend, readMonthSummary, ensureMonthSummary, monthSummarySheetRows, monthSummaryOfBranch, monthSummaryFromItems, arcPrevLatest, arcPrevLiveItem, arcPrevHtml, refreshArcPrev, render, applyDiscFilter, checklistHtml, discNotesForReport, archiveMonthHtml, calcProfit, CALC_FUNDS, CALC_CROWD, openFundCalc, faWords, calcGroupDigits, settingsPbkdf2, settingsUnlocked, refreshFundRates, SHARED, detectShared, sharedArchiveList, sharedArchiveSave, sharedArchiveExport, sharedArchiveItem, refreshDiscNotes, readDiscNotes, saveDiscNote, archiveAvailable, enableArchiveUi, archiveRowActions, openArchiveBranchView, renderArchiveBranchView, buildManualReport, manualRowExperts };
+window.App = { state, findBranchScopes, scopedTickets, filterBranchTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows, fundOK, fundCanon, FUND_DIRECTORY, ticketBreakdown, regBasisCounts, checklistGroups, checklistText, LEARN_KB, learnReportTarget, LEARN_REPORT_RULES, REPORT_SECTION_GUIDES, openReportSection, openLearnItem, branchKey, archiveMonthLabel, archiveMonths, archivePrevItem, archiveCompareRows, archiveMetricsSnapshot, archiveIssueCount, money, jAddDays, jSerial, trendMetrics, trendSummary, svgTrend, trendSheetRows, refreshTrend, readMonthSummary, ensureMonthSummary, monthSummarySheetRows, monthSummaryOfBranch, monthSummaryFromItems, arcPrevLatest, arcPrevLiveItem, arcPrevHtml, refreshArcPrev, render, applyDiscFilter, checklistHtml, discNotesForReport, archiveMonthHtml, calcProfit, CALC_FUNDS, CALC_CROWD, openFundCalc, faWords, calcGroupDigits, settingsPbkdf2, settingsUnlocked, refreshFundRates, SHARED, detectShared, sharedArchiveList, sharedArchiveSave, sharedArchiveExport, sharedArchiveItem, refreshDiscNotes, readDiscNotes, saveDiscNote, archiveAvailable, enableArchiveUi, archiveRowActions, openArchiveBranchView, renderArchiveBranchView, buildManualReport, manualRowExperts, archiveSavedTime, archiveTodayInfo, archiveDayHtml, todayJalaliKey };
 </script>
 </body>
 </html>
