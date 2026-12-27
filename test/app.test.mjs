@@ -828,7 +828,7 @@ const timeArc = [
   { id: "t3", branch: "مشهد", day: "1405/09/18", recipient: "ج", savedAt: "2025-12-20T09:00:00Z", metrics: { issues: 3, buyA: 30, sellA: 0, net: 30 } }
 ];
 const timeMonth = App.archiveMonthHtml({ label: "آذر ۱۴۰۵", items: timeArc });
-eq((timeMonth.match(/class="arc-day/g) || []).length, 2, "each report day gets its own card in past reports");
+eq((timeMonth.match(/class="arc-day(?=[ "])/g) || []).length, 2, "each report day gets its own card in past reports");
 eq(timeMonth.includes("۲ بار گزارش‌گیری برای این روز"), true, "a day card counts how many reports were prepared for that day");
 const expectedSavedTime = App.archiveSavedTime(timeArc[0]);
 eq(expectedSavedTime.length > 0 && timeMonth.includes(expectedSavedTime), true, "report time is shown in the past reports list");

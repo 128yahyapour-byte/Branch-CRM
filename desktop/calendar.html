@@ -230,9 +230,10 @@
     <div id="alarmList" class="alarm-list"></div>
   </section>
 
-  <p class="foot">تقویم شمسی و میلادی دقیق است. تاریخ قمری با تقویم امّ‌القری محاسبه می‌شود و اگر با اعلام رسمی یک روز اختلاف داشت، از دکمه‌های «تنظیم قمری» در کارت روز استفاده کنید.</p>
+  <p class="foot">مناسبت‌ها و تعطیلات رسمی برای سال‌های ۱۴۰۳ تا ۱۴۰۷ از تقویم رسمی کشور (time.ir) گرفته شده است. تاریخ قمری نمایش‌داده‌شده با تقویم امّ‌القری محاسبه می‌شود و اگر با اعلام رسمی یک روز اختلاف داشت، از دکمه‌های «تنظیم قمری» در کارت روز استفاده کنید.</p>
 </main>
 
+<script src="occasions.js"></script>
 <script>
 (() => {
   "use strict";
@@ -440,13 +441,23 @@
     "12-25": [{ t: "کریسمس" }]
   };
 
+  const OFFICIAL = (window.OFFICIAL_EVENTS && typeof window.OFFICIAL_EVENTS === "object") ? window.OFFICIAL_EVENTS : {};
   const eventsOf = (gy, gm, gd) => {
     const j = toJalaali(gy, gm, gd);
     const h = hijriOf(gy, gm, gd);
     const list = [];
-    for (const e of (J_EVENTS[j.jm + "-" + j.jd] || [])) list.push({ t: e.t, h: !!e.h, src: "شمسی" });
-    if (h) for (const e of (H_EVENTS[h.m + "-" + h.d] || [])) list.push({ t: e.t, h: !!e.h, src: "قمری" });
-    for (const e of (G_EVENTS[gm + "-" + gd] || [])) list.push({ t: e.t, h: !!e.h, src: "میلادی" });
+    const officialYear = OFFICIAL[String(j.jy)];
+    const officialComplete = officialYear && typeof officialYear === "object" && Object.keys(officialYear).length >= 30;
+    const officialDay = officialYear && typeof officialYear === "object" ? officialYear[j.jm + "-" + j.jd] : null;
+    if (officialDay) {
+      for (const e of officialDay) list.push({ t: String(e[0]), h: !!e[1], src: "شمسی" });
+    } else if (!officialComplete) {
+      for (const e of (J_EVENTS[j.jm + "-" + j.jd] || [])) list.push({ t: e.t, h: !!e.h, src: "شمسی" });
+      if (h) for (const e of (H_EVENTS[h.m + "-" + h.d] || [])) list.push({ t: e.t, h: !!e.h, src: "قمری" });
+    }
+    for (const e of (G_EVENTS[gm + "-" + gd] || [])) {
+      if (!list.some(x => x.t === e.t)) list.push({ t: e.t, h: !!e.h, src: "میلادی" });
+    }
     return { j, h, list };
   };
   const isHolidayDay = info => info.list.some(e => e.h);
@@ -472,7 +483,7 @@
     const info = eventsOf(today.gy, today.gm, today.gd);
     const wd = W_LONG[weekdayIndexOf(today.gy, today.gm, today.gd)];
     const gWd = G_WEEK[new Date(today.gy, today.gm - 1, today.gd).getDay()];
-    const chips = info.list.map(e => '<span class="chip ' + (e.h ? "hol" : "occ") + '">' + e.t + "</span>").join("");
+    const chips = info.list.map(e => '<span class="chip ' + (e.h ? "hol" : "occ") + '">' + escapeHtml(e.t) + "</span>").join("");
     $("todayCard").innerHTML =
       "<b>امروز، " + wd + " " + fa(info.j.jd) + " " + J_MONTHS[info.j.jm - 1] + " " + fa(info.j.jy) + "</b>" +
       '<div class="sub">' + gWd + " " + fa(today.gd) + " " + G_MONTHS[today.gm - 1] + " " + fa(today.gy) +
@@ -545,7 +556,7 @@
       const labels = info.list.map(e => e.t).join("، ");
       cells += '<button type="button" class="day' + (hol ? " holiday" : "") + (isToday ? " today" : "") + (sel ? " selected" : "") +
         '" data-gy="' + gy + '" data-gm="' + gm + '" data-gd="' + gd + '"' +
-        ' title="' + (labels || (state.mode === "jalali" ? J_MONTHS[j.jm - 1] + " " + fa(j.jy) : G_MONTHS[gm - 1] + " " + fa(gy))) + '">' +
+        ' title="' + escapeHtml(labels || (state.mode === "jalali" ? J_MONTHS[j.jm - 1] + " " + fa(j.jy) : G_MONTHS[gm - 1] + " " + fa(gy))) + '">' +
         '<span class="main">' + fa(mainNum) + "</span>" +
         '<span class="sub">' + subText + "</span>" +
         (occ ? '<span class="marks">' + (hol ? '<i class="hol"></i>' : "") + '<i class="occ"></i></span>' : "") +
@@ -561,7 +572,7 @@
     const wd = W_LONG[weekdayIndexOf(s.gy, s.gm, s.gd)];
     const occ = info.list.length
       ? '<div class="occ-list">' + info.list.map(e =>
-          '<div class="occ' + (e.h ? " hol" : "") + '"><span class="tag">' + (e.h ? "تعطیل رسمی" : e.src) + "</span><span>" + e.t + "</span></div>"
+          '<div class="occ' + (e.h ? " hol" : "") + '"><span class="tag">' + (e.h ? "تعطیل رسمی" : e.src) + "</span><span>" + escapeHtml(e.t) + "</span></div>"
         ).join("") + "</div>"
       : '<p class="empty-note">مناسبتی برای این روز ثبت نشده است.</p>';
     const off = hijriOffset();
