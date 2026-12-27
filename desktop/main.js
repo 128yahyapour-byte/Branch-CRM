@@ -308,7 +308,7 @@ app.whenReady().then(async () => {
   const cleanFundRates = input => {
     const out = {};
     if (input && typeof input === "object") {
-      for (const k of ["ganjineh", "tadavom", "edbi", "padash"]) {
+      for (const k of ["ganjineh", "tadavom", "edbi", "padash", "crowd"]) {
         const v = Number(input[k]);
         if (Number.isFinite(v) && v > 0 && v <= 200) out[k] = v;
       }

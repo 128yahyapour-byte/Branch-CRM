@@ -229,6 +229,20 @@ dEl("discFund").value = "دلتا";
 dEl("discFund").dispatchEvent(new window.Event("change", { bubbles: true }));
 eq(dEl("discCount").textContent, "نمایش ۱ از ۳ مورد", "fund dropdown keeps only that fund's rows");
 dEl("discClear").click();
+/* جست‌وجوی کارشناس در هر بخش مغایرت: فقط برای بخش‌هایی که مورد دارند */
+const secQs = [...window.document.querySelectorAll("#sDisc .disc-sec-q")];
+eq(secQs.length, 2, "sections with disagreements carry their own expert search box");
+eq(secQs.map(i => i.id).sort().join(","), "discSec_req,discSec_tkt", "expert search sits inside every non-empty section");
+const tktSecQ = dEl("discSec_tkt");
+tktSecQ.value = "سعید";
+tktSecQ.dispatchEvent(new window.Event("input", { bubbles: true }));
+eq(window.document.querySelectorAll("#sDisc details.disc[data-kind='tkt'] tbody tr:not(.filt-off)").length, 1, "section expert search keeps only matching rows");
+eq(window.document.querySelectorAll("#sDisc details.disc[data-kind='req'] tbody tr:not(.filt-off)").length, 0, "rows of other sections are hidden by the section search");
+eq(dEl("discCount").textContent, "نمایش ۱ از ۳ مورد", "counter follows the section expert search");
+eq(dEl("discClear").disabled, false, "clear button turns on with a section search");
+dEl("discClear").click();
+eq(dEl("discSec_tkt").value, "", "clearing resets the section search boxes");
+eq(dEl("discCount").textContent, "نمایش ۳ از ۳ مورد", "clearing the section search shows everything again");
 /* کد ملی مشتری با دکمهٔ کپی در جدول‌های مغایرت، و رنگ جدا برای هر کارشناس */
 eq(window.document.querySelectorAll("#sDisc tbody [data-copy]").length, 3, "every discrepancy row carries its national ID copy button");
 eq(window.document.querySelector('#sDisc tbody [data-copy="0871234567"]') !== null, true, "copy button sits next to the customer national ID");
@@ -1009,8 +1023,9 @@ window.localStorage.removeItem("gozareshgiri-fund-rates");
 window.localStorage.removeItem("gozareshgiri-fund-rates");
 window.document.querySelector("#hubSettings").click();
 await new Promise(r => setTimeout(r, 0));
-eq(window.document.querySelectorAll('#hubView input[id^="rate_"]').length, 4, "settings ask for the annual rate of every fund");
+eq(window.document.querySelectorAll('#hubView input[id^="rate_"]').length, 5, "settings ask for the annual rate of every fund and iB Crowd");
 eq(window.document.querySelector("#rate_ganjineh").value, "29", "settings start from the built-in default rate of each fund");
+eq(window.document.querySelector("#rate_crowd").value, "34", "settings start from the built-in default rate of iB Crowd");
 window.document.querySelector("#rate_ganjineh").value = "30";
 window.document.querySelector("#rate_tadavom").value = "38.9";
 window.document.querySelector("#saveFundRates").click();
@@ -1032,7 +1047,7 @@ eq(App.faWords(2500000), "دو میلیون و پانصد هزار", "number to 
 const calcTableEl = window.document.querySelector("#calcTable table");
 eq(!!calcTableEl, true, "entering the amount fills the profit table at once");
 const calcHead = [...calcTableEl.querySelectorAll("thead th")].map(th => th.textContent.trim());
-eq(calcHead, ["صندوق", "سود روزانه", "سود ماهانه", "مجموع سود در یک سال", "سود موثر"], "profit table columns");
+eq(calcHead, ["صندوق", "سود روزانه", "سود ماهانه", "مجموع سود در یک سال", "سود موثر", "مبلغ سود موثر"], "profit table columns");
 const calcRows = [...calcTableEl.querySelectorAll("tbody tr")];
 eq(calcRows.length, 5, "one row per fund plus the bank deposit");
 eq(calcRows.map(tr => tr.className), ["cf-ganjineh", "cf-tadavom", "cf-edbi", "cf-padash", "cf-bank"], "each fund row carries its own colour class");
@@ -1046,6 +1061,17 @@ eq(calcCells[1], App.money(calcDaily), "daily profit of the fund uses the rate e
 eq(calcCells[2], App.money(calcDaily * 30), "monthly profit is thirty days of the daily profit");
 eq(calcCells[3], App.money(calcYearly), "one-year profit compounds daily at the entered rate");
 eq(calcCells[4], (Math.round(((calcYearly / 100000000) * 100) * 100) / 100).toLocaleString("fa-IR") + "٪", "effective annual rate in its own column");
+eq(calcCells[5], App.money(calcYearly), "effective annual profit amount sits beside the effective rate");
+/* جدول جداگانهٔ ای بی کراد: سود یک ماه، سه ماه و یک سال */
+const crowdTable = window.document.querySelector("#crowdCalc table");
+eq(!!crowdTable, true, "iB Crowd has its own calculation table");
+const crowdHead = [...crowdTable.querySelectorAll("thead th")].map(th => th.textContent.trim());
+eq(crowdHead, ["طرح", "سود یک ماه", "سود سه ماه", "سود یک سال"], "iB Crowd table has one month, three months and one year profit");
+const crowdCells = [...crowdTable.querySelectorAll("tbody td")].map(td => td.textContent);
+eq(crowdCells[0].includes("ای بی کراد"), true, "crowd table names iB Crowd");
+eq(crowdCells[1], App.money(App.calcProfit(100000000, 30, 34, false).profit), "crowd one-month profit uses its annual rate");
+eq(crowdCells[2], App.money(App.calcProfit(100000000, 90, 34, false).profit), "crowd three-month profit follows the same rate");
+eq(crowdCells[3], App.money(App.calcProfit(100000000, 365, 34, false).profit), "crowd one-year profit follows the same rate");
 const calcTadavomCells = [...calcRows[1].querySelectorAll("td")].map(td => td.textContent);
 eq(calcTadavomCells[0].includes("تداوم اطمینان تمدن"), true, "second row is the second fund");
 eq(calcTadavomCells[1], App.money(App.calcProfit(100000000, 1, 38.9, true).profit), "second fund profit follows its own entered rate");
@@ -1121,6 +1147,22 @@ eq(JSON.parse(window.localStorage.getItem("gozareshgiri-disc-notes")).k1, "یا�
 App.saveDiscNote("k2", "پیگیری از این سیستم");
 eq(lanCalls.some(c => c.url.startsWith("api/disc-notes") && c.method === "POST" && c.body.key === "k2" && c.body.text === "پیگیری از این سیستم"), true, "a note saved here goes to the shared server");
 delete window.fetch;
+
+/* ستون کارشناس در جدول تطبیق مبالغ: از درخواست‌های صدور همان صندوق و همان نوع پرداخت */
+const savedReqsForManual = App.state.reqs;
+const savedManualForManual = App.state.manual;
+App.state.reqs = [{ dir: "صدور", pay: "پوز", fund: "گنجینه زرین شهر", reg: "1582196575" }];
+App.state.manual = [{ label: "پوز صندوق گنجینه زرین شهر", entered: 100, expected: 200, ok: false }];
+App.buildManualReport();
+const manualTable = window.document.querySelector("#manualReport table");
+eq(!!manualTable, true, "manual amount table renders");
+const manualHead = [...manualTable.querySelectorAll("thead th")].map(th => th.textContent.trim());
+eq(manualHead.includes("کارشناس"), true, "manual amount table has an expert column");
+eq(manualTable.querySelector("tbody tr").textContent.includes("سعید مصدق"), true, "manual amount row shows the expert name from branch requests");
+eq(App.manualRowExperts(App.state.manual[0]).join(","), "سعید مصدق", "manual expert helper reads the expert of that payment type");
+App.state.reqs = savedReqsForManual;
+App.state.manual = savedManualForManual;
+App.buildManualReport();
 
 /* keep a copy for the python/openpyxl validation step */
 writeFileSync("test-out.xlsx", Buffer.from(xlsxAb));

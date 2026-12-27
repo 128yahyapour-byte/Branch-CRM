@@ -308,7 +308,7 @@
   .kbox .stat small { color: var(--ink-2); font-size: 12px; display: block; }
   .kbox .stat b { font-family: "B Koodak", "BKoodak", "B Nazanin", Tahoma, sans-serif; direction: ltr; unicode-bidi: plaintext; text-align: left; display: block; font-size: 17px; margin: 2px 0; }
   /* جدول ماشین حساب صندوق‌ها: ستون‌های روشن‌تر و رنگ مخصوص هر صندوق */
-  table.calc-grid { width: 100%; min-width: 660px; border-collapse: separate; border-spacing: 0; font-size: 14px; background: #fff; }
+  table.calc-grid { width: 100%; min-width: 780px; border-collapse: separate; border-spacing: 0; font-size: 14px; background: #fff; }
   table.calc-grid thead th { background: var(--teal-deep); color: #fff; padding: 12px 14px; font-size: 13px; font-weight: bold; border: 0; position: static; }
   table.calc-grid tbody tr { --fund: var(--teal); --fund-bg: #eef4f5; }
   table.calc-grid tbody tr.cf-ganjineh { --fund: #1e7d5b; --fund-bg: #e8f5ef; }
@@ -316,6 +316,7 @@
   table.calc-grid tbody tr.cf-edbi { --fund: #a05a00; --fund-bg: #fbf1e1; }
   table.calc-grid tbody tr.cf-padash { --fund: #8e3fa8; --fund-bg: #f4ebf9; }
   table.calc-grid tbody tr.cf-bank { --fund: #4f626a; --fund-bg: #eef2f4; }
+  table.calc-grid tbody tr.cf-crowd { --fund: #b11f45; --fund-bg: #fcedf1; }
   table.calc-grid tbody td { padding: 13px 14px; border-bottom: 1px solid #edf0ef; vertical-align: middle; background: #fff; }
   table.calc-grid tbody tr:last-child td { border-bottom: 0; }
   table.calc-grid tbody tr td:first-child { border-inline-start: 6px solid var(--fund); }
@@ -534,7 +535,7 @@
     body.printing-learn #hub .hub-user, body.printing-learn #hub .crest { display:none !important; }
     .disc-tools { display:none !important; }
     /* صافی مغایرت‌ها روی کاغذ اثر ندارد: نوار صافی و یادآور نمی‌آید و همهٔ سطرها و بخش‌ها کامل چاپ می‌شوند */
-    .disc-filter, #discNote, #discNone { display:none !important; }
+    .disc-filter, #discNote, #discNone, .disc-sec-filter, .disc-sec-none { display:none !important; }
     tr.filt-off { display:table-row !important; }
     details.disc.filt-off { display:block !important; }
     /* چاپ چک‌لیست: فقط سند پیگیری روی کاغذ می‌رود */
@@ -1511,6 +1512,14 @@
     }
     #discCount { display: inline-block; background: #fff; border: 1px solid var(--line); color: var(--ink-2); border-radius: 999px; padding: 7px 13px; font-size: 12px; font-weight: 600; }
     #discClear { min-height: 42px; border-radius: 11px; font-size: 12.5px; }
+    .disc-sec-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 12px 10px; }
+    .disc-sec-filter .learn-label { margin: 0; font-size: 11px; font-weight: 600; color: var(--ink-3); }
+    .disc-sec-filter input[type=search] {
+      min-height: 36px; flex: 1 1 180px; max-width: 280px; border: 1px solid var(--line-2); border-radius: 10px;
+      padding: 5px 10px; background: #fff; color: var(--ink); font: inherit; font-size: 12.5px; box-shadow: var(--shadow-xs);
+    }
+    .disc-sec-filter input[type=search]:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(14, 122, 99, .13); }
+    .disc-sec-none { margin: 0 12px 10px; }
 
     /* ---------- جدول‌ها: سبک، باز، خوانا ---------- */
     .wrap {
@@ -1671,6 +1680,12 @@
     .calc-fund small { color: var(--ink-2); font-size: 11.5px; }
     .calc-eff { border: 0; background: var(--fund-bg); color: var(--fund); font-weight: 700; padding: 3px 11px; }
     .calc-legend { margin-top: 12px; color: var(--ink-2); font-size: 12px; }
+    .crowd-box { margin-top: 22px; padding-top: 16px; border-top: 1px dashed var(--line); }
+    .crowd-box h4 { margin: 0 0 4px; font-size: 15px; font-weight: 800; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+    .crowd-box h4::before { content: ""; width: 4px; height: 17px; border-radius: 999px; background: var(--crimson); flex: none; }
+    .crowd-box .hub-note { margin: 0 0 10px; }
+    table.calc-grid.crowd-grid { min-width: 480px; }
+    table.calc-grid.crowd-grid tbody tr td.best { background: #fcedf1; color: #8c1536; box-shadow: inset 0 0 0 1px #f0c6d2; }
     .calc-legend i { border-color: #9fd0b8; background: #ecf8f2; border-radius: 5px; }
 
     /* ---------- متفرقه ---------- */
@@ -2809,6 +2824,33 @@ function paymentFunds(reqs) {
   }
   return [...funds.values()].sort((a, b) => a.name.localeCompare(b.name, "fa"));
 }
+/* کارشناس‌های هر ردیف تطبیق مبلغ: از درخواست‌های صدور همان صندوق و همان نوع پرداخت در فایل برنچ */
+const manualRowFund = row => {
+  const label = String((row && row.label) || "");
+  for (const [kind, payLabel] of [["pos", "پوز"], ["bank", "فیش بانکی و مجازی"]]) {
+    if (label.startsWith(payLabel + " ")) {
+      return { kind, fund: label.slice(payLabel.length + 1).replace(/^صندوق\s+/, "").trim() };
+    }
+  }
+  return { kind: "", fund: "" };
+};
+function manualRowExperts(row) {
+  const info = manualRowFund(row);
+  if (!info.fund) return [];
+  const wanted = fundCanon(info.fund).key || normName(info.fund);
+  if (!wanted) return [];
+  const names = new Set();
+  for (const r of state.reqs || []) {
+    if (r.dir !== "صدور") continue;
+    if (info.kind === "pos" && !isPosPayment(r.pay)) continue;
+    if (info.kind === "bank" && !isBankPayment(r.pay)) continue;
+    const key = fundCanon(r.fund).key || normName(r.fund);
+    if (key !== wanted) continue;
+    const name = expertName(r.reg);
+    if (name) names.add(name);
+  }
+  return [...names].sort((a, b) => a.localeCompare(b, "fa"));
+}
 function buildManualReport() {
   const rows = state.manual;
   if (!rows.length) {
@@ -2816,14 +2858,15 @@ function buildManualReport() {
     return;
   }
   const h = table(
-    ["عنوان", "عدد وارد‌شده", "مبنای فایل برنچ", "اختلاف", "نتیجه"],
+    ["عنوان", "کارشناس", "عدد وارد‌شده", "مبنای فایل برنچ", "اختلاف", "نتیجه"],
     rows.map(r => [
       escHtml(r.label),
+      expCell(manualRowExperts(r), null),
       r.entered === null ? '<span class="muted">وارد نشده</span>' : money(r.entered),
       money(r.expected),
       r.entered === null ? "—" : fa(r.entered - r.expected),
       r.entered === null ? '<span class="tag-warn">قابل بررسی نبود</span>' : r.ok ? '<span class="tag-ok">مطابق است ✓</span>' : '<span class="tag-bad">مغایرت دارد</span>'
-    ]), [1, 2, 3]);
+    ]), [2, 3, 4]);
   const badN = rows.filter(r => r.ok === false).length;
   const blankN = rows.filter(r => r.ok === null).length;
   const notice = (badN ? '<div class="msg err">' + fa(badN) + " مورد مغایرت بین مبالغ اعلام‌شده و برنچ یافت شد.</div>" : "") +
@@ -2867,6 +2910,8 @@ const expCell = (names, map) => {
     return '<span class="exp-chip' + (tone >= 0 ? " exp-t" + tone : "") + '">' + escHtml(n) + "</span>";
   }).join("");
 };
+/* کارشناس اختلاف مبلغ: ثبت‌کنندهٔ درخواست در برنچ، وگرنه مالک/ایجادکنندهٔ تیکت در CRM */
+const amtExpert = p => expertName(p && p.req && p.req.reg) || (p && p.tkt && (String(p.tkt.owner || "").trim() || String(p.tkt.createdBy || "").trim())) || "—";
 /* کد ملی مشتری: خودِ شماره و دکمهٔ کپی در کنارش */
 const nidCell = nid => {
   const raw = String(nid ?? "").trim();
@@ -3041,7 +3086,7 @@ function discRoster(d) {
   for (const g of groupDiscrepancies(d.tktAlone || [])) { g.experts.forEach(x => add(experts, x)); g.funds.forEach(x => add(funds, x)); }
   for (const t of d.tktDup || []) { add(experts, t.owner); add(funds, t.fund); }
   for (const t of d.tktCanceled || []) { add(experts, t.owner); add(funds, t.fund); }
-  for (const p of d.amtDiff || []) { add(experts, expertName(p.req.reg) || p.tkt.owner); add(funds, p.req.fund); }
+  for (const p of d.amtDiff || []) { add(experts, amtExpert(p)); add(funds, p.req.fund); }
   const byFa = (a, b) => a.localeCompare(b, "fa");
   return { experts: [...experts.values()].sort(byFa), funds: [...funds.values()].sort(byFa) };
 }
@@ -3061,7 +3106,8 @@ function discFilterSync(roster) {
   if (typeof f.q !== "string") f.q = "";
   return f;
 }
-const discFilterActive = () => { const f = state.discFilter || {}; return !!(discNorm(f.q) || f.expert || f.fund || f.type); };
+const discSecActive = () => Object.values(state.discSec || {}).some(v => discNorm(v));
+const discFilterActive = () => { const f = state.discFilter || {}; return !!(discNorm(f.q) || f.expert || f.fund || f.type || discSecActive()); };
 /* اعمال صافی روی همهٔ جدول‌های مغایرت: سطرها و بخش‌های بی‌مورد پنهان می‌شوند و شمارنده به‌روز می‌شود */
 function applyDiscFilter() {
   const f = state.discFilter || {};
@@ -3071,6 +3117,7 @@ function applyDiscFilter() {
   for (const details of document.querySelectorAll("#sDisc details.disc")) {
     const kind = details.dataset.kind || "";
     const secOff = !!ty && kind !== ty;
+    const secQ = discNorm((state.discSec || {})[kind] || "");
     let secShown = 0;
     for (const tr of details.querySelectorAll("tbody tr")) {
       total++;
@@ -3082,11 +3129,16 @@ function applyDiscFilter() {
       }
       if (ok && ex) ok = String(d.exps || "").split("|").some(x => discNorm(x) === ex);
       if (ok && fu) ok = String(d.funds || "").split("|").some(x => discNorm(x) === fu);
+      /* جست‌وجوی کارشناس در همان بخش: نام کارشناس را جزئی و بی‌حساس به فاصله می‌سنجد */
+      if (ok && secQ) ok = String(d.exps || "").split("|").some(x => discNorm(x).includes(secQ));
       tr.classList.toggle("filt-off", !ok);
       if (ok) { secShown++; shown++; }
     }
-    /* با صافی فعال، بخش بی‌سطر پنهان می‌شود؛ بی صافی، بخش‌ها با پیام خودشان می‌مانند */
-    details.classList.toggle("filt-off", secOff || (active && !secShown));
+    /* با صافی فعال، بخش بی‌سطر پنهان می‌شود؛ اگر در خود بخش جست‌وجوی کارشناس باشد، بخش با پیام خودش می‌ماند */
+    const hasLocal = !!secQ;
+    details.classList.toggle("filt-off", secOff || (active && !secShown && !hasLocal));
+    const secNone = details.querySelector(".disc-sec-none");
+    if (secNone) secNone.classList.toggle("hidden", !(hasLocal && !secShown));
   }
   const cnt = $("discCount");
   if (cnt) cnt.textContent = "نمایش " + fa(shown) + " از " + fa(total) + " مورد";
@@ -3182,9 +3234,17 @@ function render() {
     state.expertCrm.map(o => [escHtml(o.name), fa(o.total), fa(o.active), fa(o.done), fa(o.regBuy), money(o.regBuyA), fa(o.regSell), money(o.regSellA),
       o.bad ? '<span class="tag-bad">' + fa(o.bad) + "</span>" : "—"]), 1), "", "ok", "users");
 
-  const discSection = (kind, title, rows, head, numCols) => '<details class="disc"' + (rows.length ? " open" : "") + ' data-kind="' + kind + '"><summary>' + title + " — " +
-    (rows.length ? '<span class="badge bad">' + fa(rows.length) + "</span>" : '<span class="badge">۰</span>') + "</summary>" +
-    (rows.length ? table(head, rows, numCols) : '<div class="none-ok">موردی یافت نشد</div>') + "</details>";
+  const discSection = (kind, title, rows, head, numCols) => {
+    const secQ = (state.discSec && state.discSec[kind]) || "";
+    return '<details class="disc"' + (rows.length ? " open" : "") + ' data-kind="' + kind + '"><summary>' + title + " — " +
+      (rows.length ? '<span class="badge bad">' + fa(rows.length) + "</span>" : '<span class="badge">۰</span>') + "</summary>" +
+      (rows.length
+        ? '<div class="disc-sec-filter"><label class="learn-label" for="discSec_' + kind + '">جست‌وجوی کارشناس در این بخش</label>' +
+          '<input type="search" id="discSec_' + kind + '" class="disc-sec-q" data-disc-sec="' + kind + '" value="' + escAttr(secQ) + '" placeholder="نام کارشناس…" autocomplete="off"></div>' +
+          '<div class="none-ok disc-sec-none hidden" role="status">موردی با این کارشناس در این بخش نیست</div>' +
+          table(head, rows, numCols)
+        : '<div class="none-ok">موردی یافت نشد</div>') + "</details>";
+  };
   const roster = discRoster(d);
   const flt = discFilterSync(roster);
   const toneMap = expertToneMap(roster.experts);
@@ -3223,7 +3283,7 @@ function render() {
   const amtRows = d.amtDiff.map(p => {
     const nos = p.reqs && p.reqs.length > 1 ? p.reqs.map(r => r.no).join(" + ") : p.req.no;
     const sum = p.reqs && p.reqs.length > 1 ? p.reqs.reduce((a, r) => a + (r.amount || 0), 0) : p.req.amount;
-    const exp = expertName(p.req.reg) || p.tkt.owner || "—";
+    const exp = amtExpert(p);
     return discRow([escHtml(nos), escHtml(p.req.name), nidCell(p.req.nid), escHtml(p.req.fund), money(sum), money(p.tkt.amount), expCell([exp], toneMap), escHtml(p.tkt.id),
       noteCell({ cust: p.req.name, nid: p.req.nid, kind: "amt" })],
       "amt", { cust: p.req.name, nid: p.req.nid, exps: [exp], funds: [p.req.fund] });
@@ -3880,8 +3940,8 @@ function buildExportSheets() {
       r.entered === null ? "" : r.entered - r.expected, r.ok === null ? "وارد نشده" : r.ok ? "مطابق" : "مغایرت"])
   ]});
   sheets.push({ name: "تطبیق اعداد", rows: [
-    ["عنوان", "عدد وارد‌شده", "مبنای فایل برنچ", "اختلاف", "نتیجه"],
-    ...state.manual.map(r => [r.label, r.entered === null ? "" : r.entered, r.expected,
+    ["عنوان", "کارشناس", "عدد وارد‌شده", "مبنای فایل برنچ", "اختلاف", "نتیجه"],
+    ...state.manual.map(r => [r.label, manualRowExperts(r).join("، "), r.entered === null ? "" : r.entered, r.expected,
       r.entered === null ? "" : r.entered - r.expected, r.ok === null ? "وارد نشده" : r.ok ? "مطابق" : "مغایرت"])
   ]});
   sheets.push({ name: "عملکرد صندوق", rows: [
@@ -3932,7 +3992,7 @@ function buildExportSheets() {
     ...d.amtDiff.map(p => {
       const nos = p.reqs && p.reqs.length > 1 ? p.reqs.map(r => r.no).join(" + ") : p.req.no;
       const sum = p.reqs && p.reqs.length > 1 ? p.reqs.reduce((a, r) => a + (r.amount || 0), 0) : p.req.amount;
-      return [nos, p.req.name, p.req.nid, p.req.fund, sum, p.tkt.amount, expertName(p.req.reg) || p.tkt.owner || "", p.tkt.id];
+      return [nos, p.req.name, p.req.nid, p.req.fund, sum, p.tkt.amount, amtExpert(p) === "—" ? "" : amtExpert(p), p.tkt.id];
     })
   ]});
   sheets.push({ name: "چک‌لیست پیگیری", rows: checklistSheetRows(checklistGroups()) });
@@ -3969,7 +4029,7 @@ function checklistItems(disc) {
   for (const t of d.tktDup || []) add(t.owner, 2, CHECK_KINDS[2], t.id, t.cust, t.fund, t.amount, t.nid);
   for (const p of d.amtDiff || []) {
     const many = !!(p.reqs && p.reqs.length > 1);
-    add(expertName(p.req.reg) || p.tkt.owner, 3, CHECK_KINDS[3] + " (مبلغ تیکت: " + money(p.tkt.amount) + ")",
+    add(amtExpert(p), 3, CHECK_KINDS[3] + " (مبلغ تیکت: " + money(p.tkt.amount) + ")",
       many ? p.reqs.map(r => r.no).join(" + ") : p.req.no,
       p.req.name, p.req.fund,
       many ? p.reqs.reduce((a, r) => a + (r.amount || 0), 0) : p.req.amount, p.req.nid);
@@ -4104,6 +4164,7 @@ function clearReport() {
   state.regConfirmed = false;
   state.regManual = [];
   state.regBasis = null;
+  state.discSec = {};
   if (state.sourceFiles) delete state.sourceFiles.crm;
   for (const id of ["scope", "reportLine", "verdict", "kpis", "report", "manualReport"]) $(id).textContent = "";
   for (const key of ["disc", "totals", "fundPerf", "expertBranch", "expertCrm", "expertCompare", "days", "branches", "sites", "day", "ticketBreakdown", "trend"]) delete state[key];
@@ -5152,10 +5213,19 @@ function closeChecklist() {
 $("report").addEventListener("click", e => { if (e.target.closest("[data-checklist]")) openChecklist(); });
 /* صافی مغایرت‌ها: جست‌وجو و سه فهرست کشویی هم‌زمان روی همهٔ جدول‌ها؛ فقط روی همین نما اثر دارد */
 $("report").addEventListener("input", e => {
-  if (!e.target || e.target.id !== "discQ") return;
-  const f = state.discFilter || (state.discFilter = { q: "", expert: "", fund: "", type: "" });
-  f.q = e.target.value || "";
-  applyDiscFilter();
+  if (!e.target) return;
+  if (e.target.id === "discQ") {
+    const f = state.discFilter || (state.discFilter = { q: "", expert: "", fund: "", type: "" });
+    f.q = e.target.value || "";
+    applyDiscFilter();
+    return;
+  }
+  if (e.target.classList && e.target.classList.contains("disc-sec-q")) {
+    const kind = e.target.dataset.discSec || "";
+    state.discSec = state.discSec || {};
+    state.discSec[kind] = e.target.value || "";
+    applyDiscFilter();
+  }
 });
 $("report").addEventListener("change", e => {
   const t = e.target;
@@ -5170,7 +5240,9 @@ $("report").addEventListener("click", e => {
   if (!e.target.closest("#discClear")) return;
   const f = state.discFilter || (state.discFilter = { q: "", expert: "", fund: "", type: "" });
   f.q = ""; f.expert = ""; f.fund = ""; f.type = "";
+  if (state.discSec) for (const k of Object.keys(state.discSec)) state.discSec[k] = "";
   for (const id of ["discQ", "discExpert", "discFund", "discType"]) { const el = $(id); if (el) el.value = ""; }
+  for (const el of document.querySelectorAll("#sDisc .disc-sec-q")) el.value = "";
   applyDiscFilter();
 });
 $("checklistClose").onclick = closeChecklist;
@@ -5460,17 +5532,17 @@ async function openSettingsPanel() {
       ["آرشیو", "ذخیره خودکار گزارش‌ها روی رایانهٔ اصلی شعبه؛ همهٔ سیستم‌های شبکه همان آرشیو، یادداشت‌ها و نرخ‌ها را می‌بینند"],
       ["دسترسی شبکه", lanClient ? "این سیستم از طریق شبکهٔ شعبه به سرور رایانهٔ اصلی وصل است" : (lanOk ? "فعال — نشانی‌ها در پایین همین صفحه" : (typeof desktop?.lanGet === "function" ? "در انتظار اتصال شبکه" : "نیازمند نصاب تازه پوسته"))]
     ]) +
-    "<h3>سود صندوق‌ها (نرخ سالانه)</h3>" +
-    '<p class="hub-note">نرخ سود سالانهٔ هر صندوق را همین‌جا به درصد وارد و ذخیره کنید؛ ماشین حساب صندوق‌ها با همین عددها حساب می‌کند و خانهٔ خالی به نرخ پیش‌فرض برنامه برمی‌گردد. نرخ‌ها روی رایانهٔ اصلی شعبه ذخیره و از نشانی شبکه به رایانه‌های دیگر هم داده می‌شود.</p>' +
+    "<h3>سود صندوق‌ها و ای بی کراد (نرخ سالانه)</h3>" +
+    '<p class="hub-note">نرخ سود سالانهٔ هر صندوق و ای بی کراد را همین‌جا به درصد وارد و ذخیره کنید؛ ماشین حساب با همین عددها حساب می‌کند و خانهٔ خالی به نرخ پیش‌فرض برنامه برمی‌گردد. نرخ‌ها روی رایانهٔ اصلی شعبه ذخیره و از نشانی شبکه به رایانه‌های دیگر هم داده می‌شود.</p>' +
     '<div class="scope-fields">' +
-    CALC_FUNDS.map(f => {
+    CALC_RATE_ITEMS.map(f => {
       const rate = Number(fundRates[f.id]) > 0 ? String(fundRates[f.id]) : "";
       return '<div><label class="field" for="rate_' + f.id + '">' + escHtml(f.short) + ' (درصد)</label>' +
         '<input class="control num" id="rate_' + f.id + '" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="مثلاً 30" value="' + escAttr(rate) + '"></div>';
     }).join("") +
     "</div>" +
     '<div class="feedback" id="fundRatesMsg" aria-live="polite"></div>' +
-    '<div class="actions"><button type="button" id="saveFundRates">ذخیرهٔ نرخ سود صندوق‌ها</button></div>' +
+    '<div class="actions"><button type="button" id="saveFundRates">ذخیرهٔ نرخ سود صندوق‌ها و ای بی کراد</button></div>' +
     "<h3>مسیر ذخیره گزارش‌ها</h3>" +
     '<p class="hub-note">در این مسیر برای هر گزارش این ساختار ساخته می‌شود: «گزارشات روزانه ← شعبه ← سال ← ماه ← روز ← ساعت و شماره گزارش» و فایل‌های همان گزارش (اکسل، PDF، فایل برنچ و فایل CRM) در آن ذخیره می‌شود.</p>' +
     (canSaveDir ?
@@ -6053,8 +6125,11 @@ const CALC_FUNDS = [
   { id: "edbi", name: "صندوق سرمایه‌گذاری اندوخته توسعه صادرات آرمانی", short: "اندوخته آرمانی", manager: "تأمین سرمایه تمدن", site: "edbifund.ir" },
   { id: "padash", name: "صندوق سرمایه‌گذاری پاداش اعتماد تمدن", short: "پاداش اعتماد تمدن", manager: "تأمین سرمایه تمدن", site: "padashetemadfund.ir" }
 ];
+/* آیتم جداگانهٔ ماشین حساب: ای بی کراد (تأمین مالی جمعی) — نرخ سالانهٔ پیش‌فرض ۳۴٪ و در تنظیمات قابل تغییر */
+const CALC_CROWD = { id: "crowd", name: "ای بی کراد", short: "ای بی کراد" };
+const CALC_RATE_ITEMS = CALC_FUNDS.concat([CALC_CROWD]);
 /* نرخ سالانهٔ پیش‌فرض (درصد) — تا ماشین حساب روی هر سیستمی بی‌نیاز از تنظیم کار کند؛ در تنظیمات قابل تغییر است */
-const CALC_DEFAULT_RATES = { ganjineh: 29, tadavom: 39.5, edbi: 29.1, padash: 31.2 };
+const CALC_DEFAULT_RATES = { ganjineh: 29, tadavom: 39.5, edbi: 29.1, padash: 31.2, crowd: 34 };
 /* نرخ سود سالانه‌ای که کاربر در «تنظیمات» وارد می‌کند. روی رایانهٔ اصلی شعبه در تنظیمات پوسته هم
    نگه داشته می‌شود و از نشانی شبکه به رایانه‌های دیگر داده می‌شود تا همه یک عدد را ببینند. */
 const FUND_RATES_KEY = "gozareshgiri-fund-rates";
@@ -6069,7 +6144,7 @@ function writeFundRates(map) {
 }
 const cleanFundRates = input => {
   const out = {};
-  for (const f of CALC_FUNDS) {
+  for (const f of CALC_RATE_ITEMS) {
     const v = Number(input && input[f.id]);
     if (Number.isFinite(v) && v > 0 && v <= 200) out[f.id] = v;
   }
@@ -6176,13 +6251,14 @@ function openFundCalc() {
   $("hubView").classList.remove("hidden");
   $("hubView").innerHTML =
     "<h3>ماشین حساب صندوق‌ها</h3>" +
-    '<p class="hub-note">مبلغ را به ریال وارد کنید و مدت نگهداری را از کلیدهای زیر انتخاب کنید؛ سود روزانه، سود ماهانه، سود همان مدت و نرخ مؤثر همهٔ صندوق‌ها یک‌جا نشان داده می‌شود. نرخ‌های پیش‌فرض همراه برنامه است و اگر نرخی عوض شود در «تنظیمات» به‌روز می‌شود.</p>' +
+    '<p class="hub-note">مبلغ را به ریال وارد کنید و مدت نگهداری را از کلیدهای زیر انتخاب کنید؛ سود روزانه، سود ماهانه، سود همان مدت، نرخ مؤثر و مبلغ سود مؤثر همهٔ صندوق‌ها یک‌جا نشان داده می‌شود و سود ای بی کراد برای یک ماه، سه ماه و یک سال در جدولی جدا محاسبه می‌شود. نرخ‌های پیش‌فرض همراه برنامه است و اگر نرخی عوض شود در «تنظیمات» به‌روز می‌شود.</p>' +
     '<label class="field" for="calcAmount">مبلغ (ریال)</label>' +
     '<input class="control num" id="calcAmount" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="مثلاً 100,000,000">' +
     '<div class="muted" id="calcWords" aria-live="polite"></div>' +
     '<div class="chips" id="calcPeriodChips" role="group" aria-label="مدت نگهداری"></div>' +
     '<div id="calcTable" aria-live="polite"></div>' +
-    '<div class="actions"><button type="button" class="secondary" id="calcSettings">تنظیم نرخ سود صندوق‌ها</button></div>' +
+    '<div id="crowdCalc" aria-live="polite"></div>' +
+    '<div class="actions"><button type="button" class="secondary" id="calcSettings">تنظیم نرخ سود صندوق‌ها و ای بی کراد</button></div>' +
     '<p class="hub-note" id="calcBasis"></p>';
   let rates = readFundRates();
   const amountNum = () => Number(digits($("calcAmount").value)) || 0;
@@ -6198,27 +6274,31 @@ function openFundCalc() {
       '<button type="button" class="secondary' + (days === d ? " on" : "") + '" data-calc-days="' + d + '" aria-pressed="' + (days === d ? "true" : "false") + '">' + label + "</button>").join("");
     if (!entered) {
       $("calcTable").innerHTML = '<p class="msg pending">نرخ سود صندوق‌ها وارد نشده است؛ از دکمهٔ پایین به تنظیمات بروید و نرخ هر صندوق را وارد کنید.</p>';
+      if ($("crowdCalc")) $("crowdCalc").innerHTML = "";
       return;
     }
     if (!amount) {
       $("calcTable").innerHTML = '<p class="msg pending">مبلغ را وارد کنید تا سود همهٔ صندوق‌ها نشان داده شود.</p>';
+      if ($("crowdCalc")) $("crowdCalc").innerHTML = "";
       return;
     }
     const periodHead = days === 365 ? "مجموع سود در یک سال" : "سود " + period[0];
-    const head = ["صندوق", "سود روزانه", "سود ماهانه", periodHead, "سود موثر"];
+    const head = ["صندوق", "سود روزانه", "سود ماهانه", periodHead, "سود موثر", "مبلغ سود موثر"];
     const rows = CALC_FUNDS.map(f => ({ cls: "cf-" + f.id, name: f.short, rate: Number(rates[f.id]) > 0 ? Number(rates[f.id]) : null }));
     /* سپردهٔ بانکی در انتهای همان لیست */
     rows.push({ cls: "cf-bank", name: "سپردهٔ بانکی", rate: CALC_BANK_RATE });
     for (const r of rows) {
-      if (r.rate === null) { r.daily = r.monthly = r.period = r.eff = null; continue; }
+      if (r.rate === null) { r.daily = r.monthly = r.period = r.eff = r.effAmt = null; continue; }
       const daily = calcProfit(amount, 1, r.rate, true).profit;
       r.daily = daily;
       r.monthly = daily * 30;
       r.period = calcProfit(amount, days, r.rate, true).profit;
-      r.eff = (calcProfit(amount, 365, r.rate, true).profit / amount) * 100;
+      const yearProfit = calcProfit(amount, 365, r.rate, true).profit;
+      r.effAmt = yearProfit;
+      r.eff = (yearProfit / amount) * 100;
     }
     const top = key => Math.max(...rows.filter(r => r[key] !== null).map(r => r[key]));
-    const best = { daily: top("daily"), monthly: top("monthly"), period: top("period"), eff: top("eff") };
+    const best = { daily: top("daily"), monthly: top("monthly"), period: top("period"), eff: top("eff"), effAmt: top("effAmt") };
     const moneyCell = (v, key) => v === null
       ? '<td class="num muted">—</td>'
       : '<td class="num' + (v === best[key] ? " best" : "") + '">' + money(v) + "</td>";
@@ -6230,11 +6310,30 @@ function openFundCalc() {
         (r.rate === null ? "نرخ در تنظیمات وارد نشده" : "نرخ سالانه: " + calcPct(r.rate)) + "</small></span></div></td>" +
         moneyCell(r.daily, "daily") + moneyCell(r.monthly, "monthly") + moneyCell(r.period, "period") +
         (r.eff === null ? '<td class="num muted">—</td>' : '<td class="num"><span class="calc-eff">' + calcPct(r.eff) + "</span></td>") +
+        moneyCell(r.effAmt, "effAmt") +
         "</tr>";
     }
     html += "</tbody></table></div>" +
       '<p class="calc-legend"><i aria-hidden="true"></i><span>خانه‌های سبز بیشترین سود هر ستون را نشان می‌دهند؛ رنگ هر ردیف مخصوص همان صندوق است.</span></p>';
     $("calcTable").innerHTML = html;
+    /* جدول جداگانهٔ ای بی کراد: سود یک ماه، سه ماه و یک سال با نرخ سالانهٔ خودش */
+    const crowdRate = Number(rates.crowd) > 0 ? Number(rates.crowd) : CALC_DEFAULT_RATES.crowd;
+    const crowdMonth = calcProfit(amount, 30, crowdRate, false).profit;
+    const crowdQuarter = calcProfit(amount, 90, crowdRate, false).profit;
+    const crowdYear = calcProfit(amount, 365, crowdRate, false).profit;
+    if ($("crowdCalc")) {
+      $("crowdCalc").innerHTML =
+        '<div class="crowd-box"><h4>ای بی کراد</h4>' +
+        '<p class="hub-note">سود این طرح با نرخ سالانهٔ ' + calcPct(crowdRate) + ' محاسبه شده است؛ حداقل دورهٔ مشارکت ۱۲ ماه و پرداخت سود فصلی است و سودهای زیر بدون سرمایه‌گذاری مجدد و به نسبت روزها حساب شده‌اند. نرخ را می‌توانید در تنظیمات تغییر دهید.</p>' +
+        '<div class="wrap calc-wrap" tabindex="0" role="region" aria-label="جدول سود ای بی کراد"><table class="calc-grid crowd-grid"><thead><tr>' +
+        '<th scope="col">طرح</th><th scope="col" class="num">سود یک ماه</th><th scope="col" class="num">سود سه ماه</th><th scope="col" class="num">سود یک سال</th>' +
+        "</tr></thead><tbody>" +
+        '<tr class="cf-crowd"><td><div class="calc-fund"><span class="fund-dot" aria-hidden="true"></span><span><b>ای بی کراد</b><small>نرخ سالانه: ' + calcPct(crowdRate) + "</small></span></div></td>" +
+        '<td class="num">' + money(crowdMonth) + "</td>" +
+        '<td class="num">' + money(crowdQuarter) + "</td>" +
+        '<td class="num best">' + money(crowdYear) + "</td>" +
+        "</tr></tbody></table></div></div>";
+    }
   };
   $("calcAmount").value = calcState.amount ? calcGroupDigits(String(calcState.amount)) : "";
   $("calcAmount").oninput = e => {
@@ -6300,7 +6399,7 @@ document.addEventListener("click", e => {
   if (d && d.tagName === "DETAILS") d.open = true;
 });
 
-window.App = { state, findBranchScopes, scopedTickets, filterBranchTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows, fundOK, fundCanon, FUND_DIRECTORY, ticketBreakdown, regBasisCounts, checklistGroups, checklistText, LEARN_KB, learnReportTarget, LEARN_REPORT_RULES, REPORT_SECTION_GUIDES, openReportSection, openLearnItem, branchKey, archiveMonthLabel, archiveMonths, archivePrevItem, archiveCompareRows, archiveMetricsSnapshot, archiveIssueCount, money, jAddDays, jSerial, trendMetrics, trendSummary, svgTrend, trendSheetRows, refreshTrend, readMonthSummary, ensureMonthSummary, monthSummarySheetRows, monthSummaryOfBranch, monthSummaryFromItems, arcPrevLatest, arcPrevLiveItem, arcPrevHtml, refreshArcPrev, render, applyDiscFilter, checklistHtml, discNotesForReport, archiveMonthHtml, calcProfit, CALC_FUNDS, openFundCalc, faWords, calcGroupDigits, settingsPbkdf2, settingsUnlocked, refreshFundRates, SHARED, detectShared, sharedArchiveList, sharedArchiveSave, sharedArchiveExport, sharedArchiveItem, refreshDiscNotes, readDiscNotes, saveDiscNote, archiveAvailable, enableArchiveUi, archiveRowActions, openArchiveBranchView, renderArchiveBranchView };
+window.App = { state, findBranchScopes, scopedTickets, filterBranchTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows, fundOK, fundCanon, FUND_DIRECTORY, ticketBreakdown, regBasisCounts, checklistGroups, checklistText, LEARN_KB, learnReportTarget, LEARN_REPORT_RULES, REPORT_SECTION_GUIDES, openReportSection, openLearnItem, branchKey, archiveMonthLabel, archiveMonths, archivePrevItem, archiveCompareRows, archiveMetricsSnapshot, archiveIssueCount, money, jAddDays, jSerial, trendMetrics, trendSummary, svgTrend, trendSheetRows, refreshTrend, readMonthSummary, ensureMonthSummary, monthSummarySheetRows, monthSummaryOfBranch, monthSummaryFromItems, arcPrevLatest, arcPrevLiveItem, arcPrevHtml, refreshArcPrev, render, applyDiscFilter, checklistHtml, discNotesForReport, archiveMonthHtml, calcProfit, CALC_FUNDS, CALC_CROWD, openFundCalc, faWords, calcGroupDigits, settingsPbkdf2, settingsUnlocked, refreshFundRates, SHARED, detectShared, sharedArchiveList, sharedArchiveSave, sharedArchiveExport, sharedArchiveItem, refreshDiscNotes, readDiscNotes, saveDiscNote, archiveAvailable, enableArchiveUi, archiveRowActions, openArchiveBranchView, renderArchiveBranchView, buildManualReport, manualRowExperts };
 </script>
 </body>
 </html>
