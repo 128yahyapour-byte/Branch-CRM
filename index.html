@@ -154,18 +154,6 @@
   .expert-legend i { display: inline-block; width: 10px; height: 10px; margin-left: 5px; border-radius: 3px; vertical-align: -1px; }
   .expert-legend i.done { background: var(--teal); }
   .expert-legend i.active { background: var(--gold); }
-  /* روند ۳۰ روزه شعبه: نمودار خطی SVG (بدون کتابخانه) و سطر جمع‌بندی */
-  .trend svg { display: block; width: 100%; max-width: 100%; height: auto; font-family: inherit; }
-  .trend-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--ink-2); font-size: 12px; margin-top: 4px; }
-  .trend-legend span { white-space: nowrap; }
-  .trend-legend i { display: inline-block; width: 10px; height: 10px; margin-left: 5px; border-radius: 3px; vertical-align: -1px; }
-  .trend-legend i.issues { background: #b3261e; }
-  .trend-legend i.buy { background: #16656d; }
-  .trend-legend i.sell { background: #c98a2d; }
-  .trend-legend i.gap { background: #eff4f3; border: 1px solid #c9d4d1; }
-  .trend-sum { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 13px; }
-  .trend-sum span { white-space: nowrap; }
-  .trend-sum b { color: var(--teal-deep); }
   .foot { text-align: center; color: var(--ink-2); font-size: 11.5px; margin-top: 26px; }
   .archive-overlay { position: fixed; inset: 0; background: rgba(14,42,49,.55); display: grid; place-items: center; z-index: 40; padding: 20px; }
   .archive-panel { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; width: min(560px, 100%); max-height: 80vh; overflow: auto; box-shadow: 0 12px 40px rgba(14,42,49,.25); }
@@ -1015,11 +1003,6 @@
     .expert-bar { background: #eaf3f0; height: 15px; }
     .expert-bar .done { background: linear-gradient(90deg, var(--teal), var(--teal-2)); }
     .expert-bar .active { background: linear-gradient(90deg, var(--gold), #e0a43c); }
-    .trend-legend i.issues { background: var(--bad); }
-    .trend-legend i.buy { background: var(--teal); }
-    .trend-legend i.sell { background: var(--gold); }
-    .trend-sum { border-top-color: var(--line); }
-    .trend-sum b { color: var(--teal-deep); }
 
     /* بایگانی شعبه و چک‌لیست */
     .archive-overlay { background: rgba(6,28,23,.55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); padding: 18px; }
@@ -1356,7 +1339,7 @@
       background: #f1f6f5; color: var(--ink-2); font-size: 12px; font-weight: 700; letter-spacing: .1px;
       border: 1px solid var(--line);
     }
-    .wizard-panel h2, .report-head h2 { font-size: clamp(21px, 3vw, 28px); font-weight: 800; line-height: 1.45; margin: 0 0 8px; color: var(--ink); letter-spacing: -.25px; }
+    .wizard-panel h2, .report-head h2 { font-size: clamp(18px, 2.4vw, 22px); font-weight: 800; line-height: 1.45; margin: 0 0 8px; color: var(--ink); letter-spacing: -.25px; }
     .lead { color: var(--ink-2); margin: 0 0 20px; max-width: 68ch; line-height: 1.95; font-size: 13.5px; }
     .actions { margin-block-start: 18px; gap: 10px; }
     .wizard-panel { animation: rise .28s cubic-bezier(.22, .8, .3, 1) both; }
@@ -1477,7 +1460,7 @@
     details.sec > summary { min-height: 60px; padding: 12px 18px; border-radius: 0; background: none; transition: background .15s; }
     details.sec.ok > summary, details.sec.bad > summary { background: none; }
     details.sec > summary:hover, details.sec > summary:focus-visible { background: #f7fbfa; }
-    details.sec > summary h2 { font-size: clamp(15.5px, 2vw, 18px); font-weight: 800; color: var(--ink); gap: 11px; letter-spacing: -.15px; }
+    details.sec > summary h2 { font-size: clamp(13.5px, 1.7vw, 15.5px); font-weight: 800; color: var(--ink); gap: 11px; letter-spacing: -.15px; }
     details.sec > summary h2 .ic { width: 36px; height: 36px; padding: 8px; border-radius: 12px; background: #f1f6f5; color: var(--ink-2); }
     details.sec.ok > summary h2 .ic { background: #e9f6f1; color: var(--teal); }
     details.sec.bad > summary h2 .ic { background: #fcedf1; color: var(--bad); }
@@ -1584,11 +1567,6 @@
     .expert-bar { background: #edf3f1; height: 14px; }
     .expert-bar .done { background: var(--teal); }
     .expert-bar .active { background: var(--gold); }
-    .trend-legend i.issues { background: var(--bad); }
-    .trend-legend i.buy { background: var(--teal); }
-    .trend-legend i.sell { background: var(--gold); }
-    .trend-sum { border-top-color: var(--line); }
-    .trend-sum b { color: var(--ink); }
 
     /* ---------- بایگانی شعبه و چک‌لیست ---------- */
     .archive-overlay { background: rgba(6, 26, 21, .5); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); padding: 18px; }
@@ -2182,7 +2160,7 @@
       <summary><h2><svg class="ic" aria-hidden="true"><use href="#i-compare"/></svg>مقایسه با آخرین روز بایگانی</h2><span class="chev" aria-hidden="true"></span></summary>
       <div id="arcPrevBox"></div>
     </details>
-    <nav class="secnav" id="secnav" aria-label="بخش‌های گزارش"><div class="in"><a href="#sumSec">خلاصه</a><a href="#sDisc" id="secDisc">مغایرت‌ها</a><a href="#sTrend">روند ۳۰ روزه</a><a href="#sFunds">صندوق‌ها</a><a href="#sTkts">کارنامه تیکت</a><a href="#sReg">ثبت‌نام و سود</a><a href="#sExpCmp">مقایسه کارشناسان</a><a href="#sExpBr">کارشناسان برنچ</a><a href="#sExpCrm">کارشناسان CRM</a><a href="#final">تطبیق مبالغ</a></div></nav>
+    <nav class="secnav" id="secnav" aria-label="بخش‌های گزارش"><div class="in"><a href="#sumSec">خلاصه</a><a href="#sDisc" id="secDisc">مغایرت‌ها</a><a href="#sFunds">صندوق‌ها</a><a href="#sTkts">کارنامه تیکت</a><a href="#sReg">ثبت‌نام و سود</a><a href="#sExpCmp">مقایسه کارشناسان</a><a href="#sExpBr">کارشناسان برنچ</a><a href="#sExpCrm">کارشناسان CRM</a><a href="#final">تطبیق مبالغ</a></div></nav>
     <section id="sumSec" aria-labelledby="summaryTitle"><h2 id="summaryTitle" class="sr-only">خلاصه گزارش</h2><div id="verdict"></div><div id="kpis"></div></section>
     <div id="report"></div>
     <details class="card sec ok" id="final">
@@ -2198,7 +2176,7 @@
 
 <script>
 "use strict";
-const state = { step: 1, recipient: "", candidate: "", branchRows: [], scopes: new Map(), selected: null, reqs: [], tkts: [], manual: [], addedFunds: new Set(), paymentConfirmed: false, fileNames: {}, sourceFiles: {}, regBasis: null, regManual: [], regConfirmed: false, trend: null, discFilter: { q: "", expert: "", fund: "", type: "" } };
+const state = { step: 1, recipient: "", candidate: "", branchRows: [], scopes: new Map(), selected: null, reqs: [], tkts: [], manual: [], addedFunds: new Set(), paymentConfirmed: false, fileNames: {}, sourceFiles: {}, regBasis: null, regManual: [], regConfirmed: false, discFilter: { q: "", expert: "", fund: "", type: "" } };
 
 /* ---------- helpers ---------- */
 const asciiDigits = s => String(s ?? "").replace(/[۰-۹]/g, c => String(c.charCodeAt(0) - 1776)).replace(/[٠-٩]/g, c => String(c.charCodeAt(0) - 1632));
@@ -2769,18 +2747,25 @@ function reconcile(reqs, tkts) {
   totals.tSell = reg.filter(t => t.dir === "ابطال").length;
 
   const regs = Object.create(null);
+  const regNids = Object.create(null);
   for (const r of reqs) {
     if (!r.dir) continue;
-    const o = regs[r.reg || "نامشخص"] = regs[r.reg || "نامشخص"] || { key: r.reg || "نامشخص", n: 0, buyN: 0, buyA: 0, sellN: 0, sellA: 0 };
+    const rk = r.reg || "نامشخص";
+    const o = regs[rk] = regs[rk] || { key: rk, n: 0, buyN: 0, buyA: 0, sellN: 0, sellA: 0 };
     o.n++;
     if (r.dir === "صدور") { o.buyN++; o.buyA += r.amount; }
     else { o.sellN++; o.sellA += r.amount; }
+    /* مشتری یکتا: هر کد ملی فقط یک بار برای همان کارشناس شمرده می‌شود */
+    const nid = nidKey(r.nid);
+    if (nid) (regNids[rk] = regNids[rk] || new Set()).add(nid);
   }
   const expertBranch = Object.values(regs).map(o => Object.assign(o, {
-    name: expertName(o.key) || o.key, nk: normPerson(expertName(o.key) || o.key), net: o.buyA - o.sellA
+    name: expertName(o.key) || o.key, nk: normPerson(expertName(o.key) || o.key), net: o.buyA - o.sellA,
+    uniq: regNids[o.key] ? regNids[o.key].size : 0
   })).sort((a, b) => a.name.localeCompare(b.name, "fa"));
 
   const owners = Object.create(null);
+  const ownerNids = Object.create(null);
   for (const t of tkts) {
     const k = normPerson(t.owner) || "نامشخص";
     const o = owners[k] = owners[k] || { name: t.owner || "نامشخص", total: 0, active: 0, done: 0, regBuy: 0, regBuyA: 0, regSell: 0, regSellA: 0 };
@@ -2788,10 +2773,15 @@ function reconcile(reqs, tkts) {
     if (t.status === "فعال") o.active++; else if (t.status === "حل شده") o.done++;
     if (t.isReg && t.dir === "صدور") { o.regBuy++; o.regBuyA += t.amount; }
     if (t.isReg && t.dir === "ابطال") { o.regSell++; o.regSellA += t.amount; }
+    /* مشتری یکتا: هر کد ملی فقط یک بار برای همان مالک تیکت شمرده می‌شود */
+    const nid = nidKey(t.nid);
+    if (nid) (ownerNids[k] = ownerNids[k] || new Set()).add(nid);
   }
   const badByOwner = Object.create(null);
   for (const t of tktAlone.concat(tktDup)) { const k = normPerson(t.owner) || "نامشخص"; badByOwner[k] = (badByOwner[k] || 0) + 1; }
-  const expertCrm = Object.keys(owners).map(k => Object.assign(owners[k], { bad: badByOwner[k] || 0, nk: normPerson(k) })).sort((a, b) => b.total - a.total);
+  const expertCrm = Object.keys(owners).map(k => Object.assign(owners[k], {
+    bad: badByOwner[k] || 0, nk: normPerson(k), uniq: ownerNids[k] ? ownerNids[k].size : 0
+  })).sort((a, b) => b.total - a.total);
 
   /* مقایسه عملکرد کارشناس: برنچ در برابر CRM (با نام) */
   const cmp = Object.create(null);
@@ -2842,6 +2832,12 @@ function groupDiscrepancies(items) {
       .map(r => String(r.pay).trim()).filter(Boolean))];
   }
   return [...by.values()].sort((a, b) => String(a.nid).localeCompare(String(b.nid)) || a.name.localeCompare(b.name, "fa"));
+}
+
+/* ارجاع متنی «صدور در صندوق دیگر» برای شیت‌های اکسل */
+function crossText(rows) {
+  return [...new Set((rows || []).filter(r => r.__crossFund)
+    .map(r => (r.no ? "تیکت همین مراجعه در صندوق " : "درخواست همین مراجعه در صندوق ") + r.__crossFund))].join("؛ ");
 }
 
 /* ---------- کارنامه تیکت‌های روز (وضعیت/کانال/موضوع/SLA) ---------- */
@@ -3276,8 +3272,6 @@ function render() {
     "<summary><h2>" + (icon ? '<svg class="ic" aria-hidden="true"><use href="#i-' + icon + '"/></svg>' : "") + title + '</h2><span class="chev" aria-hidden="true"></span></summary>' +
     (note ? '<div class="muted note">' + note + "</div>" : "") + body + "</details>";
   let h = "";
-  h += sec("sTrend", "روند ۳۰ روزه شعبه", '<div id="trendBox" class="trend" aria-live="polite"><p class="muted">در حال خواندن آرشیو…</p></div>',
-    "سه خط: تعداد مغایرت، جمع صدور و جمع ابطال هر روز؛ ستون‌های کم‌رنگ، روزهای بدون گزارش را نشان می‌دهند. داده از گزارش‌های بایگانی‌شدهٔ همین شعبه در ۳۰ روز گذشته خوانده می‌شود.", "ok", "chart");
   const fundRows = state.fundPerf.map(f => [escHtml(f.fund), fa(f.buyN), money(f.buyA), fa(f.sellN), money(f.sellA),
     '<span class="' + (f.net >= 0 ? "tag-ok" : "tag-bad") + '">' + money(f.net) + "</span>", money(f.pos), fa(f.tBuy), fa(f.tSell)]);
   fundRows.push(["جمع کل", fa(T.buyN), money(T.buyA), fa(T.sellN), money(T.sellA), money(T.net), "—", fa(T.tBuy), fa(T.tSell)]);
@@ -3309,11 +3303,11 @@ function render() {
       o.crm && o.crm.bad ? '<span class="tag-bad">' + fa(o.crm.bad) + "</span>" : "—"]), 1),
     "تطبیق با نام کارشناس؛ املای جزئی متفاوت (فاصله یا نیم‌فاصله) هم یکی حساب می‌شود.", "ok", "compare");
   h += sec("sExpBr", "کارشناسان در فایل برنچ (ثبت‌کننده درخواست)", table(
-    ["کارشناس", "کد ملی", "کل درخواست", "صدور (تعداد)", "مبلغ صدور", "ابطال (تعداد)", "مبلغ ابطال", "خالص"],
-    state.expertBranch.map(o => [escHtml(o.name), o.key === o.name ? "—" : escHtml(o.key), fa(o.n), fa(o.buyN), money(o.buyA), fa(o.sellN), money(o.sellA), money(o.net)]), [1, 2, 3, 4, 5, 6, 7]), "", "ok", "user");
+    ["کارشناس", "کد ملی", "کل درخواست", "مشتری یکتا", "صدور (تعداد)", "مبلغ صدور", "ابطال (تعداد)", "مبلغ ابطال", "خالص"],
+    state.expertBranch.map(o => [escHtml(o.name), o.key === o.name ? "—" : escHtml(o.key), fa(o.n), fa(o.uniq || 0), fa(o.buyN), money(o.buyA), fa(o.sellN), money(o.sellA), money(o.net)]), [1, 2, 3, 4, 5, 6, 7, 8]), "", "ok", "user");
   h += sec("sExpCrm", "کارشناسان در فایل CRM (مالک تیکت)", table(
-    ["کارشناس", "کل تیکت", "فعال", "حل شده", "ثبت صدور", "مبلغ ثبت صدور", "ثبت ابطال", "مبلغ ثبت ابطال", "تیکت مغایر"],
-    state.expertCrm.map(o => [escHtml(o.name), fa(o.total), fa(o.active), fa(o.done), fa(o.regBuy), money(o.regBuyA), fa(o.regSell), money(o.regSellA),
+    ["کارشناس", "کل تیکت", "مشتری یکتا", "فعال", "حل شده", "ثبت صدور", "مبلغ ثبت صدور", "ثبت ابطال", "مبلغ ثبت ابطال", "تیکت مغایر"],
+    state.expertCrm.map(o => [escHtml(o.name), fa(o.total), fa(o.uniq || 0), fa(o.active), fa(o.done), fa(o.regBuy), money(o.regBuyA), fa(o.regSell), money(o.regSellA),
       o.bad ? '<span class="tag-bad">' + fa(o.bad) + "</span>" : "—"]), 1), "", "ok", "users");
 
   const discSection = (kind, title, rows, head, numCols) => {
@@ -3334,8 +3328,6 @@ function render() {
   const crossTag = rows => [...new Set(rows.filter(r => r.__crossFund)
     .map(r => (r.no ? "تیکتِ همین مراجعه در صندوق «" : "درخواستِ همین مراجعه در صندوق «") + r.__crossFund + "» ثبت شده است"))]
     .map(x => '<span class="tag-warn">' + escHtml(x) + "</span>").join(" ");
-  const crossText = rows => [...new Set(rows.filter(r => r.__crossFund)
-    .map(r => (r.no ? "تیکت همین مراجعه در صندوق " : "درخواست همین مراجعه در صندوق ") + r.__crossFund))].join("؛ ");
   const reqRows = groupDiscrepancies(d.reqAlone).map(g => discRow([
     escHtml(g.name || "—"), nidCell(g.nid), escHtml(g.funds.join("، ")) + (crossTag(g.rows) ? " " + crossTag(g.rows) : ""), escHtml(g.rows.map(r => r.no).join("، ")),
     g.sodor.count ? fa(g.sodor.count) : "—",
@@ -3409,7 +3401,6 @@ function render() {
   const navDisc = document.querySelector('#secnav a[href="#sDisc"]');
   if (navDisc) navDisc.innerHTML = "مغایرت‌ها" + (issues ? ' <span class="cnt">' + fa(issues) + "</span>" : "");
   watchSections();
-  refreshTrend();
 }
 
 /* ---------- ناوبری بخش‌ها و چاپ ---------- */
@@ -3493,9 +3484,7 @@ function svgExperts() {
     '<div class="expert-legend"><span><i class="done"></i>حل‌شده</span><span><i class="active"></i>فعال</span><span><i class="other"></i>سایر</span></div>';
 }
 
-/* ---------- روند ۳۰ روزه شعبه (بر پایهٔ گزارش‌های بایگانی‌شده) ---------- */
-const TREND_SPAN = 30;
-const faNum1 = n => (Math.round((Number(n) || 0) * 10) / 10).toLocaleString("fa-IR");
+/* ---------- معیارهای روزانهٔ گزارش (تعداد مغایرت، گردش، کارشناس و صندوق پرتکرار) برای اعداد بایگانی ---------- */
 /* همان معیارهای روزانه‌ای که در فهرست مغایرت‌ها دیده می‌شود: تعداد مغایرت، گردش، کارشناس و صندوق پرتکرار */
 function trendMetrics() {
   const d = state.disc || {};
@@ -3519,213 +3508,6 @@ function trendMetrics() {
     buyA: Number(t.buyA) || 0, sellA: Number(t.sellA) || 0,
     expert: ex.name, expertN: ex.n, fund: fu.name, fundN: fu.n
   };
-}
-function trendSummary(days) {
-  const reported = days.filter(d => d.has);
-  const issues = reported.reduce((a, d) => a + (Number(d.issues) || 0), 0);
-  const pick = field => {
-    const m = new Map();
-    for (const d of reported) {
-      const k = String(d[field] || "").trim();
-      if (k) m.set(k, (m.get(k) || 0) + (Number(d[field + "N"]) || 0));
-    }
-    const e = [...m.entries()].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]), "fa"))[0];
-    return e ? { name: e[0], n: e[1] } : { name: "", n: 0 };
-  };
-  return {
-    reported: reported.length, missing: days.length - reported.length, issues,
-    avg: reported.length ? issues / reported.length : 0, expert: pick("expert"), fund: pick("fund")
-  };
-}
-async function readTrend() {
-  const sel = state.selected || {};
-  const day = jDay(sel.day || "");
-  const key = sel.key || (sel.branch ? branchKey(sel.branch) : "");
-  const stamp = key + "|" + day;
-  if (!day) return { stamp, days: [], summary: trendSummary([]), source: "none", live: false, legacy: 0 };
-  if (!archiveAvailable()) { if (!useDesktopArchive()) await detectShared(); }
-  if (!archiveAvailable()) return { stamp, days: [], summary: trendSummary([]), source: "unavailable", live: false, legacy: 0 };
-  let items = [];
-  try { items = (await sharedArchiveList()) || []; } catch { items = []; }
-  /* برای هر روز، تازه‌ترین بستهٔ بایگانی‌شدهٔ همین شعبه معیار است */
-  const byDay = new Map();
-  for (const it of items) {
-    if (!it || typeof it !== "object") continue;
-    if (key && branchKey(it.branch || "") !== key) continue;
-    const d = jDay(it.day || "");
-    if (!d) continue;
-    const saved = Date.parse(it.savedAt || "") || 0;
-    const prev = byDay.get(d);
-    if (!prev || saved >= prev.saved) byDay.set(d, { saved, item: it });
-  }
-  /* گزارش باز همین روز از خود صفحه خوانده می‌شود؛ نه از آرشیو */
-  const live = state.step === 6 && state.selected?.day === day ? trendMetrics() : null;
-  const days = [];
-  for (let i = TREND_SPAN - 1; i >= 0; i--) {
-    const d = jAddDays(day, -i);
-    const row = { day: d, has: false, issues: null, buyA: null, sellA: null, expert: "", expertN: 0, fund: "", fundN: 0 };
-    const hit = byDay.get(d);
-    if (d === day && live) Object.assign(row, live, { has: true });
-    else if (hit) {
-      const m = hit.item.metrics || null;
-      row.has = true;
-      row.issues = Number(hit.item.issues) || 0;
-      if (m) {
-        row.buyA = m.buyA === null || m.buyA === undefined ? null : Number(m.buyA) || 0;
-        row.sellA = m.sellA === null || m.sellA === undefined ? null : Number(m.sellA) || 0;
-        row.expert = String(m.expert || "");
-        row.expertN = Number(m.expertN) || 0;
-        row.fund = String(m.fund || "");
-        row.fundN = Number(m.fundN) || 0;
-      }
-    }
-    days.push(row);
-  }
-  return {
-    stamp, days, summary: trendSummary(days), source: "archive", live: !!live,
-    legacy: days.filter(d => d.has && d.buyA === null).length
-  };
-}
-let trendToken = 0;
-async function ensureTrend() {
-  const key = (state.selected?.key || "") + "|" + (state.selected?.day || "");
-  if (state.trend && state.trend.stamp === key) return state.trend;
-  state.trend = await readTrend();
-  return state.trend;
-}
-/* نمودار زیر به‌صورت غیرهم‌زمان از آرشیو پر می‌شود؛ خواندن‌های قدیمی با نشانه نادیده گرفته می‌شوند */
-function refreshTrend() {
-  const token = ++trendToken;
-  readTrend().then(t => {
-    if (token !== trendToken) return;
-    state.trend = t;
-    const box = $("trendBox");
-    if (box) box.innerHTML = trendInner(t);
-  }).catch(e => {
-    if (token !== trendToken) return;
-    state.trend = null;
-    const box = $("trendBox");
-    if (box) box.innerHTML = '<p class="muted">خواندن آرشیو ممکن نشد: ' + escHtml(e && e.message ? e.message : e) + "</p>";
-  });
-}
-function trendAmountUnit(max) {
-  if (max >= 1e12) return { f: 1e12, label: "هزار میلیارد ریال" };
-  if (max >= 1e9) return { f: 1e9, label: "میلیارد ریال" };
-  if (max >= 1e6) return { f: 1e6, label: "میلیون ریال" };
-  return { f: 1, label: "ریال" };
-}
-function trendAria(t) {
-  const days = t.days, s = t.summary || trendSummary(days);
-  return "نمودار خطی روند " + fa(days.length) + " روزه شعبه؛ از " + days[0].day + " تا " + days[days.length - 1].day +
-    "؛ " + fa(s.reported) + " روز دارای گزارش و " + fa(s.missing) + " روز بدون گزارش.";
-}
-function trendPointTitle(d, s) {
-  const when = dayLabel(d.day);
-  return s.key === "issues" ? when + " — تعداد مغایرت: " + fa(d.issues) + " مورد"
-    : when + " — " + s.label + ": " + money(d[s.key]);
-}
-/* خط‌های پیوسته فقط روی روزهای دارای گزارش کشیده می‌شوند؛ روز بی‌گزارش شکاف و ستون کم‌رنگ دارد */
-function svgTrend(t) {
-  const days = (t && t.days) || [];
-  if (!days.length) return "";
-  const W = 760, H = 330, padT = 18, padB = 54, padL = 58, padR = 46;
-  const plotW = W - padL - padR, plotH = H - padT - padB, base = padT + plotH;
-  const n = days.length, slot = plotW / n;
-  const xAt = i => padL + (i + 0.5) * slot;
-  const hasNum = v => v !== null && v !== undefined && v !== "";
-  const issuesMax = Math.max(1, ...days.map(d => Number(d.issues) || 0));
-  const amtMax = Math.max(1, ...days.map(d => Math.max(Number(d.buyA) || 0, Number(d.sellA) || 0)));
-  const unit = trendAmountUnit(amtMax);
-  const yIssues = v => padT + plotH * (1 - (Number(v) || 0) / issuesMax);
-  const yAmt = v => padT + plotH * (1 - (Number(v) || 0) / amtMax);
-  const series = [
-    { key: "issues", label: "تعداد مغایرت", color: "#b3261e", y: yIssues, known: d => d.has && hasNum(d.issues) },
-    { key: "buyA", label: "جمع صدور", color: "#16656d", y: yAmt, known: d => d.has && hasNum(d.buyA) },
-    { key: "sellA", label: "جمع ابطال", color: "#c98a2d", y: yAmt, known: d => d.has && hasNum(d.sellA) }
-  ];
-  let out = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + escXml(trendAria(t)) + '">';
-  for (let i = 0; i < n; i++) {
-    if (days[i].has) continue;
-    out += '<rect x="' + (xAt(i) - slot / 2).toFixed(1) + '" y="' + padT + '" width="' + slot.toFixed(1) +
-      '" height="' + plotH + '" fill="#eff4f3"/>';
-  }
-  for (let g = 0; g <= 4; g++) {
-    const y = padT + plotH * g / 4;
-    out += '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '" stroke="#e3e9e7" stroke-width="1"/>' +
-      '<text x="' + (padL - 8) + '" y="' + (y + 4).toFixed(1) + '" font-size="10.5" fill="#51666d" text-anchor="end">' +
-      escXml(faNum1(amtMax * (1 - g / 4) / unit.f)) + "</text>" +
-      '<text x="' + (W - padR + 8) + '" y="' + (y + 4).toFixed(1) + '" font-size="10.5" fill="#51666d" text-anchor="start">' +
-      escXml(faNum1(issuesMax * (1 - g / 4))) + "</text>";
-  }
-  for (const s of series) {
-    let path = "", open = false;
-    for (let i = 0; i < n; i++) {
-      const d = days[i];
-      if (!s.known(d)) { open = false; continue; }
-      path += (open ? " L" : " M") + xAt(i).toFixed(1) + " " + s.y(d[s.key]).toFixed(1);
-      open = true;
-    }
-    if (path) out += '<path d="' + path + '" fill="none" stroke="' + s.color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
-  }
-  for (const s of series) {
-    for (let i = 0; i < n; i++) {
-      const d = days[i];
-      if (!s.known(d)) continue;
-      out += '<circle cx="' + xAt(i).toFixed(1) + '" cy="' + s.y(d[s.key]).toFixed(1) + '" r="2.6" fill="#fff" stroke="' + s.color +
-        '" stroke-width="1.8"><title>' + escXml(trendPointTitle(d, s)) + "</title></circle>";
-    }
-  }
-  for (let i = 0; i < n; i++) {
-    if (i !== 0 && i !== n - 1 && (n - 1 - i) % 6 !== 0) continue;
-    out += '<text x="' + xAt(i).toFixed(1) + '" y="' + (base + 17) + '" font-size="10.5" fill="#51666d" text-anchor="middle">' +
-      escXml(pDigits(days[i].day.slice(5))) + "</text>";
-  }
-  out += '<line x1="' + padL + '" y1="' + base + '" x2="' + (W - padR) + '" y2="' + base + '" stroke="#b9c8c5" stroke-width="1"/>' +
-    '<text x="' + padL + '" y="' + (H - 8) + '" font-size="10.5" fill="#51666d" text-anchor="start">' + escXml("مبلغ — " + unit.label) + "</text>" +
-    '<text x="' + (W - padR) + '" y="' + (H - 8) + '" font-size="10.5" fill="#51666d" text-anchor="end">' + escXml("تعداد مغایرت") + "</text>" +
-    "</svg>";
-  return out;
-}
-function trendLegend(t) {
-  const missing = (t.summary || {}).missing || 0;
-  return '<div class="trend-legend">' +
-    '<span><i class="issues"></i>تعداد مغایرت (محور راست)</span>' +
-    '<span><i class="buy"></i>جمع صدور</span>' +
-    '<span><i class="sell"></i>جمع ابطال (مبلغ‌ها، محور چپ)</span>' +
-    '<span><i class="gap"></i>روز بدون گزارش' + (missing ? " (" + fa(missing) + ")" : "") + "</span></div>";
-}
-function trendSumLine(s) {
-  const expert = s.expert && s.expert.name ? escHtml(s.expert.name) + ' <span class="muted">(' + fa(s.expert.n) + " مورد)</span>" : "—";
-  const fund = s.fund && s.fund.name ? escHtml(s.fund.name) + ' <span class="muted">(' + fa(s.fund.n) + " مورد)</span>" : "—";
-  return "<span>میانگین مغایرت روزانه: <b>" + faNum1(s.avg) + "</b></span>" +
-    "<span>پرتکرارترین کارشناس مغایرت‌دار: <b>" + expert + "</b></span>" +
-    "<span>صندوقی که بیشترین مغایرت را داشته: <b>" + fund + "</b></span>";
-}
-function trendInner(t) {
-  if (t.source === "unavailable") return '<p class="muted">روند از گزارش‌های بایگانی‌شدهٔ همین رایانه ساخته می‌شود و در نسخهٔ نصب‌شدهٔ ویندوزی در دسترس است.</p>';
-  if (!t.days.length) return '<p class="muted">تاریخ گزارش مشخص نیست؛ روند ساخته نشد.</p>';
-  if (!t.summary.reported) return '<p class="muted">در ۳۰ روز گذشته گزارشی از این شعبه در آرشیو نیست. با ثبت گزارش روزانه، از فردا روند ساخته می‌شود.</p>';
-  return trendLegend(t) + svgTrend(t) + '<div class="trend-sum">' + trendSumLine(t.summary) + "</div>" +
-    (t.legacy ? '<p class="muted note">' + fa(t.legacy) + " روز از گزارش‌های قدیمی جمع صدور و ابطال را ذخیره نکرده‌اند؛ خط‌های مبلغ در آن روزها پیوسته نیست.</p>" : "");
-}
-/* شیت اکسل روند: یک سطر برای هر ۳۰ روز (با مشخص‌بودن روزهای بدون گزارش) و سطرهای جمع‌بندی */
-function trendSheetRows() {
-  const t = state.trend;
-  if (!t || !t.days || !t.days.length) return [["روند ۳۰ روزه شعبه"], ["دادهٔ آرشیو در دسترس نیست"]];
-  const rows = [["تاریخ", "وضعیت گزارش", "تعداد مغایرت", "جمع صدور (ریال)", "جمع ابطال (ریال)"]];
-  for (const d of t.days) {
-    rows.push([d.day, d.has ? "ثبت شده" : "بدون گزارش",
-      d.has && d.issues !== null && d.issues !== undefined ? d.issues : "",
-      d.buyA === null || d.buyA === undefined ? "" : d.buyA,
-      d.sellA === null || d.sellA === undefined ? "" : d.sellA]);
-  }
-  const s = t.summary || trendSummary(t.days);
-  rows.push([]);
-  rows.push(["میانگین مغایرت روزانه", "", Math.round((s.avg || 0) * 10) / 10]);
-  rows.push(["پرتکرارترین کارشناس مغایرت‌دار", (s.expert && s.expert.name) || "", (s.expert && s.expert.n) || 0]);
-  rows.push(["صندوقی که بیشترین مغایرت را داشته", (s.fund && s.fund.name) || "", (s.fund && s.fund.n) || 0]);
-  rows.push(["روزهای دارای گزارش / بدون گزارش", "", (s.reported || 0) + " / " + (s.missing || 0)]);
-  return rows;
 }
 
 /* ---------- جمع‌بندی ماهانهٔ شعبه: از گزارش‌های بایگانی‌شدهٔ شعبه‌های همین گزارش ---------- */
@@ -4018,7 +3800,6 @@ function buildExportSheets() {
     ["مشتریان یونیک CRM", uniCrm], ["مشتریان یونیک برنچ", uniBranch],
     ["کارشناسان CRM", state.expertCrm.map(o => o.name).join("، ")]
   ]});
-  sheets.push({ name: "روند ۳۰ روزه", rows: trendSheetRows() });
   sheets.push({ name: "جمع‌بندی ماهانه", rows: monthSummarySheetRows() });
   const tb = state.ticketBreakdown || ticketBreakdown(state.tkts || []);
   sheets.push({ name: "کارنامه تیکت", rows: [["گروه", "دسته", "تعداد"], ...ticketBreakdownRows(tb)] });
@@ -4038,16 +3819,16 @@ function buildExportSheets() {
     ["جمع کل", T.buyN, T.buyA, T.sellN, T.sellA, T.net, "", T.tBuy, T.tSell]
   ]});
   sheets.push({ name: "کارشناسان برنچ", rows: [
-    ["کارشناس", "کد ملی", "کل درخواست", "صدور (تعداد)", "مبلغ صدور", "ابطال (تعداد)", "مبلغ ابطال", "خالص"],
-    ...state.expertBranch.map(o => [o.name, o.key === o.name ? "" : o.key, o.n, o.buyN, o.buyA, o.sellN, o.sellA, o.net])
+    ["کارشناس", "کد ملی", "کل درخواست", "مشتری یکتا", "صدور (تعداد)", "مبلغ صدور", "ابطال (تعداد)", "مبلغ ابطال", "خالص"],
+    ...state.expertBranch.map(o => [o.name, o.key === o.name ? "" : o.key, o.n, o.uniq || 0, o.buyN, o.buyA, o.sellN, o.sellA, o.net])
   ]});
   sheets.push({ name: "مقایسه کارشناسان", rows: [
     ["کارشناس", "برنچ: درخواست‌ها", "برنچ: خالص", "CRM: کل تیکت", "CRM: فعال", "CRM: حل شده", "CRM: تیکت مغایر"],
     ...state.expertCompare.map(o => [o.name, o.br ? o.br.n : "", o.br ? o.br.net : "", o.crm ? o.crm.total : "", o.crm ? o.crm.active : "", o.crm ? o.crm.done : "", o.crm ? o.crm.bad : ""])
   ]});
   sheets.push({ name: "کارشناسان CRM", rows: [
-    ["کارشناس", "کل تیکت", "فعال", "حل شده", "ثبت صدور", "مبلغ ثبت صدور", "ثبت ابطال", "مبلغ ثبت ابطال", "تیکت مغایر"],
-    ...state.expertCrm.map(o => [o.name, o.total, o.active, o.done, o.regBuy, o.regBuyA, o.regSell, o.regSellA, o.bad])
+    ["کارشناس", "کل تیکت", "مشتری یکتا", "فعال", "حل شده", "ثبت صدور", "مبلغ ثبت صدور", "ثبت ابطال", "مبلغ ثبت ابطال", "تیکت مغایر"],
+    ...state.expertCrm.map(o => [o.name, o.total, o.uniq || 0, o.active, o.done, o.regBuy, o.regBuyA, o.regSell, o.regSellA, o.bad])
   ]});
   sheets.push({ name: "درخواست بدون تیکت", rows: [
     ["مشتری", "کد ملی", "صندوق", "شماره درخواست‌ها", "تعداد صدور", "مبلغ هر صدور", "جمع صدور", "تعداد ابطال", "مبلغ هر ابطال", "جمع ابطال", "کارشناس", "نوع صدور"],
@@ -4259,7 +4040,7 @@ function clearReport() {
   state.discSec = {};
   if (state.sourceFiles) delete state.sourceFiles.crm;
   for (const id of ["scope", "reportLine", "verdict", "kpis", "report", "manualReport"]) $(id).textContent = "";
-  for (const key of ["disc", "totals", "fundPerf", "expertBranch", "expertCrm", "expertCompare", "days", "branches", "sites", "day", "ticketBreakdown", "trend"]) delete state[key];
+  for (const key of ["disc", "totals", "fundPerf", "expertBranch", "expertCrm", "expertCompare", "days", "branches", "sites", "day", "ticketBreakdown"]) delete state[key];
   $("tktFile").value = "";
   setFileName("tktFileName");
   $("regForm").classList.add("hidden");
@@ -5222,8 +5003,7 @@ const autoSave = async () => {
   /* پوستهٔ قدیمی یا مرورگر شبکه capturePdf ندارد؛ در نبودش آرشیو بدون خطا اما بدون PDF ذخیره می‌شود */
   const fullShell = typeof desktop?.capturePdf === "function";
   try {
-    /* شیت روند و جمع‌بندی ماهانه در همین بسته ذخیره می‌شوند؛ پس آرشیو پیش از ساخت اکسل یک‌بار خوانده می‌شود */
-    await ensureTrend().catch(() => null);
+    /* شیت جمع‌بندی ماهانه در همین بسته ذخیره می‌شود؛ پس آرشیو پیش از ساخت اکسل یک‌بار خوانده می‌شود */
     await ensureMonthSummary().catch(() => null);
     /* خروجی PDF بایگانی هم افقی (لندسکیپ) گرفته می‌شود */
     let pdf = "";
@@ -5347,7 +5127,6 @@ $("pdfBtn").onclick = () => {
 $("dlBtn").onclick = async () => {
   if (state.step !== 6) return;
   try {
-    await ensureTrend().catch(() => null);
     await ensureMonthSummary().catch(() => null);
     const ab = writeXlsx(buildExportSheets());
     const blob = new Blob([ab], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
@@ -6568,7 +6347,7 @@ document.addEventListener("click", e => {
   if (d && d.tagName === "DETAILS") d.open = true;
 });
 
-window.App = { state, findBranchScopes, scopedTickets, filterBranchTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows, fundOK, fundCanon, FUND_DIRECTORY, ticketBreakdown, regBasisCounts, checklistGroups, checklistText, LEARN_KB, learnReportTarget, LEARN_REPORT_RULES, REPORT_SECTION_GUIDES, openReportSection, openLearnItem, branchKey, archiveMonthLabel, archiveMonths, archivePrevItem, archiveCompareRows, archiveMetricsSnapshot, archiveIssueCount, money, jAddDays, jSerial, trendMetrics, trendSummary, svgTrend, trendSheetRows, refreshTrend, readMonthSummary, ensureMonthSummary, monthSummarySheetRows, monthSummaryOfBranch, monthSummaryFromItems, arcPrevLatest, arcPrevLiveItem, arcPrevHtml, refreshArcPrev, render, applyDiscFilter, checklistHtml, discNotesForReport, archiveMonthHtml, calcProfit, CALC_FUNDS, CALC_CROWD, openFundCalc, faWords, calcGroupDigits, settingsPbkdf2, settingsUnlocked, refreshFundRates, SHARED, detectShared, sharedArchiveList, sharedArchiveSave, sharedArchiveExport, sharedArchiveItem, refreshDiscNotes, readDiscNotes, saveDiscNote, archiveAvailable, enableArchiveUi, archiveRowActions, openArchiveBranchView, renderArchiveBranchView, buildManualReport, manualRowExperts, archiveSavedTime, archiveTodayInfo, archiveDayHtml, todayJalaliKey };
+window.App = { state, findBranchScopes, scopedTickets, filterBranchTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows, fundOK, fundCanon, FUND_DIRECTORY, ticketBreakdown, regBasisCounts, checklistGroups, checklistText, LEARN_KB, learnReportTarget, LEARN_REPORT_RULES, REPORT_SECTION_GUIDES, openReportSection, openLearnItem, branchKey, archiveMonthLabel, archiveMonths, archivePrevItem, archiveCompareRows, archiveMetricsSnapshot, archiveIssueCount, money, jAddDays, jSerial, trendMetrics, readMonthSummary, ensureMonthSummary, monthSummarySheetRows, monthSummaryOfBranch, monthSummaryFromItems, arcPrevLatest, arcPrevLiveItem, arcPrevHtml, refreshArcPrev, render, applyDiscFilter, checklistHtml, discNotesForReport, archiveMonthHtml, calcProfit, CALC_FUNDS, CALC_CROWD, openFundCalc, faWords, calcGroupDigits, settingsPbkdf2, settingsUnlocked, refreshFundRates, SHARED, detectShared, sharedArchiveList, sharedArchiveSave, sharedArchiveExport, sharedArchiveItem, refreshDiscNotes, readDiscNotes, saveDiscNote, archiveAvailable, enableArchiveUi, archiveRowActions, openArchiveBranchView, renderArchiveBranchView, buildManualReport, manualRowExperts, archiveSavedTime, archiveTodayInfo, archiveDayHtml, todayJalaliKey };
 </script>
 </body>
 </html>
