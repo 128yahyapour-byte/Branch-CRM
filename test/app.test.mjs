@@ -236,12 +236,20 @@ eq(secQs.map(i => i.id).sort().join(","), "discSec_req,discSec_tkt", "expert sea
 const tktSecQ = dEl("discSec_tkt");
 tktSecQ.value = "سعید";
 tktSecQ.dispatchEvent(new window.Event("input", { bubbles: true }));
-eq(window.document.querySelectorAll("#sDisc details.disc[data-kind='tkt'] tbody tr:not(.filt-off)").length, 1, "section expert search keeps only matching rows");
-eq(window.document.querySelectorAll("#sDisc details.disc[data-kind='req'] tbody tr:not(.filt-off)").length, 0, "rows of other sections are hidden by the section search");
+eq(window.document.querySelectorAll("#sDisc details.disc[data-kind='tkt'] tbody tr:not(.filt-off)").length, 1, "section expert search keeps matching rows");
+eq(window.document.querySelectorAll("#sDisc details.disc[data-kind='req'] tbody tr:not(.filt-off)").length, 2, "a section expert search does not filter other sections");
+dEl("discClear").click();
+/* جست‌وجوی بخش درخواست‌ها فقط همان بخش را صافی می‌کند و پیام خالی خودش را نشان می‌دهد */
+const reqSecQ = dEl("discSec_req");
+reqSecQ.value = "سعید";
+reqSecQ.dispatchEvent(new window.Event("input", { bubbles: true }));
+eq(window.document.querySelectorAll("#sDisc details.disc[data-kind='req'] tbody tr:not(.filt-off)").length, 0, "section expert search hides rows of another expert in that section");
+eq(window.document.querySelectorAll("#sDisc details.disc[data-kind='tkt'] tbody tr:not(.filt-off)").length, 1, "rows of other sections stay visible with a section search");
+eq(window.document.querySelector("#sDisc details.disc[data-kind='req'] .disc-sec-none").classList.contains("hidden"), false, "empty message shows inside the filtered section");
 eq(dEl("discCount").textContent, "نمایش ۱ از ۳ مورد", "counter follows the section expert search");
 eq(dEl("discClear").disabled, false, "clear button turns on with a section search");
 dEl("discClear").click();
-eq(dEl("discSec_tkt").value, "", "clearing resets the section search boxes");
+eq(dEl("discSec_req").value === "" && dEl("discSec_tkt").value === "", true, "clearing resets the section search boxes");
 eq(dEl("discCount").textContent, "نمایش ۳ از ۳ مورد", "clearing the section search shows everything again");
 /* کد ملی مشتری با دکمهٔ کپی در جدول‌های مغایرت، و رنگ جدا برای هر کارشناس */
 eq(window.document.querySelectorAll("#sDisc tbody [data-copy]").length, 3, "every discrepancy row carries its national ID copy button");
@@ -1070,7 +1078,7 @@ eq(crowdHead, ["طرح", "سود یک ماه", "سود سه ماه", "سود ی�
 const crowdCells = [...crowdTable.querySelectorAll("tbody td")].map(td => td.textContent);
 eq(crowdCells[0].includes("ای بی کراد"), true, "crowd table names iB Crowd");
 eq(crowdCells[1], App.money(App.calcProfit(100000000, 30, 34, false).profit), "crowd one-month profit uses its annual rate");
-eq(crowdCells[2], App.money(App.calcProfit(100000000, 90, 34, false).profit), "crowd three-month profit follows the same rate");
+eq(crowdCells[2], App.money(App.calcProfit(100000000, 30, 34, false).profit * 3), "crowd three-month profit is one-month profit times three");
 eq(crowdCells[3], App.money(App.calcProfit(100000000, 365, 34, false).profit), "crowd one-year profit follows the same rate");
 const calcTadavomCells = [...calcRows[1].querySelectorAll("td")].map(td => td.textContent);
 eq(calcTadavomCells[0].includes("تداوم اطمینان تمدن"), true, "second row is the second fund");

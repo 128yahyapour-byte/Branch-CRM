@@ -6319,7 +6319,8 @@ function openFundCalc() {
     /* جدول جداگانهٔ ای بی کراد: سود یک ماه، سه ماه و یک سال با نرخ سالانهٔ خودش */
     const crowdRate = Number(rates.crowd) > 0 ? Number(rates.crowd) : CALC_DEFAULT_RATES.crowd;
     const crowdMonth = calcProfit(amount, 30, crowdRate, false).profit;
-    const crowdQuarter = calcProfit(amount, 90, crowdRate, false).profit;
+    /* سود سه ماه = سود یک ماه × ۳ */
+    const crowdQuarter = crowdMonth * 3;
     const crowdYear = calcProfit(amount, 365, crowdRate, false).profit;
     if ($("crowdCalc")) {
       $("crowdCalc").innerHTML =
