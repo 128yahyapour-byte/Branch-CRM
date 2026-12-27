@@ -2720,6 +2720,22 @@ function reconcile(reqs, tkts) {
     reqAlone.splice(reqAlone.indexOf(cands[0]), 1);
     tktAlone.splice(i, 1);
   }
+  /* صدور/ابطال در صندوق دیگر: درخواست و تیکتِ همان مشتری و همان جهت، ولی در صندوق‌های متفاوت
+     (مثلاً درخواست تداوم در برنچ و تیکتِ همان مراجعه اشتباهاً در گنجینه). هر دو سمت مغایرت می‌شوند —
+     درخواست حتی اگر اینترنتی باشد — و هر سطر به صندوقِ سمت دیگر ارجاع داده می‌شود. */
+  const pairedNos = new Set(pairs.map(p => p.req.no));
+  for (const t of tktAlone) {
+    if (fkeyOf(t) === "—") continue;
+    const cands = reqs.filter(r => r.dir === t.dir && nidKey(r.nid) === nidKey(t.nid)
+      && fkeyOf(r) !== "—" && !fundOK(r.fund, t.fund) && !pairedNos.has(r.no) && !r.__crossFund)
+      .sort((a, b) => Math.abs(secs(a.time) - secs(t.time)) - Math.abs(secs(b.time) - secs(t.time)) || a.no.localeCompare(b.no));
+    if (!cands.length) continue;
+    const r = cands[0];
+    r.__crossFund = t.fund;
+    t.__crossFund = r.fund;
+    if (!reqAlone.includes(r)) reqAlone.push(r);
+    pairedNos.add(r.no);
+  }
   pairs.sort((a, b) => a.req.no.localeCompare(b.req.no));
   reqAlone.sort((a, b) => a.no.localeCompare(b.no));
   tktAlone.sort((a, b) => a.id.localeCompare(b.id));
@@ -2848,12 +2864,18 @@ function ticketBreakdownRows(b) {
 }
 
 /* ---------- شمارش ثبت‌نام و صدور از محل سود از تیکت‌های CRM ---------- */
+/* دو قالب خروجی شناخته می‌شود:
+   ۱) قدیمی: متن «ثبت نام حقیقی» / «ثبت نام حقوقی» در سطوح تیکت.
+   ۲) تازه: سطح دوِ تیکت دقیقاً «ثبت نام» است؛ حقیقی/حقوقی با کد ملی مشتری تشخیص داده می‌شود
+      (در خروجی اکسل، شرکت حقوقی کد ملی ندارد). */
 function regBasisCounts() {
-  const nz = s => String(s || "").replace(/\u200c/g, " ");
-  const has = (t, s) => nz(t.lvl1).includes(s) || nz(t.lvl2).includes(s) || nz(t.lvl3).includes(s);
+  const nz = s => String(s || "").replace(/\u200c/g, " ").replace(/\s+/g, " ").trim();
+  const has = (t, s) => [t.lvl1, t.lvl2, t.lvl3].some(x => nz(x).includes(s));
+  const isReg = t => nz(t.lvl2) === "ثبت نام" || has(t, "ثبت نام حقیقی") || has(t, "ثبت نام حقوقی");
+  const regTks = state.tkts.filter(isReg);
   return {
-    real: state.tkts.filter(t => has(t, "ثبت نام حقیقی")).length,
-    legal: state.tkts.filter(t => has(t, "ثبت نام حقوقی")).length,
+    real: regTks.filter(t => has(t, "ثبت نام حقیقی") || (digits(t.nid) && !has(t, "ثبت نام حقوقی"))).length,
+    legal: regTks.filter(t => has(t, "ثبت نام حقوقی") || (!digits(t.nid) && !has(t, "ثبت نام حقیقی"))).length,
     profit: state.tkts.filter(t => nz(t.lvl1).includes("صندوق") && has(t, "صدور از محل سود")).length
   };
 }
@@ -3275,7 +3297,7 @@ function render() {
       r.entered === null ? "—" : fa(r.entered - r.expected),
       r.ok === null ? '<span class="tag-warn">وارد نشده</span>' : r.ok ? '<span class="tag-ok">مطابق است ✓</span>' : '<span class="tag-bad">مغایرت دارد</span>'
     ]), [1, 2, 3]),
-    "عدد اعلام‌شده توسط کارشناس با شمارش تیکت‌های CRM (سطح «ثبت نام حقیقی/حقوقی» و «صدور از محل سود») مقایسه شده است.", "ok", "userplus");
+    "عدد اعلام‌شده توسط کارشناس با شمارش تیکت‌های CRM مقایسه شده است: ثبت‌نام از سطح «ثبت نام» (حقیقی با کد ملی، حقوقی بدون کد ملی) و صدور از محل سود از «صدور از محل سود».", "ok", "userplus");
   h += sec("sExpCmp", "مقایسه عملکرد کارشناس — برنچ در برابر CRM", table(
     ["کارشناس", "برنچ: درخواست‌ها", "برنچ: خالص", "CRM: کل تیکت", "CRM: فعال", "CRM: حل شده", "CRM: تیکت مغایر"],
     state.expertCompare.map(o => [escHtml(o.name),
@@ -3308,8 +3330,14 @@ function render() {
   const roster = discRoster(d);
   const flt = discFilterSync(roster);
   const toneMap = expertToneMap(roster.experts);
+  /* ارجاع صدور در صندوق دیگر: سمت برنچ نشان می‌دهد تیکت کجا ثبت شده و برعکس */
+  const crossTag = rows => [...new Set(rows.filter(r => r.__crossFund)
+    .map(r => (r.no ? "تیکتِ همین مراجعه در صندوق «" : "درخواستِ همین مراجعه در صندوق «") + r.__crossFund + "» ثبت شده است"))]
+    .map(x => '<span class="tag-warn">' + escHtml(x) + "</span>").join(" ");
+  const crossText = rows => [...new Set(rows.filter(r => r.__crossFund)
+    .map(r => (r.no ? "تیکت همین مراجعه در صندوق " : "درخواست همین مراجعه در صندوق ") + r.__crossFund))].join("؛ ");
   const reqRows = groupDiscrepancies(d.reqAlone).map(g => discRow([
-    escHtml(g.name || "—"), nidCell(g.nid), escHtml(g.funds.join("، ")), escHtml(g.rows.map(r => r.no).join("، ")),
+    escHtml(g.name || "—"), nidCell(g.nid), escHtml(g.funds.join("، ")) + (crossTag(g.rows) ? " " + crossTag(g.rows) : ""), escHtml(g.rows.map(r => r.no).join("، ")),
     g.sodor.count ? fa(g.sodor.count) : "—",
     g.sodor.count ? g.sodor.amounts.map(x => Number(x).toLocaleString("en-US")).join(" + ") : "—",
     g.sodor.count ? Number(g.sodor.sum).toLocaleString("en-US") : "—",
@@ -3321,7 +3349,7 @@ function render() {
     noteCell({ cust: g.name, nid: g.nid, kind: "req" })
   ], "req", { cust: g.name, nid: g.nid, exps: g.experts, funds: g.funds }));
   const tktRows = groupDiscrepancies(d.tktAlone).map(g => discRow([
-    escHtml(g.name || "—"), nidCell(g.nid), escHtml(g.funds.join("، ")), escHtml(g.rows.map(t => t.id).join("، ")),
+    escHtml(g.name || "—"), nidCell(g.nid), escHtml(g.funds.join("، ")) + (crossTag(g.rows) ? " " + crossTag(g.rows) : ""), escHtml(g.rows.map(t => t.id).join("، ")),
     g.sodor.count ? fa(g.sodor.count) : "—",
     g.sodor.count ? g.sodor.amounts.map(x => Number(x).toLocaleString("en-US")).join(" + ") : "—",
     g.sodor.count ? Number(g.sodor.sum).toLocaleString("en-US") : "—",
@@ -4024,7 +4052,7 @@ function buildExportSheets() {
   sheets.push({ name: "درخواست بدون تیکت", rows: [
     ["مشتری", "کد ملی", "صندوق", "شماره درخواست‌ها", "تعداد صدور", "مبلغ هر صدور", "جمع صدور", "تعداد ابطال", "مبلغ هر ابطال", "جمع ابطال", "کارشناس", "نوع صدور"],
     ...groupDiscrepancies(d.reqAlone).map(g => [
-      g.name, g.nid, g.funds.join("، "), g.rows.map(r => r.no).join("، "),
+      g.name, g.nid, g.funds.join("، ") + (crossText(g.rows) ? " — " + crossText(g.rows) : ""), g.rows.map(r => r.no).join("، "),
       g.sodor.count || "", g.sodor.count ? g.sodor.amounts.join(" + ") : "", g.sodor.count ? g.sodor.sum : "",
       g.ebtal.count || "", g.ebtal.count ? g.ebtal.amounts.join(" + ") : "", g.ebtal.count ? g.ebtal.sum : "",
       g.experts.join("، "), g.sodor.count ? (g.payTypes.join("، ") || "نامشخص") : ""
@@ -4033,7 +4061,7 @@ function buildExportSheets() {
   sheets.push({ name: "تیکت بدون درخواست", rows: [
     ["مشتری", "کد ملی", "صندوق", "شناسه تیکت‌ها", "تعداد صدور", "مبلغ هر صدور", "جمع صدور", "تعداد ابطال", "مبلغ هر ابطال", "جمع ابطال", "کارشناس CRM", "نوع صدور"],
     ...groupDiscrepancies(d.tktAlone).map(g => [
-      g.name, g.nid, g.funds.join("، "), g.rows.map(t => t.id).join("، "),
+      g.name, g.nid, g.funds.join("، ") + (crossText(g.rows) ? " — " + crossText(g.rows) : ""), g.rows.map(t => t.id).join("، "),
       g.sodor.count || "", g.sodor.count ? g.sodor.amounts.join(" + ") : "", g.sodor.count ? g.sodor.sum : "",
       g.ebtal.count || "", g.ebtal.count ? g.ebtal.amounts.join(" + ") : "", g.ebtal.count ? g.ebtal.sum : "",
       g.experts.join("، "), ""
@@ -4084,8 +4112,12 @@ function checklistItems(disc) {
     item.note = discNoteOf({ cust: item.name, nid: item.nid, kind: kindKey });
     items.push(item);
   };
-  for (const r of d.reqAlone || []) add(expertName(r.reg), 0, CHECK_KINDS[0], r.no, r.name, r.fund, r.amount, r.nid);
-  for (const t of d.tktAlone || []) add(t.owner, 1, CHECK_KINDS[1], t.id, t.cust, t.fund, t.amount, t.nid);
+  for (const r of d.reqAlone || []) add(expertName(r.reg), 0,
+    CHECK_KINDS[0] + (r.__crossFund ? " (تیکتِ همین مراجعه در صندوق دیگر: " + r.__crossFund + ")" : ""),
+    r.no, r.name, r.fund, r.amount, r.nid);
+  for (const t of d.tktAlone || []) add(t.owner, 1,
+    CHECK_KINDS[1] + (t.__crossFund ? " (درخواستِ همین مراجعه در صندوق دیگر: " + t.__crossFund + ")" : ""),
+    t.id, t.cust, t.fund, t.amount, t.nid);
   for (const t of d.tktDup || []) add(t.owner, 2, CHECK_KINDS[2], t.id, t.cust, t.fund, t.amount, t.nid);
   for (const p of d.amtDiff || []) {
     const many = !!(p.reqs && p.reqs.length > 1);

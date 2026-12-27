@@ -361,6 +361,19 @@ const regWb = App.writeXlsx([{ name: "s", rows: [["(تغییر ندهید) مو�
 ]}]);
 App.state.tkts = App.parseTicketsWb(await App.parseXLSXBuffer(regWb));
 eq(JSON.stringify(App.regBasisCounts()), JSON.stringify({ real: 2, legal: 1, profit: 2 }), "registration/profit basis counts from real ticket shapes");
+/* قالب تازهٔ خروجی CRM: سطح دوِ ثبت‌نام «ثبت نام» است؛ حقیقی/حقوقی با کد ملی (حقوقی بدون کد ملی) تفکیک می‌شود */
+const regWb2 = App.writeXlsx([{ name: "s", rows: [["(تغییر ندهید) مورد", "سطح یک", "سطح دو", "سطح سه", "صندوق", "وضعیت", "کد ملی (مشتری) (شخص)", "مالک", "تاریخ ایجاد", "مشتری"],
+  ["N1", "ثبت نام و پروفایل", "ثبت نام", "", "", "حل شده", "1111111111", "x", "1405/09/19 09:00:00 ق.ظ", "الف"],
+  ["N2", "ثبت نام و پروفایل", "ثبت نام", "", "", "حل شده", "2222222222", "x", "1405/09/19 09:05:00 ق.ظ", "ب"],
+  ["N3", "ثبت نام و پروفایل", "ثبت نام", "", "", "حل شده", "3333333333", "x", "1405/09/19 09:10:00 ق.ظ", "ج"],
+  ["N4", "ثبت نام و پروفایل", "ثبت نام", "", "", "حل شده", "4444444444", "x", "1405/09/19 09:15:00 ق.ظ", "د"],
+  ["N5", "ثبت نام و پروفایل", "ثبت نام", "", "", "حل شده", "5555555555", "x", "1405/09/19 09:20:00 ق.ظ", "ه"],
+  ["N6", "ثبت نام و پروفایل", "ثبت نام", "", "", "حل شده", "6666666666", "x", "1405/09/19 09:25:00 ق.ظ", "و"],
+  ["N7", "ثبت نام و پروفایل", "ثبت نام", "", "", "حل شده", "", "x", "1405/09/19 09:30:00 ق.ظ", "ز"],
+  ["P1", "ثبت نام و پروفایل", "تکمیل پروفایل", "", "", "حل شده", "7777777777", "x", "1405/09/19 09:35:00 ق.ظ", "ح"]
+]}]);
+App.state.tkts = App.parseTicketsWb(await App.parseXLSXBuffer(regWb2));
+eq(JSON.stringify(App.regBasisCounts()), JSON.stringify({ real: 6, legal: 1, profit: 0 }), "new CRM export: ثبت نام level-two counted, legal by empty nid, profile tasks excluded");
 
 /* نرم‌گیری: کد ملی با/بدون صفر ابتدا، نام با نیم‌فاصله/فاصله، صندوق با کلمه «صندوق» */
 eq(App.reconcile([{ no: "1", dir: "صدور", fund: "صندوق گنجینه", amount: 5, nid: "871234567", day: "1405/09/19", time: "10:00:00", created: "", pay: "", reg: "", branch: "", name: "x" }],
@@ -409,6 +422,21 @@ const dirH = App.reconcile(
   [{ no: "1", dir: "ابطال", fund: "گنجینه زرین شهر", amount: 5, nid: "871234567", day: "1405/09/19", time: "10:00:00", created: "", pay: "", reg: "", branch: "", name: "x" }],
   []);
 eq(dirH.reqAlone.length, 1, "redemption request without a ticket is flagged like صدور");
+/* صدور در صندوق دیگر: درخواست برنچ (حتی اینترنتی) و تیکت CRM همان مشتری و همان جهت، ولی صندوق متفاوت —
+   هر دو سمت مغایرت می‌شوند و هر سطر به صندوق سمت دیگر ارجاع می‌خورد */
+const xf = App.reconcile(
+  [{ no: "1", dir: "صدور", fund: "تداوم اطمینان تمدن", amount: 150000000, nid: "871234567", day: "1405/09/19", time: "10:00:00", created: "", pay: "اینترنتی", reg: "", branch: "", name: "x" }],
+  [{ id: "T1", isReg: true, dir: "صدور", nid: "0871234567", fund: "گنجینه", amount: 150000000, day: "1405/09/19", time: "10:05:00", owner: "", status: "", cust: "", created: "" }]);
+eq(xf.reqAlone.length, 1, "cross-fund request is flagged in the branch list too");
+eq(xf.tktAlone.length, 1, "cross-fund ticket stays flagged in the CRM list");
+eq(xf.pairs.length, 0, "cross-fund never pairs");
+eq(xf.reqAlone[0].__crossFund, "گنجینه", "request references the ticket's fund");
+eq(xf.tktAlone[0].__crossFund, "تداوم اطمینان تمدن", "ticket references the request's fund");
+const xg = App.reconcile(
+  [{ no: "1", dir: "صدور", fund: "گنجینه زرین شهر", amount: 5, nid: "871234567", day: "1405/09/19", time: "10:00:00", created: "", pay: "فیش کارت‌ خوان", reg: "", branch: "", name: "x" }],
+  [{ id: "T1", isReg: true, dir: "صدور", nid: "0871234567", fund: "گنجینه", amount: 5, day: "1405/09/19", time: "10:05:00", owner: "", status: "", cust: "", created: "" }]);
+eq(xg.pairs.length, 1, "matching funds still pair");
+eq(xg.reqAlone.length, 0, "matching funds never trigger the cross-fund rule");
 const dirJ = App.reconcile(
   [{ no: "1", dir: "صدور", fund: "گنجینه زرین شهر", amount: 50000000, nid: "871234567", day: "1405/09/19", time: "10:00:00", created: "", pay: "فیش کارت‌ خوان", reg: "", branch: "", name: "x" },
    { no: "2", dir: "صدور", fund: "گنجینه زرین شهر", amount: 55000000, nid: "871234567", day: "1405/09/19", time: "10:01:00", created: "", pay: "فیش کارت‌ خوان", reg: "", branch: "", name: "x" }],
