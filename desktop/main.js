@@ -858,7 +858,13 @@ app.whenReady().then(async () => {
   ipcMain.handle("archive:pdf", async e => {
     const win = BrowserWindow.fromWebContents(e.sender);
     if (!win) return null;
-    const buf = await win.webContents.printToPDF({ printBackground: true, preferCSSPageSize: true });
+    const buf = await win.webContents.printToPDF({
+      printBackground: true,
+      landscape: true,
+      pageSize: "A4",
+      margins: { top: 0.47, bottom: 0.47, left: 0.47, right: 0.47 },
+      preferCSSPageSize: false
+    });
     return buf.toString("base64");
   });
   const ARCHIVE_FIELDS = { xlsx: item => ["گزارش تطبیق", item.xlsx, ".xlsx"], pdf: item => [item.name, item.pdf, ".pdf"], branchFile: item => [item.branchFile?.name || "فایل برنچ", item.branchFile?.b64, ".csv"], crmFile: item => [item.crmFile?.name || "فایل CRM", item.crmFile?.b64, ".xlsx"] };

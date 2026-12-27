@@ -5095,8 +5095,19 @@ $("pdfBtn").onclick = () => {
     document.title = title;
     feedback("exportMsg");
     window.removeEventListener("afterprint", restore);
+    if (pageRule && pageRule.parentNode) pageRule.parentNode.removeChild(pageRule);
   };
   window.addEventListener("afterprint", restore);
+  /* مرورگرها و پنجرهٔ چاپ ویندوز جهت صفحه را از @page می‌خوانند؛ این قاعده صفحه را قطعاً افقی می‌کند */
+  const pageRule = document.createElement("style");
+  pageRule.id = "printOrientationRule";
+  pageRule.textContent = "@page { size: A4 landscape; margin: 12mm; }";
+  document.head.appendChild(pageRule);
+  const restorePage = () => {
+    if (pageRule && pageRule.parentNode) pageRule.parentNode.removeChild(pageRule);
+    window.removeEventListener("afterprint", restorePage);
+  };
+  window.addEventListener("afterprint", restorePage);
   window.print();
 };
 $("dlBtn").onclick = async () => {

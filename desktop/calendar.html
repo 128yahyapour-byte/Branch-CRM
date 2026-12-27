@@ -105,6 +105,17 @@
   .day-dates div { display: flex; gap: 8px; align-items: baseline; font-size: 12.5px; }
   .day-dates span { color: var(--ink3); font-size: 11px; min-width: 46px; }
   .day-dates b { font-weight: 700; }
+  .hoff {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 6px 0 8px;
+    padding: 6px 10px; border: 1px solid var(--line); border-radius: 11px; background: #fbfdfc;
+    color: var(--ink2); font-size: 11px;
+  }
+  .hoff b { color: var(--ink); font-weight: 700; font-size: 11.5px; }
+  .hoff-btn {
+    width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line2); background: #fff;
+    color: var(--ink); font-size: 15px; line-height: 1; cursor: pointer;
+  }
+  .hoff-btn:hover { border-color: var(--teal); color: var(--teal); background: #f4faf8; }
   .occ-list { display: grid; gap: 6px; margin: 8px 0; }
   .occ {
     display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 11px;
@@ -219,7 +230,7 @@
     <div id="alarmList" class="alarm-list"></div>
   </section>
 
-  <p class="foot">تاریخ‌های قمری بر پایهٔ تقویم امّ‌القری محاسبه می‌شوند و ممکن است یک روز با اعلام رسمی اختلاف داشته باشند.</p>
+  <p class="foot">تقویم شمسی و میلادی دقیق است. تاریخ قمری با تقویم امّ‌القری محاسبه می‌شود و اگر با اعلام رسمی یک روز اختلاف داشت، از دکمه‌های «تنظیم قمری» در کارت روز استفاده کنید.</p>
 </main>
 
 <script>
@@ -293,8 +304,19 @@
   const toGregorian = (jy, jm, jd) => d2g(j2d(jy, jm, jd));
   const isJalaliLeap = jy => jalCal(jy).leap === 0;
   const jalaliMonthLength = (jy, jm) => jm <= 6 ? 31 : (jm <= 11 ? 30 : (isJalaliLeap(jy) ? 30 : 29));
+  function hijriOffset() {
+    try {
+      const n = Number(localStorage.getItem("ibshop-hijri-offset") || 0);
+      return Number.isFinite(n) ? Math.max(-3, Math.min(3, Math.round(n))) : 0;
+    } catch { return 0; }
+  }
+  function setHijriOffset(v) {
+    const n = Math.max(-3, Math.min(3, Math.round(Number(v) || 0)));
+    try { localStorage.setItem("ibshop-hijri-offset", String(n)); } catch { /* ignore */ }
+    return n;
+  }
   function hijriOf(gy, gm, gd) {
-    const date = new Date(Date.UTC(gy, gm - 1, gd, 12));
+    const date = new Date(Date.UTC(gy, gm - 1, gd + hijriOffset(), 12));
     for (const cal of ["islamic-umalqura", "islamic-civil"]) {
       try {
         const parts = new Intl.DateTimeFormat("en-u-ca-" + cal, { timeZone: "UTC", year: "numeric", month: "numeric", day: "numeric" }).formatToParts(date);
@@ -326,11 +348,11 @@
     "1-4": [{ t: "عید نوروز", h: true }],
     "1-12": [{ t: "روز جمهوری اسلامی ایران", h: true }],
     "1-13": [{ t: "روز طبیعت", h: true }],
+    "1-20": [{ t: "روز ملی فناوری هسته‌ای" }],
     "1-29": [{ t: "روز ارتش جمهوری اسلامی ایران" }],
     "2-2": [{ t: "روز زمین پاک" }],
     "2-10": [{ t: "روز ملی خلیج فارس" }],
     "2-12": [{ t: "روز معلم" }],
-    "2-18": [{ t: "روز جهانی موزه و میراث فرهنگی" }],
     "2-25": [{ t: "روز بزرگداشت حکیم ابوالقاسم فردوسی" }],
     "2-27": [{ t: "روز ارتباطات و روابط عمومی" }],
     "2-28": [{ t: "روز بزرگداشت حکیم عمر خیام" }],
@@ -342,27 +364,26 @@
     "4-14": [{ t: "روز قلم" }],
     "4-25": [{ t: "روز بهزیستی و تأمین اجتماعی" }],
     "5-14": [{ t: "روز صدور فرمان مشروطیت" }],
+    "5-17": [{ t: "روز خبرنگار" }],
     "6-1": [{ t: "روز پزشک" }],
     "6-5": [{ t: "روز داروساز و بزرگداشت زکریای رازی" }],
-    "6-21": [{ t: "روز جهانی صلح" }],
     "6-27": [{ t: "روز شعر و ادب فارسی" }],
     "7-1": [{ t: "آغاز سال تحصیلی" }],
     "7-8": [{ t: "روز بزرگداشت مولوی" }],
-    "7-16": [{ t: "روز جهانی کودک" }],
     "7-20": [{ t: "روز بزرگداشت حافظ" }],
     "8-8": [{ t: "روز نوجوان" }],
     "8-13": [{ t: "روز دانش‌آموز" }],
     "8-24": [{ t: "روز کتاب و کتاب‌خوانی" }],
     "9-5": [{ t: "روز بسیج مستضعفین" }],
-    "9-9": [{ t: "روز حمل‌ونقل" }],
     "9-16": [{ t: "روز دانشجو" }],
     "9-30": [{ t: "جشن یلدا، بلندترین شب سال" }],
     "10-9": [{ t: "روز بصیرت و میثاق امت با ولایت" }],
     "11-12": [{ t: "سالروز بازگشت امام خمینی به میهن" }],
+    "11-14": [{ t: "روز ملی فناوری فضایی" }],
     "11-22": [{ t: "پیروزی انقلاب اسلامی ایران", h: true }],
     "12-5": [{ t: "روز مهندس و بزرگداشت خواجه نصیرالدین طوسی" }],
     "12-25": [{ t: "روز بزرگداشت پروین اعتصامی" }],
-    "12-29": [{ t: "روز ملی شدن صنعت نفت ایران" }]
+    "12-29": [{ t: "روز ملی شدن صنعت نفت ایران", h: true }]
   };
   const H_EVENTS = {
     "1-1": [{ t: "آغاز سال هجری قمری" }],
@@ -381,7 +402,7 @@
     "8-3": [{ t: "ولادت امام حسین (ع)" }],
     "8-4": [{ t: "ولادت حضرت ابوالفضل العباس (ع)" }],
     "8-15": [{ t: "ولادت حضرت قائم (عج)" }],
-    "9-3": [{ t: "ولادت امام حسن مجتبی (ع)" }],
+    "9-10": [{ t: "وفات حضرت خدیجه (س)" }],
     "9-15": [{ t: "ولادت امام حسن مجتبی (ع)" }],
     "9-19": [{ t: "شب قدر" }],
     "9-21": [{ t: "شهادت امام علی (ع)", h: true }],
@@ -404,10 +425,12 @@
     "4-23": [{ t: "روز جهانی کتاب" }],
     "5-1": [{ t: "روز جهانی کارگر" }],
     "5-12": [{ t: "روز جهانی پرستار" }],
+    "5-18": [{ t: "روز جهانی موزه و میراث فرهنگی" }],
     "6-5": [{ t: "روز جهانی محیط زیست" }],
     "6-20": [{ t: "روز جهانی پناهندگان" }],
     "9-21": [{ t: "روز جهانی صلح" }],
     "10-5": [{ t: "روز جهانی معلم" }],
+    "10-8": [{ t: "روز جهانی کودک" }],
     "10-16": [{ t: "روز جهانی غذا" }],
     "10-24": [{ t: "روز سازمان ملل متحد" }],
     "11-14": [{ t: "روز جهانی دیابت" }],
@@ -428,15 +451,18 @@
   };
   const isHolidayDay = info => info.list.some(e => e.h);
 
-  /* ---------- وضعیت ---------- */
-  const now = new Date();
-  const today = { gy: now.getFullYear(), gm: now.getMonth() + 1, gd: now.getDate() };
+  /* ---------- وضعیت: امروز هر بار از ساعت ویندوز خوانده می‌شود تا برنامهٔ همیشه‌روشن بعد از نیمه‌شب هم دقیق بماند ---------- */
+  const $ = id => document.getElementById(id);
+  const currentToday = () => {
+    const n = new Date();
+    return { gy: n.getFullYear(), gm: n.getMonth() + 1, gd: n.getDate() };
+  };
+  let today = currentToday();
   const state = {
     mode: "jalali",
     anchor: { ...today },
     selected: { ...today }
   };
-  const $ = id => document.getElementById(id);
 
   function weekdayIndexOf(gy, gm, gd) {
     return (new Date(gy, gm - 1, gd).getDay() + 1) % 7;
@@ -538,19 +564,34 @@
           '<div class="occ' + (e.h ? " hol" : "") + '"><span class="tag">' + (e.h ? "تعطیل رسمی" : e.src) + "</span><span>" + e.t + "</span></div>"
         ).join("") + "</div>"
       : '<p class="empty-note">مناسبتی برای این روز ثبت نشده است.</p>';
+    const off = hijriOffset();
+    const offText = off === 0 ? "بدون جابه‌جایی" : (off > 0 ? "+" + fa(off) + " روز جلوتر" : fa(Math.abs(off)) + " روز عقب‌تر");
     $("dayCard").innerHTML =
       "<h2>روز انتخاب‌شده</h2>" +
       '<div class="day-dates">' +
       '<div><span>شمسی</span><b>' + wd + " " + fa(info.j.jd) + " " + J_MONTHS[info.j.jm - 1] + " " + fa(info.j.jy) + "</b></div>" +
       '<div><span>میلادی</span><b>' + fa(s.gd) + " " + G_MONTHS[s.gm - 1] + " " + fa(s.gy) + "</b></div>" +
       (info.h ? '<div><span>قمری</span><b>' + fa(info.h.d) + " " + H_MONTHS[info.h.m - 1] + " " + fa(info.h.y) + " ه‍.ق</b></div>" : "") +
-      "</div>" + occ +
+      "</div>" +
+      '<div class="hoff"><span>تنظیم قمری</span>' +
+      '<button type="button" class="hoff-btn" data-hoff="-1" aria-label="یک روز عقب‌تر" title="یک روز عقب‌تر">−</button>' +
+      "<b>" + offText + "</b>" +
+      '<button type="button" class="hoff-btn" data-hoff="1" aria-label="یک روز جلوتر" title="یک روز جلوتر">+</button></div>' +
+      occ +
       '<button type="button" class="subtle-btn" id="alarmForDay">یادآور برای این روز</button>';
     const btn = $("alarmForDay");
     if (btn) btn.onclick = () => {
       fillAlarmDate(info.j.jy, info.j.jm, info.j.jd);
       $("alarmSection").scrollIntoView({ behavior: "smooth", block: "start" });
       setTimeout(() => $("alarmTitle").focus(), 250);
+    };
+    $("dayCard").querySelectorAll("[data-hoff]").forEach(b => {
+      b.onclick = () => {
+        setHijriOffset(hijriOffset() + Number(b.dataset.hoff));
+        renderToday();
+        renderDay();
+        renderGrid();
+      };
     };
   }
 
@@ -707,6 +748,17 @@
   setupAlarmForm();
   render();
   renderAlarms();
+  /* برنامه همیشه در کنار ساعت می‌ماند؛ با گذشتن نیمه‌شب یا برگشتن به پنجره، «امروز» دوباره از ساعت ویندوز خوانده می‌شود */
+  const refreshTodayIfNeeded = () => {
+    const nowT = currentToday();
+    if (nowT.gy === today.gy && nowT.gm === today.gm && nowT.gd === today.gd) return;
+    today = nowT;
+    renderToday();
+    render();
+  };
+  setInterval(refreshTodayIfNeeded, 30000);
+  window.addEventListener("focus", refreshTodayIfNeeded);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshTodayIfNeeded(); });
 })();
 </script>
 </body>
