@@ -19,5 +19,9 @@ contextBridge.exposeInMainWorld("desktop", {
   settingsGetFundRates: () => ipcRenderer.invoke("settings:get-fund-rates"),
   settingsSetFundRates: rates => ipcRenderer.invoke("settings:set-fund-rates", rates),
   aiChat: payload => ipcRenderer.invoke("ai:chat", payload),
-  settingsGetAi: () => ipcRenderer.invoke("settings:get-ai")
+  settingsGetAi: () => ipcRenderer.invoke("settings:get-ai"),
+  alarmsList: () => ipcRenderer.invoke("alarms:list"),
+  alarmsSet: list => ipcRenderer.invoke("alarms:set", list),
+  showMainWindow: () => ipcRenderer.invoke("window:show-main"),
+  hideCalendar: () => ipcRenderer.invoke("calendar:hide")
 });

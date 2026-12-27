@@ -2,7 +2,7 @@
    ۱) در اجرای هر برنامه، نسخه تازه گزارش (manifest + فایل‌های هش‌دار) از GitHub Pages گرفته می‌شود
    ۲) اگر اینترنت نبود، نسخه ذخیره‌شده قبلی در AppData باز می‌شود
    ۳) آرشیو گزارش‌ها در پوشه داده خود نرم‌افزار ذخیره می‌شود */
-const { app, BrowserWindow, Menu, ipcMain, protocol, net, dialog, shell } = require("electron");
+const { app, BrowserWindow, Menu, ipcMain, protocol, net, dialog, shell, Tray, Notification, nativeImage, screen } = require("electron");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const fsp = require("node:fs/promises");
@@ -18,9 +18,155 @@ protocol.registerSchemesAsPrivileged([
 
 const cacheDir = () => path.join(app.getPath("userData"), "appcache");
 const archiveFile = () => path.join(app.getPath("userData"), "archive.json");
+const alarmsFile = () => path.join(app.getPath("userData"), "alarms.json");
 const readJSON = async (file, fallback) => {
   try { return JSON.parse(await fsp.readFile(file, "utf8")); } catch { return fallback; }
 };
+
+const gotSingleInstance = app.requestSingleInstanceLock();
+if (!gotSingleInstance) app.quit();
+
+let mainWindow = null;
+let calendarWindow = null;
+let tray = null;
+
+/* ---------- برنامه در کنار ساعت ویندوز: آیکن سینی، پنجرهٔ تقویم و یادآورها ---------- */
+function trayIcon() {
+  const candidates = [
+    path.join(cacheDir(), "favicon.png"),
+    path.join(process.resourcesPath || __dirname, "site", "favicon.png"),
+    path.join(__dirname, "resources", "site", "favicon.png")
+  ];
+  for (const file of candidates) {
+    try {
+      if (!fs.existsSync(file)) continue;
+      const img = nativeImage.createFromPath(file);
+      if (!img.isEmpty()) return img.resize({ width: 16, height: 16 });
+    } catch { /* try the next path */ }
+  }
+  try {
+    return nativeImage.createFromDataURL("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
+  } catch { return nativeImage.createEmpty(); }
+}
+
+function showMainWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) { createWindow(); return; }
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+function openCalendarWindow() {
+  if (calendarWindow && !calendarWindow.isDestroyed()) {
+    if (calendarWindow.isMinimized()) calendarWindow.restore();
+    calendarWindow.show();
+    calendarWindow.focus();
+    return calendarWindow;
+  }
+  const win = new BrowserWindow({
+    width: 480, height: 720, minWidth: 400, minHeight: 560,
+    autoHideMenuBar: true, backgroundColor: "#f4f7f6", show: false,
+    title: "تقویم و یادآورها",
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true, nodeIntegration: false, sandbox: false
+    }
+  });
+  calendarWindow = win;
+  try {
+    const area = screen.getPrimaryDisplay().workArea;
+    const [w, h] = win.getSize();
+    win.setPosition(Math.max(area.x, area.x + area.width - w - 12), Math.max(area.y, area.y + area.height - h - 12));
+  } catch { /* default position */ }
+  win.once("ready-to-show", () => win.show());
+  win.on("close", e => {
+    if (app.isQuitting) return;
+    e.preventDefault();
+    win.hide();
+  });
+  win.loadFile(path.join(__dirname, "calendar.html")).catch(err => console.log("calendar load failed:", err.message));
+  return win;
+}
+
+function setupTray() {
+  if (tray) return;
+  try {
+    tray = new Tray(trayIcon());
+    tray.setToolTip("گزارش نظارت روزانه iBshop — تقویم و یادآور");
+    tray.setContextMenu(Menu.buildFromTemplate([
+      { label: "باز کردن برنامه گزارش", click: () => showMainWindow() },
+      { label: "تقویم و یادآورها", click: () => openCalendarWindow() },
+      { type: "separator" },
+      { label: "خروج", click: () => { app.isQuitting = true; app.quit(); } }
+    ]));
+    tray.on("click", () => openCalendarWindow());
+    tray.on("double-click", () => showMainWindow());
+  } catch (e) { console.log("tray unavailable:", e.message); }
+}
+
+function enableAutoStart() {
+  if (!app.isPackaged) return;
+  try {
+    app.setLoginItemSettings({ openAtLogin: true, path: process.execPath, args: ["--tray"] });
+  } catch (e) { console.log("autostart skipped:", e.message); }
+}
+
+/* ---------- یادآورها (الارم‌ها): ذخیره در AppData و اعلان ویندوز ---------- */
+const ALARM_REPEATS = new Set(["once", "daily", "weekly", "yearly"]);
+const pad2 = n => String(n).padStart(2, "0");
+const localDateKey = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const localTimeKey = d => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+const validAlarmTime = t => {
+  if (!/^\d{2}:\d{2}$/.test(t)) return false;
+  const [h, m] = t.split(":").map(Number);
+  return h >= 0 && h < 24 && m >= 0 && m < 60;
+};
+function cleanAlarms(list) {
+  if (!Array.isArray(list)) return [];
+  return list.slice(0, 120).map((a, i) => {
+    const time = String(a?.time || "");
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(a?.date || "")) ? String(a.date) : "";
+    return {
+      id: String(a?.id || `${Date.now()}-${i}`).slice(0, 60),
+      title: (String(a?.title || "").trim() || "یادآور").slice(0, 120),
+      time: validAlarmTime(time) ? time : "08:00",
+      date,
+      repeat: ALARM_REPEATS.has(a?.repeat) ? a.repeat : "once",
+      enabled: a?.enabled !== false
+    };
+  });
+}
+function alarmMatches(a, now) {
+  if (a.repeat === "once") return a.date === localDateKey(now);
+  if (a.repeat === "daily") return true;
+  if (!a.date) return false;
+  const d = new Date(a.date + "T00:00:00");
+  if (isNaN(d.getTime())) return false;
+  if (a.repeat === "weekly") return d.getDay() === now.getDay();
+  if (a.repeat === "yearly") return d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+  return false;
+}
+const firedAlarmKeys = new Set();
+async function checkAlarms() {
+  try {
+    const alarms = cleanAlarms(await readJSON(alarmsFile(), []));
+    if (!alarms.length) return;
+    const now = new Date();
+    const time = localTimeKey(now), today = localDateKey(now);
+    let changed = false;
+    for (const a of alarms) {
+      if (!a.enabled || a.time !== time || !alarmMatches(a, now)) continue;
+      const key = `${a.id}|${today}T${time}`;
+      if (firedAlarmKeys.has(key)) continue;
+      firedAlarmKeys.add(key);
+      try {
+        if (Notification.isSupported()) new Notification({ title: "یادآور: " + a.title, body: "ساعت " + a.time + " — گزارش نظارت روزانه" }).show();
+      } catch { /* notification unavailable */ }
+      if (a.repeat === "once") { a.enabled = false; changed = true; }
+    }
+    if (changed) await fsp.writeFile(alarmsFile(), JSON.stringify(alarms));
+  } catch (e) { console.log("alarm check skipped:", e.message); }
+}
 
 /* اگر هنوز هیچ نسخه‌ای کش نشده، نسخه داخل نصاب به‌عنوان پشتیبان کپی می‌شود */
 async function ensureCache() {
@@ -61,20 +207,41 @@ async function createWindow() {
   await ensureCache();
   try { await updateFromWeb(); } catch (e) { console.log("update skipped:", e.message); }
   const hasApp = fs.existsSync(path.join(cacheDir(), "index.html"));
+  const startHidden = process.argv.includes("--tray");
   const win = new BrowserWindow({
     width: 1024, height: 690, minWidth: 880, minHeight: 600,
     autoHideMenuBar: true, backgroundColor: "#eef2f4",
+    show: false,
     title: "گزارش نظارت روزانه",
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true, nodeIntegration: false, sandbox: false
     }
   });
+  mainWindow = win;
+  win.once("ready-to-show", () => { if (!startHidden) win.show(); });
+  /* بستن پنجره برنامه را نمی‌بندد؛ برنامه در کنار ساعت ویندوز می‌ماند */
+  win.on("close", e => {
+    if (app.isQuitting) return;
+    e.preventDefault();
+    win.hide();
+    try {
+      if (tray && !win.trayNoteShown) {
+        win.trayNoteShown = true;
+        tray.displayBalloon({
+          title: "گزارش نظارت روزانه",
+          content: "برنامه در کنار ساعت ویندوز در حال اجراست؛ با کلیک روی آیکن آن تقویم و یادآورها باز می‌شود."
+        });
+      }
+    } catch { /* balloon unavailable */ }
+  });
   if (hasApp) await win.loadURL("report://app/index.html");
   else await win.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(offlineHtml()));
+  return win;
 }
 
 app.whenReady().then(async () => {
+  if (!gotSingleInstance) return;
   app.setAppUserModelId("ir.128y.report.desktop");
   Menu.setApplicationMenu(null);
   protocol.handle("report", req => {
@@ -710,8 +877,27 @@ app.whenReady().then(async () => {
     return filePath;
   });
 
+  ipcMain.handle("alarms:list", async () => cleanAlarms(await readJSON(alarmsFile(), [])));
+  ipcMain.handle("alarms:set", async (e, list) => {
+    const clean = cleanAlarms(list);
+    await fsp.writeFile(alarmsFile(), JSON.stringify(clean));
+    return clean;
+  });
+  ipcMain.handle("window:show-main", () => { showMainWindow(); return true; });
+  ipcMain.handle("calendar:hide", () => {
+    if (calendarWindow && !calendarWindow.isDestroyed()) calendarWindow.hide();
+    return true;
+  });
+
   await createWindow();
   startLanServer();
-  app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+  setupTray();
+  enableAutoStart();
+  setInterval(checkAlarms, 15000);
+  checkAlarms();
+  app.on("activate", () => { showMainWindow(); });
 });
-app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
+app.on("second-instance", () => { showMainWindow(); });
+app.on("before-quit", () => { app.isQuitting = true; });
+/* برنامه در کنار ساعت ویندوز می‌ماند؛ خروج فقط از منوی آیکن سینی انجام می‌شود */
+app.on("window-all-closed", () => { /* keep running in the tray */ });

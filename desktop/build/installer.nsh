@@ -1,11 +1,11 @@
-; iBshop Daily Report - Windows installer hooks
-; Installed at install time:
-;   1) the bundled Vazirmatn font family (Regular, Medium, SemiBold, Bold, ExtraBold)
-;      for every app on Windows, not only this app's pages and PDF output;
-;   2) a Windows Firewall inbound rule for the app executable so the other
-;      computers of the branch can open the shared LAN page without a prompt.
-; The font goes to the per-machine Fonts folder when the installer runs elevated
-; (all-users install); a per-user install adds it under the current user's fonts.
+; iBshop Daily Report - Windows installer add-ons
+;   1) Adds the bundled Vazirmatn font family (5 weights) to Windows fonts so every
+;      app can use it (all users when elevated, current user otherwise).
+;   2) When elevated, adds a Windows Firewall inbound rule for the app so the other
+;      computers of the branch can open the shared LAN page.
+; Everything is inlined in the electron-builder custom macros on purpose: a
+; top-level Function would be unreferenced in the other NSIS pass and
+; electron-builder treats NSIS warnings as errors.
 
 !include LogicLib.nsh
 !include WinMessages.nsh
@@ -30,7 +30,7 @@ Var IbFontDir
   ${EndIf}
 !macroend
 
-Function IbInstallExtras
+!macro customInstall
   System::Call 'shell32::IsUserAnAdmin() i .r0'
   StrCpy $IbAdmin $R0
   ${If} $IbAdmin == 1
@@ -52,9 +52,9 @@ Function IbInstallExtras
     ExecWait '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="${IB_FW_RULE}"'
     ExecWait '"$SYSDIR\netsh.exe" advfirewall firewall add rule name="${IB_FW_RULE}" dir=in action=allow program="${IB_APP_EXE}" enable=yes profile=domain,private'
   ${EndIf}
-FunctionEnd
+!macroend
 
-Function un.IbRemoveExtras
+!macro customUnInstall
   DeleteRegValue HKLM "${IB_FONT_KEY}" "Vazirmatn Regular (TrueType)"
   DeleteRegValue HKLM "${IB_FONT_KEY}" "Vazirmatn Medium (TrueType)"
   DeleteRegValue HKLM "${IB_FONT_KEY}" "Vazirmatn SemiBold (TrueType)"
@@ -79,13 +79,8 @@ Function un.IbRemoveExtras
 
   SendMessage ${HWND_BROADCAST} ${WM_FONTCHANGE} 0 0 /TIMEOUT=1000
 
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "IB Daily Report"
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "ibshop-report-desktop"
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "iBshop Daily Report"
   ExecWait '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="${IB_FW_RULE}"'
-FunctionEnd
-
-!macro customInstall
-  Call IbInstallExtras
-!macroend
-
-!macro customUnInstall
-  Call un.IbRemoveExtras
 !macroend

@@ -5,7 +5,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: windows-latest
@@ -29,3 +29,25 @@ jobs:
           name: windows-installer
           path: desktop/dist/*.exe
           if-no-files-found: error
+      - name: Read desktop version
+        id: desktop_version
+        shell: pwsh
+        run: |
+          $v = (Get-Content desktop/package.json -Raw | ConvertFrom-Json).version
+          "version=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+      - name: Publish installer release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: desktop-v${{ steps.desktop_version.outputs.version }}
+          name: "نسخه ویندوزی ${{ steps.desktop_version.outputs.version }} — گزارش تطبیق برنچ و CRM"
+          body: |
+            نصاب ویندوزی برنامه «گزارش نظارت روزانه — تطبیق برنچ و CRM».
+
+            - قلم وزیرمتن همراه نصاب روی ویندوز نصب می‌شود
+            - برنامه پس از نصب در کنار ساعت ویندوز (System Tray) می‌ماند و با ورود به ویندوز خودکار اجرا می‌شود
+            - تقویم کامل شمسی و میلادی همراه مناسبت‌ها و یادآور (الارم) از روی آیکن کنار ساعت
+            - گزارش‌های درون برنامه هر بار اجرا از سایت به‌روز می‌شوند
+
+            دانلود و اجرا: فایل `Gozareshgiri-Setup-${{ steps.desktop_version.outputs.version }}.exe` را از بخش Assets همین نسخه بگیرید.
+          files: desktop/dist/*.exe
+          make_latest: true

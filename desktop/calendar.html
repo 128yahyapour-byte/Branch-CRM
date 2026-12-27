@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تقویم و یادآورها — گزارش نظارت روزانه</title>
+<style>
+  :root {
+    --ink:#0b201c; --ink2:#5c706b; --ink3:#8a9b97; --card:#ffffff; --line:#e4ebe8; --line2:#cfdcd8;
+    --teal:#0e7a63; --teal2:#17a08a; --crimson:#b11f45; --amber:#a36a00; --paper:#f4f7f6;
+    --font:"Vazirmatn","IRANSansX","IRANSans","Segoe UI",Tahoma,system-ui,Arial,sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: var(--font); background:
+      radial-gradient(520px 260px at 100% -80px, rgba(23,160,138,.13), transparent 70%),
+      radial-gradient(420px 240px at 0% -60px, rgba(177,31,69,.06), transparent 70%), var(--paper);
+    color: var(--ink); font-size: 13.5px; line-height: 1.8; padding-bottom: 18px;
+  }
+  button, input, select { font-family: var(--font); }
+  .top {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 14px 16px 24px; color: #fff;
+    background: linear-gradient(140deg, #071f1a 0%, #0a4136 55%, #0b5847 100%);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .mark {
+    width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center;
+    background: linear-gradient(160deg, #fff, #e4f4ee); color: var(--teal); font-weight: 800; font-size: 14px;
+  }
+  .brand b { display: block; font-size: 14.5px; }
+  .brand small { display: block; color: #a6d3c7; font-size: 10.5px; }
+  .ghost {
+    border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.12); color: #fff;
+    border-radius: 999px; padding: 6px 13px; font-size: 12px; cursor: pointer;
+  }
+  .ghost:hover { background: rgba(255,255,255,.22); }
+  main { max-width: 520px; margin: -12px auto 0; padding: 0 12px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+    padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(9,32,26,.04), 0 18px 36px -28px rgba(9,32,26,.4);
+  }
+  .today { display: flex; flex-direction: column; gap: 6px; border-inline-start: 4px solid var(--teal); }
+  .today b { font-size: 16px; font-weight: 800; }
+  .today .sub { color: var(--ink2); font-size: 12px; }
+  .today .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+  .chip { border-radius: 999px; padding: 2px 10px; font-size: 11.5px; font-weight: 600; background: #eaf7f1; color: #0e6b4c; }
+  .chip.hol { background: #fcedf1; color: #9c1a3d; }
+  .chip.occ { background: #fdf4e4; color: #7c5507; }
+
+  .cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .nav {
+    width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--line2); background: #fff;
+    color: var(--ink); font-size: 20px; line-height: 1; cursor: pointer;
+  }
+  .nav:hover { background: #f4faf8; border-color: var(--teal); color: var(--teal); }
+  .cal-title { text-align: center; }
+  .cal-title b { display: block; font-size: 16px; font-weight: 800; }
+  .cal-title small { display: block; color: var(--ink2); font-size: 11px; }
+  .cal-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0 12px; }
+  .seg { display: inline-flex; background: #edf3f1; border-radius: 999px; padding: 3px; gap: 2px; }
+  .seg button {
+    border: 0; background: transparent; color: var(--ink2); border-radius: 999px;
+    padding: 5px 16px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  .seg button.on { background: #fff; color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(9,32,26,.08); }
+  .ghost.small {
+    border: 1px solid var(--line2); background: #fff; color: var(--ink); border-radius: 999px;
+    padding: 6px 13px; font-size: 12px; cursor: pointer;
+  }
+  .ghost.small:hover { border-color: var(--teal); color: var(--teal); background: #f4faf8; }
+
+  .weekdays, .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+  .weekdays { margin-bottom: 5px; }
+  .weekdays span { text-align: center; color: var(--ink3); font-size: 10.5px; font-weight: 600; padding: 2px 0; }
+  .day {
+    position: relative; border: 1px solid transparent; background: #fafcfb; border-radius: 12px;
+    min-height: 54px; padding: 4px 2px 3px; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 1px; cursor: pointer; color: var(--ink);
+  }
+  .day:hover { background: #f1f8f5; border-color: #cfe5dd; }
+  .day .main { font-size: 15px; font-weight: 700; line-height: 1.3; }
+  .day .sub { font-size: 9.5px; color: var(--ink3); line-height: 1.2; }
+  .day.empty { background: transparent; cursor: default; }
+  .day.empty:hover { background: transparent; border-color: transparent; }
+  .day.today { border-color: var(--teal); box-shadow: 0 0 0 2px rgba(14,122,99,.12); }
+  .day.selected { background: var(--teal); border-color: var(--teal); color: #fff; }
+  .day.selected .sub { color: #d8f2ea; }
+  .day.holiday .main { color: var(--crimson); }
+  .day.selected.holiday .main { color: #fff; }
+  .day .marks { display: flex; gap: 3px; height: 5px; align-items: center; }
+  .day .marks i { width: 5px; height: 5px; border-radius: 50%; display: block; }
+  .day .marks i.hol { background: var(--crimson); }
+  .day .marks i.occ { background: var(--amber); }
+  .day.selected .marks i { background: #fff; opacity: .85; }
+  .legend { display: flex; gap: 14px; margin-top: 10px; color: var(--ink2); font-size: 11px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .legend i.hol { background: var(--crimson); }
+  .legend i.occ { background: var(--amber); }
+
+  #dayCard h2, .alarm-card h2 { font-size: 14px; font-weight: 800; margin: 0 0 8px; }
+  .day-dates { display: grid; gap: 4px; margin-bottom: 8px; }
+  .day-dates div { display: flex; gap: 8px; align-items: baseline; font-size: 12.5px; }
+  .day-dates span { color: var(--ink3); font-size: 11px; min-width: 46px; }
+  .day-dates b { font-weight: 700; }
+  .occ-list { display: grid; gap: 6px; margin: 8px 0; }
+  .occ {
+    display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 11px;
+    background: #fbfdfc; border: 1px solid var(--line); font-size: 12.5px;
+  }
+  .occ.hol { border-color: #f2ccd6; background: #fdf3f5; color: #8f1938; }
+  .occ .tag { font-size: 10.5px; font-weight: 700; border-radius: 999px; padding: 1px 8px; background: #fdf4e4; color: #7c5507; flex: none; }
+  .occ.hol .tag { background: #fbe0e7; color: #9c1a3d; }
+  .empty-note { color: var(--ink2); font-size: 12px; margin: 4px 0; }
+  .primary {
+    border: 0; border-radius: 12px; min-height: 44px; padding: 9px 18px; cursor: pointer;
+    background: var(--teal); color: #fff; font-size: 13.5px; font-weight: 700; box-shadow: 0 1px 2px rgba(9,32,26,.06);
+  }
+  .primary:hover { background: #0b6753; }
+  .subtle-btn {
+    margin-top: 6px; border: 1px solid var(--line2); background: #fff; color: var(--ink); border-radius: 11px;
+    min-height: 36px; padding: 6px 12px; font-size: 12px; cursor: pointer;
+  }
+  .subtle-btn:hover { border-color: var(--teal); color: var(--teal); background: #f4faf8; }
+
+  .field { display: block; font-size: 11.5px; font-weight: 700; color: var(--ink2); margin: 10px 0 4px; }
+  .input {
+    width: 100%; min-height: 42px; border: 1px solid var(--line2); border-radius: 11px; background: #fff;
+    padding: 7px 11px; font-size: 13px; color: var(--ink); outline: none;
+  }
+  .input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(14,122,99,.13); }
+  .row3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+  .row2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+  .msg { min-height: 18px; font-size: 11.5px; color: var(--teal); margin-top: 6px; }
+  .msg.err { color: var(--crimson); }
+  #alarmForm .primary { width: 100%; margin-top: 4px; }
+  .alarm-list { display: grid; gap: 8px; margin-top: 4px; }
+  .alarm-item {
+    display: flex; align-items: flex-start; gap: 10px; padding: 10px 11px; border: 1px solid var(--line);
+    border-radius: 14px; background: #fbfdfc;
+  }
+  .alarm-item.off { opacity: .55; }
+  .alarm-item input[type=checkbox] { width: 17px; height: 17px; margin-top: 2px; accent-color: var(--teal); flex: none; }
+  .alarm-body { flex: 1 1 auto; min-width: 0; }
+  .alarm-body b { display: block; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+  .alarm-body small { display: block; color: var(--ink2); font-size: 11px; margin-top: 2px; }
+  .alarm-del {
+    flex: none; width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--line2); background: #fff;
+    color: var(--ink2); cursor: pointer; font-size: 15px; line-height: 1;
+  }
+  .alarm-del:hover { border-color: var(--crimson); color: var(--crimson); background: #fdf3f5; }
+  .foot { color: var(--ink3); font-size: 10.5px; line-height: 1.9; text-align: center; margin: 6px 4px 0; }
+  :focus-visible { outline: 3px solid rgba(14,122,99,.45); outline-offset: 2px; border-radius: 10px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="mark" aria-hidden="true">iB</span>
+    <div><b>تقویم و یادآورها</b><small>iBshop · گزارش نظارت روزانه</small></div>
+  </div>
+  <button class="ghost" id="openMain" type="button">برنامه گزارش</button>
+</header>
+<main>
+  <section class="card today" id="todayCard" aria-live="polite"></section>
+
+  <section class="card cal" aria-label="تقویم">
+    <div class="cal-head">
+      <button class="nav" id="prev" type="button" aria-label="ماه قبل">›</button>
+      <div class="cal-title"><b id="calTitle"></b><small id="calSub"></small></div>
+      <button class="nav" id="next" type="button" aria-label="ماه بعد">‹</button>
+    </div>
+    <div class="cal-tools">
+      <div class="seg" role="group" aria-label="نوع تقویم">
+        <button id="modeJ" class="on" type="button">شمسی</button>
+        <button id="modeG" type="button">میلادی</button>
+      </div>
+      <button id="goToday" class="ghost small" type="button">امروز</button>
+    </div>
+    <div class="weekdays" id="weekdays"></div>
+    <div class="grid" id="grid"></div>
+    <div class="legend">
+      <span><i class="hol"></i>تعطیل رسمی</span>
+      <span><i class="occ"></i>مناسبت</span>
+    </div>
+  </section>
+
+  <section class="card" id="dayCard"></section>
+
+  <section class="card alarm-card" id="alarmSection">
+    <h2>یادآور جدید</h2>
+    <form id="alarmForm" novalidate>
+      <label class="field" for="alarmTitle">عنوان یادآور</label>
+      <input id="alarmTitle" class="input" maxlength="120" placeholder="مثلاً پیگیری مغایرت شعبه" autocomplete="off">
+      <div class="row3">
+        <div><label class="field" for="alarmY">سال شمسی</label><select id="alarmY" class="input"></select></div>
+        <div><label class="field" for="alarmM">ماه</label><select id="alarmM" class="input"></select></div>
+        <div><label class="field" for="alarmD">روز</label><select id="alarmD" class="input"></select></div>
+      </div>
+      <div class="row2">
+        <div><label class="field" for="alarmTime">ساعت</label><input id="alarmTime" class="input" type="time" value="08:00"></div>
+        <div><label class="field" for="alarmRepeat">تکرار</label>
+          <select id="alarmRepeat" class="input">
+            <option value="once">یک‌بار</option>
+            <option value="daily">هر روز</option>
+            <option value="weekly">هفتگی</option>
+            <option value="yearly">سالانه</option>
+          </select>
+        </div>
+      </div>
+      <div id="alarmMsg" class="msg" aria-live="polite"></div>
+      <button type="submit" class="primary">افزودن یادآور</button>
+    </form>
+
+    <h2 style="margin-top:16px">یادآورهای من</h2>
+    <div id="alarmList" class="alarm-list"></div>
+  </section>
+
+  <p class="foot">تاریخ‌های قمری بر پایهٔ تقویم امّ‌القری محاسبه می‌شوند و ممکن است یک روز با اعلام رسمی اختلاف داشته باشند.</p>
+</main>
+
+<script>
+(() => {
+  "use strict";
+  const bridge = window.desktop || null;
+
+  /* ---------- تبدیل تاریخ شمسی/میلادی (الگوریتم استاندارد جلالی) ---------- */
+  const div = (a, b) => ~~(a / b);
+  const mod = (a, b) => a - ~~(a / b) * b;
+  function jalCal(jy) {
+    const breaks = [-61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2097, 2192, 2262, 2324, 2394, 2456, 3178];
+    const bl = breaks.length;
+    const gy = jy + 621;
+    let leapJ = -14, jp = breaks[0], jm, jump = 0, leap, leapG, march, n, i;
+    if (jy < jp || jy >= breaks[bl - 1]) throw new Error("سال شمسی نامعتبر: " + jy);
+    for (i = 1; i < bl; i += 1) {
+      jm = breaks[i];
+      jump = jm - jp;
+      if (jy < jm) break;
+      leapJ = leapJ + div(jump, 33) * 8 + div(mod(jump, 33), 4);
+      jp = jm;
+    }
+    n = jy - jp;
+    leapJ = leapJ + div(n, 33) * 8 + div(mod(n, 33) + 3, 4);
+    if (mod(jump, 33) === 4 && jump - n === 4) leapJ += 1;
+    leapG = div(gy, 4) - div((div(gy, 100) + 1) * 3, 4) - 150;
+    march = 20 + leapJ - leapG;
+    if (jump - n < 6) n = n - jump + div(jump + 4, 33) * 33;
+    leap = mod(mod(n + 1, 33) - 1, 4);
+    if (leap === -1) leap = 4;
+    return { leap, gy, march };
+  }
+  function g2d(gy, gm, gd) {
+    let d = div((gy + div(gm - 8, 6) + 100100) * 1461, 4) + div(153 * mod(gm + 9, 12) + 2, 5) + gd - 34840408;
+    d = d - div(div(gy + 100100 + div(gm - 8, 6), 100) * 3, 4) + 752;
+    return d;
+  }
+  function d2g(jdn) {
+    let j = 4 * jdn + 139361631;
+    j = j + div(div(4 * jdn + 183187720, 146097) * 3, 4) * 4 - 3908;
+    const i = div(mod(j, 1461), 4) * 5 + 308;
+    const gd = div(mod(i, 153), 5) + 1;
+    const gm = mod(div(i, 153), 12) + 1;
+    const gy = div(j, 1461) - 100100 + div(8 - gm, 6);
+    return { gy, gm, gd };
+  }
+  function j2d(jy, jm, jd) {
+    const r = jalCal(jy);
+    return g2d(r.gy, 3, r.march) + (jm - 1) * 31 - div(jm, 7) * (jm - 7) + jd - 1;
+  }
+  function d2j(jdn) {
+    const gy = d2g(jdn).gy;
+    let jy = gy - 621;
+    const r = jalCal(jy);
+    const jdn1f = g2d(gy, 3, r.march);
+    let jd, jm, k = jdn - jdn1f;
+    if (k >= 0) {
+      if (k <= 185) { jm = 1 + div(k, 31); jd = mod(k, 31) + 1; return { jy, jm, jd }; }
+      k -= 186;
+    } else {
+      jy -= 1;
+      k += 179;
+      if (r.leap === 1) k += 1;
+    }
+    jm = 7 + div(k, 30);
+    jd = mod(k, 30) + 1;
+    return { jy, jm, jd };
+  }
+  const toJalaali = (gy, gm, gd) => d2j(g2d(gy, gm, gd));
+  const toGregorian = (jy, jm, jd) => d2g(j2d(jy, jm, jd));
+  const isJalaliLeap = jy => jalCal(jy).leap === 0;
+  const jalaliMonthLength = (jy, jm) => jm <= 6 ? 31 : (jm <= 11 ? 30 : (isJalaliLeap(jy) ? 30 : 29));
+  function hijriOf(gy, gm, gd) {
+    const date = new Date(Date.UTC(gy, gm - 1, gd, 12));
+    for (const cal of ["islamic-umalqura", "islamic-civil"]) {
+      try {
+        const parts = new Intl.DateTimeFormat("en-u-ca-" + cal, { timeZone: "UTC", year: "numeric", month: "numeric", day: "numeric" }).formatToParts(date);
+        const get = t => Number((parts.find(p => p.type === t) || {}).value);
+        const y = get("year"), m = get("month"), d = get("day");
+        if (y > 1000 && m >= 1 && m <= 12 && d >= 1 && d <= 30) return { y, m, d };
+      } catch { /* تقویم بعدی */ }
+    }
+    return null;
+  }
+
+  /* ---------- نام‌ها ---------- */
+  const J_MONTHS = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
+  const G_MONTHS = ["ژانویه", "فوریه", "مارس", "آوریل", "مه", "ژوئن", "ژوئیه", "اوت", "سپتامبر", "اکتبر", "نوامبر", "دسامبر"];
+  const H_MONTHS = ["محرم", "صفر", "ربیع‌الاول", "ربیع‌الثانی", "جمادی‌الاول", "جمادی‌الثانی", "رجب", "شعبان", "رمضان", "شوال", "ذی‌القعده", "ذی‌الحجه"];
+  const W_SHORT = ["ش", "ی", "د", "س", "چ", "پ", "ج"];
+  const W_LONG = ["شنبه", "یک‌شنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنج‌شنبه", "جمعه"];
+  const G_WEEK = ["یک‌شنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنج‌شنبه", "جمعه", "شنبه"];
+  const fa = n => Number.isFinite(Number(n)) ? Number(n).toLocaleString("fa-IR") : String(n);
+  const faTime = t => String(t || "").split(":").map(x => /^\d+$/.test(x) ? Number(x).toLocaleString("fa-IR", { minimumIntegerDigits: 2, useGrouping: false }) : x).join(":");
+  const pad2 = n => String(n).padStart(2, "0");
+
+  /* ---------- مناسبت‌ها ---------- */
+  /* h: true یعنی تعطیل رسمی */
+  const J_EVENTS = {
+    "1-1": [{ t: "آغاز سال نو و جشن نوروز", h: true }],
+    "1-2": [{ t: "عید نوروز", h: true }],
+    "1-3": [{ t: "عید نوروز", h: true }],
+    "1-4": [{ t: "عید نوروز", h: true }],
+    "1-12": [{ t: "روز جمهوری اسلامی ایران", h: true }],
+    "1-13": [{ t: "روز طبیعت", h: true }],
+    "1-29": [{ t: "روز ارتش جمهوری اسلامی ایران" }],
+    "2-2": [{ t: "روز زمین پاک" }],
+    "2-10": [{ t: "روز ملی خلیج فارس" }],
+    "2-12": [{ t: "روز معلم" }],
+    "2-18": [{ t: "روز جهانی موزه و میراث فرهنگی" }],
+    "2-25": [{ t: "روز بزرگداشت حکیم ابوالقاسم فردوسی" }],
+    "2-27": [{ t: "روز ارتباطات و روابط عمومی" }],
+    "2-28": [{ t: "روز بزرگداشت حکیم عمر خیام" }],
+    "3-1": [{ t: "روز بهره‌وری و بهینه‌سازی مصرف" }],
+    "3-3": [{ t: "روز آزادسازی خرمشهر" }],
+    "3-14": [{ t: "رحلت بنیان‌گذار جمهوری اسلامی", h: true }],
+    "3-15": [{ t: "قیام ۱۵ خرداد", h: true }],
+    "4-10": [{ t: "روز صنعت و معدن" }],
+    "4-14": [{ t: "روز قلم" }],
+    "4-25": [{ t: "روز بهزیستی و تأمین اجتماعی" }],
+    "5-14": [{ t: "روز صدور فرمان مشروطیت" }],
+    "6-1": [{ t: "روز پزشک" }],
+    "6-5": [{ t: "روز داروساز و بزرگداشت زکریای رازی" }],
+    "6-21": [{ t: "روز جهانی صلح" }],
+    "6-27": [{ t: "روز شعر و ادب فارسی" }],
+    "7-1": [{ t: "آغاز سال تحصیلی" }],
+    "7-8": [{ t: "روز بزرگداشت مولوی" }],
+    "7-16": [{ t: "روز جهانی کودک" }],
+    "7-20": [{ t: "روز بزرگداشت حافظ" }],
+    "8-8": [{ t: "روز نوجوان" }],
+    "8-13": [{ t: "روز دانش‌آموز" }],
+    "8-24": [{ t: "روز کتاب و کتاب‌خوانی" }],
+    "9-5": [{ t: "روز بسیج مستضعفین" }],
+    "9-9": [{ t: "روز حمل‌ونقل" }],
+    "9-16": [{ t: "روز دانشجو" }],
+    "9-30": [{ t: "جشن یلدا، بلندترین شب سال" }],
+    "10-9": [{ t: "روز بصیرت و میثاق امت با ولایت" }],
+    "11-12": [{ t: "سالروز بازگشت امام خمینی به میهن" }],
+    "11-22": [{ t: "پیروزی انقلاب اسلامی ایران", h: true }],
+    "12-5": [{ t: "روز مهندس و بزرگداشت خواجه نصیرالدین طوسی" }],
+    "12-25": [{ t: "روز بزرگداشت پروین اعتصامی" }],
+    "12-29": [{ t: "روز ملی شدن صنعت نفت ایران" }]
+  };
+  const H_EVENTS = {
+    "1-1": [{ t: "آغاز سال هجری قمری" }],
+    "1-9": [{ t: "تاسوعای حسینی", h: true }],
+    "1-10": [{ t: "عاشورای حسینی", h: true }],
+    "2-20": [{ t: "اربعین حسینی", h: true }],
+    "2-28": [{ t: "رحلت حضرت محمد (ص) و شهادت امام حسن مجتبی (ع)", h: true }],
+    "2-30": [{ t: "شهادت امام رضا (ع)", h: true }],
+    "3-8": [{ t: "شهادت امام حسن عسکری (ع)", h: true }],
+    "3-17": [{ t: "میلاد حضرت محمد (ص) و امام جعفر صادق (ع)", h: true }],
+    "6-3": [{ t: "شهادت حضرت فاطمه زهرا (س)", h: true }],
+    "6-20": [{ t: "ولادت حضرت فاطمه زهرا (س) و روز مادر" }],
+    "7-1": [{ t: "ولادت امام محمد باقر (ع)" }],
+    "7-13": [{ t: "ولادت امام علی (ع)" }],
+    "7-27": [{ t: "مبعث حضرت رسول اکرم (ص)", h: true }],
+    "8-3": [{ t: "ولادت امام حسین (ع)" }],
+    "8-4": [{ t: "ولادت حضرت ابوالفضل العباس (ع)" }],
+    "8-15": [{ t: "ولادت حضرت قائم (عج)" }],
+    "9-3": [{ t: "ولادت امام حسن مجتبی (ع)" }],
+    "9-15": [{ t: "ولادت امام حسن مجتبی (ع)" }],
+    "9-19": [{ t: "شب قدر" }],
+    "9-21": [{ t: "شهادت امام علی (ع)", h: true }],
+    "9-23": [{ t: "شب قدر" }],
+    "10-1": [{ t: "عید سعید فطر", h: true }],
+    "10-2": [{ t: "تعطیل به مناسبت عید فطر", h: true }],
+    "10-25": [{ t: "شهادت امام جعفر صادق (ع)", h: true }],
+    "11-11": [{ t: "ولادت امام رضا (ع)" }],
+    "12-9": [{ t: "روز عرفه" }],
+    "12-10": [{ t: "عید سعید قربان", h: true }],
+    "12-18": [{ t: "عید سعید غدیر خم", h: true }]
+  };
+  const G_EVENTS = {
+    "1-1": [{ t: "آغاز سال میلادی" }],
+    "2-14": [{ t: "ولنتاین" }],
+    "3-8": [{ t: "روز جهانی زنان" }],
+    "3-21": [{ t: "روز جهانی نوروز" }],
+    "4-7": [{ t: "روز جهانی سلامت" }],
+    "4-22": [{ t: "روز زمین" }],
+    "4-23": [{ t: "روز جهانی کتاب" }],
+    "5-1": [{ t: "روز جهانی کارگر" }],
+    "5-12": [{ t: "روز جهانی پرستار" }],
+    "6-5": [{ t: "روز جهانی محیط زیست" }],
+    "6-20": [{ t: "روز جهانی پناهندگان" }],
+    "9-21": [{ t: "روز جهانی صلح" }],
+    "10-5": [{ t: "روز جهانی معلم" }],
+    "10-16": [{ t: "روز جهانی غذا" }],
+    "10-24": [{ t: "روز سازمان ملل متحد" }],
+    "11-14": [{ t: "روز جهانی دیابت" }],
+    "12-1": [{ t: "روز جهانی ایدز" }],
+    "12-3": [{ t: "روز جهانی معلولان" }],
+    "12-10": [{ t: "روز جهانی حقوق بشر" }],
+    "12-25": [{ t: "کریسمس" }]
+  };
+
+  const eventsOf = (gy, gm, gd) => {
+    const j = toJalaali(gy, gm, gd);
+    const h = hijriOf(gy, gm, gd);
+    const list = [];
+    for (const e of (J_EVENTS[j.jm + "-" + j.jd] || [])) list.push({ t: e.t, h: !!e.h, src: "شمسی" });
+    if (h) for (const e of (H_EVENTS[h.m + "-" + h.d] || [])) list.push({ t: e.t, h: !!e.h, src: "قمری" });
+    for (const e of (G_EVENTS[gm + "-" + gd] || [])) list.push({ t: e.t, h: !!e.h, src: "میلادی" });
+    return { j, h, list };
+  };
+  const isHolidayDay = info => info.list.some(e => e.h);
+
+  /* ---------- وضعیت ---------- */
+  const now = new Date();
+  const today = { gy: now.getFullYear(), gm: now.getMonth() + 1, gd: now.getDate() };
+  const state = {
+    mode: "jalali",
+    anchor: { ...today },
+    selected: { ...today }
+  };
+  const $ = id => document.getElementById(id);
+
+  function weekdayIndexOf(gy, gm, gd) {
+    return (new Date(gy, gm - 1, gd).getDay() + 1) % 7;
+  }
+
+  function renderToday() {
+    const info = eventsOf(today.gy, today.gm, today.gd);
+    const wd = W_LONG[weekdayIndexOf(today.gy, today.gm, today.gd)];
+    const gWd = G_WEEK[new Date(today.gy, today.gm - 1, today.gd).getDay()];
+    const chips = info.list.map(e => '<span class="chip ' + (e.h ? "hol" : "occ") + '">' + e.t + "</span>").join("");
+    $("todayCard").innerHTML =
+      "<b>امروز، " + wd + " " + fa(info.j.jd) + " " + J_MONTHS[info.j.jm - 1] + " " + fa(info.j.jy) + "</b>" +
+      '<div class="sub">' + gWd + " " + fa(today.gd) + " " + G_MONTHS[today.gm - 1] + " " + fa(today.gy) +
+      (info.h ? " · " + fa(info.h.d) + " " + H_MONTHS[info.h.m - 1] + " " + fa(info.h.y) + " قمری" : "") + "</div>" +
+      (chips ? '<div class="chips">' + chips + "</div>" : "");
+  }
+
+  function shiftMonth(delta) {
+    const a = state.anchor;
+    if (state.mode === "jalali") {
+      const j = toJalaali(a.gy, a.gm, a.gd);
+      let jm = j.jm + delta, jy = j.jy;
+      if (jm > 12) { jm = 1; jy += 1; }
+      if (jm < 1) { jm = 12; jy -= 1; }
+      state.anchor = toGregorian(jy, jm, 1);
+    } else {
+      let gy = a.gy, gm = a.gm + delta;
+      if (gm > 12) { gm = 1; gy += 1; }
+      if (gm < 1) { gm = 12; gy -= 1; }
+      state.anchor = { gy, gm, gd: 1 };
+    }
+    render();
+  }
+
+  function renderGrid() {
+    const a = state.anchor;
+    let cells = "", title = "", sub = "";
+    let startIdx, count, base;
+    if (state.mode === "jalali") {
+      const j = toJalaali(a.gy, a.gm, a.gd);
+      const jy = j.jy, jm = j.jm;
+      const firstG = toGregorian(jy, jm, 1);
+      startIdx = weekdayIndexOf(firstG.gy, firstG.gm, firstG.gd);
+      count = jalaliMonthLength(jy, jm);
+      base = firstG;
+      title = J_MONTHS[jm - 1] + " " + fa(jy);
+      sub = "میلادی: " + G_MONTHS[firstG.gm - 1] + " " + fa(firstG.gy);
+    } else {
+      const gy = a.gy, gm = a.gm;
+      startIdx = weekdayIndexOf(gy, gm, 1);
+      count = new Date(gy, gm, 0).getDate();
+      base = { gy, gm, gd: 1 };
+      const j = toJalaali(gy, gm, 1);
+      title = G_MONTHS[gm - 1] + " " + fa(gy);
+      sub = "شمسی: " + J_MONTHS[j.jm - 1] + " " + fa(j.jy);
+    }
+    $("calTitle").textContent = title;
+    $("calSub").textContent = sub;
+    $("modeJ").classList.toggle("on", state.mode === "jalali");
+    $("modeG").classList.toggle("on", state.mode === "gregorian");
+
+    for (let i = 0; i < startIdx; i++) cells += '<div class="day empty" aria-hidden="true"></div>';
+    for (let d = 1; d <= count; d++) {
+      let gy, gm, gd;
+      if (state.mode === "jalali") {
+        const j = toJalaali(a.gy, a.gm, a.gd);
+        const g = toGregorian(j.jy, j.jm, d);
+        gy = g.gy; gm = g.gm; gd = g.gd;
+      } else {
+        gy = a.gy; gm = a.gm; gd = d;
+      }
+      const j = toJalaali(gy, gm, gd);
+      const info = eventsOf(gy, gm, gd);
+      const hol = isHolidayDay(info);
+      const occ = info.list.length > 0;
+      const isToday = gy === today.gy && gm === today.gm && gd === today.gd;
+      const sel = gy === state.selected.gy && gm === state.selected.gm && gd === state.selected.gd;
+      const mainNum = state.mode === "jalali" ? j.jd : gd;
+      const subText = state.mode === "jalali" ? fa(gd) + "/" + fa(gm) : fa(j.jd) + "/" + fa(j.jm);
+      const labels = info.list.map(e => e.t).join("، ");
+      cells += '<button type="button" class="day' + (hol ? " holiday" : "") + (isToday ? " today" : "") + (sel ? " selected" : "") +
+        '" data-gy="' + gy + '" data-gm="' + gm + '" data-gd="' + gd + '"' +
+        ' title="' + (labels || (state.mode === "jalali" ? J_MONTHS[j.jm - 1] + " " + fa(j.jy) : G_MONTHS[gm - 1] + " " + fa(gy))) + '">' +
+        '<span class="main">' + fa(mainNum) + "</span>" +
+        '<span class="sub">' + subText + "</span>" +
+        (occ ? '<span class="marks">' + (hol ? '<i class="hol"></i>' : "") + '<i class="occ"></i></span>' : "") +
+        "</button>";
+    }
+    $("grid").innerHTML = cells;
+    $("weekdays").innerHTML = W_SHORT.map(w => "<span>" + w + "</span>").join("");
+  }
+
+  function renderDay() {
+    const s = state.selected;
+    const info = eventsOf(s.gy, s.gm, s.gd);
+    const wd = W_LONG[weekdayIndexOf(s.gy, s.gm, s.gd)];
+    const occ = info.list.length
+      ? '<div class="occ-list">' + info.list.map(e =>
+          '<div class="occ' + (e.h ? " hol" : "") + '"><span class="tag">' + (e.h ? "تعطیل رسمی" : e.src) + "</span><span>" + e.t + "</span></div>"
+        ).join("") + "</div>"
+      : '<p class="empty-note">مناسبتی برای این روز ثبت نشده است.</p>';
+    $("dayCard").innerHTML =
+      "<h2>روز انتخاب‌شده</h2>" +
+      '<div class="day-dates">' +
+      '<div><span>شمسی</span><b>' + wd + " " + fa(info.j.jd) + " " + J_MONTHS[info.j.jm - 1] + " " + fa(info.j.jy) + "</b></div>" +
+      '<div><span>میلادی</span><b>' + fa(s.gd) + " " + G_MONTHS[s.gm - 1] + " " + fa(s.gy) + "</b></div>" +
+      (info.h ? '<div><span>قمری</span><b>' + fa(info.h.d) + " " + H_MONTHS[info.h.m - 1] + " " + fa(info.h.y) + " ه‍.ق</b></div>" : "") +
+      "</div>" + occ +
+      '<button type="button" class="subtle-btn" id="alarmForDay">یادآور برای این روز</button>';
+    const btn = $("alarmForDay");
+    if (btn) btn.onclick = () => {
+      fillAlarmDate(info.j.jy, info.j.jm, info.j.jd);
+      $("alarmSection").scrollIntoView({ behavior: "smooth", block: "start" });
+      setTimeout(() => $("alarmTitle").focus(), 250);
+    };
+  }
+
+  function render() {
+    renderGrid();
+    renderDay();
+  }
+
+  /* ---------- انتخاب تاریخ یادآور ---------- */
+  function fillAlarmDate(jy, jm, jd) {
+    const ySel = $("alarmY"), mSel = $("alarmM"), dSel = $("alarmD");
+    if (![...ySel.options].some(o => Number(o.value) === jy)) {
+      const opt = document.createElement("option");
+      opt.value = String(jy); opt.textContent = fa(jy);
+      ySel.appendChild(opt);
+    }
+    ySel.value = String(jy);
+    mSel.value = String(jm);
+    fillAlarmDays(jd);
+  }
+  function fillAlarmDays(keepDay) {
+    const jy = Number($("alarmY").value), jm = Number($("alarmM").value);
+    const len = jalaliMonthLength(jy, jm);
+    const want = Math.min(Number(keepDay) || 1, len);
+    let html = "";
+    for (let d = 1; d <= len; d++) html += '<option value="' + d + '">' + fa(d) + "</option>";
+    $("alarmD").innerHTML = html;
+    $("alarmD").value = String(want);
+  }
+  function setupAlarmForm() {
+    const todayJ = toJalaali(today.gy, today.gm, today.gd);
+    let yHtml = "";
+    for (let y = todayJ.jy - 2; y <= todayJ.jy + 12; y++) yHtml += '<option value="' + y + '">' + fa(y) + "</option>";
+    $("alarmY").innerHTML = yHtml;
+    $("alarmM").innerHTML = J_MONTHS.map((m, i) => '<option value="' + (i + 1) + '">' + m + "</option>").join("");
+    $("alarmY").value = String(todayJ.jy);
+    $("alarmM").value = String(todayJ.jm);
+    fillAlarmDays(todayJ.jd);
+    $("alarmY").onchange = () => fillAlarmDays($("alarmD").value);
+    $("alarmM").onchange = () => fillAlarmDays($("alarmD").value);
+  }
+
+  /* ---------- یادآورها ---------- */
+  const REPEAT_LABEL = { once: "یک‌بار", daily: "هر روز", weekly: "هفتگی", yearly: "سالانه" };
+  const STORE_KEY = "ibshop-alarms";
+  async function loadAlarms() {
+    if (bridge && typeof bridge.alarmsList === "function") {
+      try { return (await bridge.alarmsList()) || []; } catch { /* fallback */ }
+    }
+    try { return JSON.parse(localStorage.getItem(STORE_KEY) || "[]"); } catch { return []; }
+  }
+  async function saveAlarms(list) {
+    if (bridge && typeof bridge.alarmsSet === "function") {
+      try { return (await bridge.alarmsSet(list)) || list; } catch { /* fallback */ }
+    }
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(list)); } catch { /* ignore */ }
+    return list;
+  }
+  function alarmDateLine(a) {
+    if (a.repeat === "daily") return "هر روز ساعت " + faTime(a.time);
+    if (!a.date) return "ساعت " + faTime(a.time);
+    const parts = a.date.split("-").map(Number);
+    const j = toJalaali(parts[0], parts[1], parts[2]);
+    const wd = W_LONG[weekdayIndexOf(parts[0], parts[1], parts[2])];
+    return wd + " " + fa(j.jd) + " " + J_MONTHS[j.jm - 1] + " " + fa(j.jy) + " · ساعت " + faTime(a.time);
+  }
+  async function renderAlarms() {
+    const alarms = await loadAlarms();
+    const box = $("alarmList");
+    if (!alarms.length) {
+      box.innerHTML = '<p class="empty-note">هنوز یادآوری ثبت نشده است. عنوان و زمان را وارد کنید تا در ساعت مقرر در ویندوز اعلان شود.</p>';
+      return;
+    }
+    const sorted = [...alarms].sort((x, y) => String(x.time).localeCompare(String(y.time)));
+    box.innerHTML = sorted.map(a =>
+      '<div class="alarm-item' + (a.enabled === false ? " off" : "") + '" data-id="' + a.id + '">' +
+      '<input type="checkbox" aria-label="فعال بودن یادآور" ' + (a.enabled === false ? "" : "checked") + ">" +
+      '<div class="alarm-body"><b>' + escapeHtml(a.title) + "</b><small>" + escapeHtml(alarmDateLine(a)) +
+      " · " + (REPEAT_LABEL[a.repeat] || "یک‌بار") + "</small></div>" +
+      '<button type="button" class="alarm-del" aria-label="حذف یادآور" title="حذف">×</button>' +
+      "</div>"
+    ).join("");
+    box.querySelectorAll(".alarm-item").forEach(row => {
+      const id = row.dataset.id;
+      const cb = row.querySelector("input[type=checkbox]");
+      const del = row.querySelector(".alarm-del");
+      if (cb) cb.onchange = async () => {
+        const list = await loadAlarms();
+        const target = list.find(a => a.id === id);
+        if (target) target.enabled = cb.checked;
+        await saveAlarms(list);
+        renderAlarms();
+      };
+      if (del) del.onclick = async () => {
+        const list = await loadAlarms();
+        await saveAlarms(list.filter(a => a.id !== id));
+        renderAlarms();
+      };
+    });
+  }
+  function escapeHtml(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  $("alarmForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const title = $("alarmTitle").value.trim();
+    const time = $("alarmTime").value;
+    const msg = $("alarmMsg");
+    if (!title) { msg.className = "msg err"; msg.textContent = "عنوان یادآور را وارد کنید."; $("alarmTitle").focus(); return; }
+    if (!/^\d{2}:\d{2}$/.test(time)) { msg.className = "msg err"; msg.textContent = "ساعت یادآور را انتخاب کنید."; return; }
+    const jy = Number($("alarmY").value), jm = Number($("alarmM").value), jd = Number($("alarmD").value);
+    const g = toGregorian(jy, jm, jd);
+    const date = g.gy + "-" + pad2(g.gm) + "-" + pad2(g.gd);
+    const list = await loadAlarms();
+    list.push({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+      title, time, date,
+      repeat: $("alarmRepeat").value,
+      enabled: true
+    });
+    await saveAlarms(list);
+    $("alarmTitle").value = "";
+    msg.className = "msg";
+    msg.textContent = "یادآور ثبت شد: " + fa(jd) + " " + J_MONTHS[jm - 1] + " " + fa(jy) + " ساعت " + faTime(time);
+    renderAlarms();
+  });
+
+  /* ---------- رویدادها ---------- */
+  $("grid").addEventListener("click", e => {
+    const cell = e.target.closest(".day[data-gy]");
+    if (!cell) return;
+    state.selected = { gy: Number(cell.dataset.gy), gm: Number(cell.dataset.gm), gd: Number(cell.dataset.gd) };
+    render();
+  });
+  $("prev").onclick = () => shiftMonth(-1);
+  $("next").onclick = () => shiftMonth(1);
+  $("modeJ").onclick = () => { if (state.mode !== "jalali") { state.mode = "jalali"; state.anchor = { ...state.selected }; render(); } };
+  $("modeG").onclick = () => { if (state.mode !== "gregorian") { state.mode = "gregorian"; state.anchor = { ...state.selected }; render(); } };
+  $("goToday").onclick = () => {
+    state.anchor = { ...today };
+    state.selected = { ...today };
+    if (state.mode === "jalali") {
+      const j = toJalaali(today.gy, today.gm, today.gd);
+      state.anchor = toGregorian(j.jy, j.jm, 1);
+    } else {
+      state.anchor = { gy: today.gy, gm: today.gm, gd: 1 };
+    }
+    render();
+  };
+  const openMain = $("openMain");
+  if (openMain) openMain.onclick = () => { if (bridge && bridge.showMainWindow) bridge.showMainWindow(); };
+
+  renderToday();
+  setupAlarmForm();
+  render();
+  renderAlarms();
+})();
+</script>
+</body>
+</html>
