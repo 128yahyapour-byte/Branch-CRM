@@ -3279,6 +3279,11 @@ function watchSections() {
 }
 /* چاپ و PDF: همهٔ بخش‌ها باز می‌شوند و پس از چاپ به حالت قبل برمی‌گردند */
 window.addEventListener("beforeprint", () => {
+  /* چاپ گزارش افقی است؛ چاپ آموزش و چک‌لیست عمودی می‌ماند */
+  if (!document.body.classList.contains("printing-report")) {
+    const orientationRule = document.getElementById("printOrientationRule");
+    if (orientationRule) orientationRule.remove();
+  }
   document.querySelectorAll("details:not([open])").forEach(d => { d.dataset.wasClosed = "1"; d.open = true; });
 });
 window.addEventListener("afterprint", () => {
