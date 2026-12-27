@@ -5689,7 +5689,7 @@ async function openSettingsPanel() {
     /* فقط نرخ‌هایی که کاربر خودش وارد کرده ذخیره می‌شود؛ خانهٔ خالی یعنی نرخ پیش‌فرض برنامه */
     const map = cleanFundRates(readStoredRates());
     let n = 0, bad = 0;
-    for (const f of CALC_FUNDS) {
+    for (const f of CALC_RATE_ITEMS) {
       const el = $("rate_" + f.id);
       const raw = el ? asciiDigits(el.value).replace(/[^0-9.]/g, "") : "";
       const val = raw ? Number(raw) : NaN;

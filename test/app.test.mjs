@@ -1058,10 +1058,12 @@ eq(window.document.querySelector("#rate_ganjineh").value, "29", "settings start 
 eq(window.document.querySelector("#rate_crowd").value, "34", "settings start from the built-in default rate of iB Crowd");
 window.document.querySelector("#rate_ganjineh").value = "30";
 window.document.querySelector("#rate_tadavom").value = "38.9";
+window.document.querySelector("#rate_crowd").value = "36";
 window.document.querySelector("#saveFundRates").click();
 const storedRates = JSON.parse(window.localStorage.getItem("gozareshgiri-fund-rates") || "{}");
 eq(storedRates.ganjineh, 30, "fund rate is stored from the settings form");
 eq(storedRates.tadavom, 38.9, "second fund rate is stored too");
+eq(storedRates.crowd, 36, "iB Crowd rate is stored from the settings form");
 eq(window.document.querySelector("#fundRatesMsg").textContent.includes("ذخیره شد"), true, "saving the rates is confirmed");
 /* صفحهٔ ماشین حساب: محیط ساده — فقط مبلغ، و جدول سود همهٔ صندوق‌ها با نرخ‌های واردشده */
 window.document.querySelector("#hubCalc").click();
@@ -1099,9 +1101,9 @@ const crowdHead = [...crowdTable.querySelectorAll("thead th")].map(th => th.text
 eq(crowdHead, ["طرح", "سود یک ماه", "سود سه ماه", "سود یک سال"], "iB Crowd table has one month, three months and one year profit");
 const crowdCells = [...crowdTable.querySelectorAll("tbody td")].map(td => td.textContent);
 eq(crowdCells[0].includes("ای بی کراد"), true, "crowd table names iB Crowd");
-eq(crowdCells[1], App.money(App.calcProfit(100000000, 30, 34, false).profit), "crowd one-month profit uses its annual rate");
-eq(crowdCells[2], App.money(App.calcProfit(100000000, 30, 34, false).profit * 3), "crowd three-month profit is one-month profit times three");
-eq(crowdCells[3], App.money(App.calcProfit(100000000, 365, 34, false).profit), "crowd one-year profit follows the same rate");
+eq(crowdCells[1], App.money(App.calcProfit(100000000, 30, 36, false).profit), "crowd one-month profit uses the rate changed in settings");
+eq(crowdCells[2], App.money(App.calcProfit(100000000, 30, 36, false).profit * 3), "crowd three-month profit is one-month profit times three");
+eq(crowdCells[3], App.money(App.calcProfit(100000000, 365, 36, false).profit), "crowd one-year profit follows the same rate");
 const calcTadavomCells = [...calcRows[1].querySelectorAll("td")].map(td => td.textContent);
 eq(calcTadavomCells[0].includes("تداوم اطمینان تمدن"), true, "second row is the second fund");
 eq(calcTadavomCells[1], App.money(App.calcProfit(100000000, 1, 38.9, true).profit), "second fund profit follows its own entered rate");
