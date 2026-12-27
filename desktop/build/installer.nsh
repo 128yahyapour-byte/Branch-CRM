@@ -15,30 +15,27 @@
 !define IB_FW_RULE "iBshop Daily Report (LAN)"
 !define IB_APP_EXE "$INSTDIR\IB Daily Report.exe"
 
-Var IbAdmin
-Var IbFontDir
-
 !macro IbInstallFontFile FILE KEYNAME
   ${If} ${FileExists} "${IB_FONT_RES}\${FILE}"
-    CopyFiles /SILENT "${IB_FONT_RES}\${FILE}" "$IbFontDir"
-    ${If} $IbAdmin == 1
+    CopyFiles /SILENT "${IB_FONT_RES}\${FILE}" "$R3"
+    ${If} $R2 == 1
       WriteRegStr HKLM "${IB_FONT_KEY}" "${KEYNAME} (TrueType)" "${FILE}"
     ${Else}
-      WriteRegStr HKCU "${IB_FONT_KEY}" "${KEYNAME} (TrueType)" "$IbFontDir\${FILE}"
+      WriteRegStr HKCU "${IB_FONT_KEY}" "${KEYNAME} (TrueType)" "$R3\${FILE}"
     ${EndIf}
-    System::Call 'gdi32::AddFontResourceEx(t "$IbFontDir\${FILE}", i 0, p 0) i .r1'
+    System::Call 'gdi32::AddFontResourceEx(t "$R3\${FILE}", i 0, p 0) i .r1'
   ${EndIf}
 !macroend
 
 !macro customInstall
   System::Call 'shell32::IsUserAnAdmin() i .r0'
-  StrCpy $IbAdmin $R0
-  ${If} $IbAdmin == 1
-    StrCpy $IbFontDir "$WINDIR\Fonts"
+  StrCpy $R2 $R0
+  ${If} $R2 == 1
+    StrCpy $R3 "$WINDIR\Fonts"
   ${Else}
-    StrCpy $IbFontDir "$LOCALAPPDATA\Microsoft\Windows\Fonts"
+    StrCpy $R3 "$LOCALAPPDATA\Microsoft\Windows\Fonts"
   ${EndIf}
-  CreateDirectory "$IbFontDir"
+  CreateDirectory "$R3"
 
   !insertmacro IbInstallFontFile "Vazirmatn-Regular.ttf" "Vazirmatn Regular"
   !insertmacro IbInstallFontFile "Vazirmatn-Medium.ttf" "Vazirmatn Medium"
@@ -48,7 +45,7 @@ Var IbFontDir
 
   SendMessage ${HWND_BROADCAST} ${WM_FONTCHANGE} 0 0 /TIMEOUT=1000
 
-  ${If} $IbAdmin == 1
+  ${If} $R2 == 1
     ExecWait '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="${IB_FW_RULE}"'
     ExecWait '"$SYSDIR\netsh.exe" advfirewall firewall add rule name="${IB_FW_RULE}" dir=in action=allow program="${IB_APP_EXE}" enable=yes profile=domain,private'
   ${EndIf}
