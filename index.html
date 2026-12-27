@@ -2354,7 +2354,7 @@ function jWeekday(jd) {
   const [gy, gm, gd] = jalaliToGregorian(Number(m[1]), Number(m[2]), Number(m[3]));
   return WEEKDAYS[new Date(gy, gm - 1, gd).getDay()];
 }
-/* بازگشت میلادی → شمسی و شمارش روزها؛ برای بازه‌های چندروزه (مثل روند ۳۰ روزه) لازم است */
+/* بازگشت میلادی → شمسی و شمارش روزها؛ برای بازه‌های چندروزه لازم است */
 function gregorianToJalali(gy, gm, gd) {
   const gDays = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
   const y = gy <= 1600 ? gy - 621 : gy - 1600;
@@ -4565,7 +4565,7 @@ async function detectShared(force) {
   } catch { /* سرور شبکهٔ شعبه در دسترس نیست */ }
   return "none";
 }
-/* اعداد همین گزارش برای فهرست ماهانه و مقایسهٔ بایگانی؛ اعداد روند ۳۰ روزه هم با آن‌ها ذخیره می‌شوند */
+/* اعداد همین گزارش برای فهرست ماهانه، جمع‌بندی ماهانه و مقایسهٔ بایگانی */
 function archiveMetricsSnapshot() {
   const d = state.disc || {}, t = state.totals || {};
   return Object.assign(trendMetrics(), {
