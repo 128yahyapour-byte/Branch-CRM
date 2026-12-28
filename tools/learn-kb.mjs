@@ -111,7 +111,7 @@ function scoreBlock(block, category) {
   const body = block.body.join(" ");
   let score = 0;
   for (const key of category.keywords) {
-    if (head.includes(key)) score += 4;
+    if (head.includes(key)) score += 4 + key.length;
     const hits = countOf(body, key);
     if (hits) score += Math.min(hits, 3);
   }

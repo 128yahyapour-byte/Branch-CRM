@@ -325,6 +325,8 @@ eq(savedNotes[savedNoteKeys[0]], "پیگیری با مشتری انجام شد",
 eq(notedRow().classList.contains("note-on"), true, "the row with a note is marked");
 eq(notedRow().querySelector(".note-text").textContent, "پیگیری با مشتری انجام شد", "the note shows in the row");
 const tGroups2 = App.checklistGroups();
+console.log("DEBUG saved keys:", JSON.stringify(savedNoteKeys));
+console.log("DEBUG checklist rows:", JSON.stringify(tGroups2.map(g => ({ g: g.name, rows: g.rows.map(r => ({ n: r.name, nid: r.nid, o: r.order, k: r.kindKey, note: r.note })) }))));
 eq(tGroups2.find(g => g.name === "حسین یحیی پور").rows.some(r => r.name === "تست الف" && r.note === "پیگیری با مشتری انجام شد"), true, "the note rides with the checklist row");
 const cTmp2 = window.document.createElement("div");
 cTmp2.innerHTML = App.checklistHtml(tGroups2);
@@ -758,7 +760,8 @@ const arcMonItems = [
     metrics: { issues: 4, buyN: 7, buyA: 700000000, sellN: 1, sellA: 100000000, expert: "کارشناس الف", expertN: 3, fund: "صندوق الف", fundN: 3 } },
   { id: "m4", branch: "تهران", day: "1405/09/18", savedAt: "2025-12-20T10:00:00Z", issues: 1 }
 ];
-const arcMonthSum = await App.monthSummaryOfBranch("مشهد", arcMonItems, "1405/09/19");
+const arcMonMeh = arcMonItems.filter(i => i.branch === "مشهد");
+const arcMonthSum = await App.monthSummaryOfBranch("مشهد", arcMonMeh, "1405/09/19");
 eq(arcMonthSum.months.length, 2, "one row-group per month of the branch");
 eq(arcMonthSum.months[0].label, "آذر ۱۴۰۵", "newest month comes first");
 eq(arcMonthSum.months[0].issues, 5, "month mismatches are summed over the archived reports");
@@ -1166,7 +1169,9 @@ eq(calcPeriodBtns.map(b => b.textContent.trim()), ["۱ ماه", "۳ ماه", "۶
 window.document.querySelector('#calcPeriodChips button[data-calc-days="90"]').click();
 const calcHead90 = [...window.document.querySelector("#calcTable table").querySelectorAll("thead th")].map(th => th.textContent.trim());
 eq(calcHead90[3], "سود ۳ ماه", "choosing a period changes the profit column of the table");
-const calcRow90 = [...window.document.querySelector("#calcTable table tbody tr")[0].querySelectorAll("td")].map(td => td.textContent);
+const calcBodyRows90 = [...window.document.querySelectorAll("#calcTable table tbody tr")];
+console.log("DEBUG calc90 rows:", calcBodyRows90.length, JSON.stringify(window.document.querySelector("#calcTable").innerHTML.slice(0, 400)));
+const calcRow90 = calcBodyRows90.length ? [...calcBodyRows90[0].querySelectorAll("td")].map(td => td.textContent) : [];
 eq(calcRow90[3], App.money(App.calcProfit(100000000, 90, 30, true).profit), "the table profits follow the selected period");
 eq(window.document.querySelectorAll("#calcTable table tbody tr").length, 5, "the bank deposit row stays after the period changes");
 window.document.querySelector('#calcPeriodChips button[data-calc-days="365"]').click();
