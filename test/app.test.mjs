@@ -1244,31 +1244,32 @@ window.document.querySelector("#rpFinish").click();
 eq(window.document.querySelector("#rpMsg").textContent.includes("کد امنیتی"), true, "a missing captcha is pointed out");
 window.document.querySelector("#rpCaptcha").value = "ab12";
 rpCalls.length = 0;
-window.document.querySelector("#rpFinish").click();
-await rpTick();
-const rpConfirm = rpCalls.find(c => c.url.includes("confirm-reset-password"));
-eq(rpConfirm.url, "https://services.ibshop.ir/user-account/api/v3/accounts/confirm-reset-password", "step two calls the site's confirm-reset-password service");
-eq(rpConfirm.method, "PUT", "step two puts to the account service");
-eq(rpConfirm.headers["client-id"], "ro.client", "the client id rides with the confirmation too");
-eq(rpConfirm.body.userName, "5729981562", "the confirmation carries the national id");
-eq(rpConfirm.body.code, "12345", "the confirmation carries the sms code");
-eq(rpConfirm.body.password, "Aa5729981562@", "the app's password is sent as the new password");
-eq(rpConfirm.body.confirmPassword, "Aa5729981562@", "the same password is sent as its repeat");
-eq(rpConfirm.body.captcha, { hash: "hash1", salt: "salt1", value: "ab12" }, "the captcha is sent with its hash and salt like the site does");
-eq(window.document.querySelector("#rpOut").textContent.includes("رمزعبور با موفقیت تغییر یافت"), true, "the site's success message is shown");
-eq(window.document.querySelector("#rpOut").textContent.includes("Aa5729981562@"), true, "the new password is shown for the customer");
-/* خطای سرور در تأیید: پیام سرویس می‌آید و کپچا تازه می‌شود */
+/* اول پاسخ خطای سرویس: پیام خودش می‌آید و کپچا تازه می‌شود */
 rpConfirmStatus = 400; rpConfirmBody = JSON.stringify({ errors: [{ message: "کد امنیتی نادرست است" }] });
-rpCalls.length = 0;
-window.document.querySelector("#rpCaptcha").value = "zz99";
 window.document.querySelector("#rpFinish").click();
 await rpTick();
+const rpBad = rpCalls.find(c => c.url.includes("confirm-reset-password"));
+eq(rpBad.url, "https://services.ibshop.ir/user-account/api/v3/accounts/confirm-reset-password", "step two calls the site's confirm-reset-password service");
+eq(rpBad.method, "PUT", "step two puts to the account service");
+eq(rpBad.headers["client-id"], "ro.client", "the client id rides with the confirmation too");
+eq(rpBad.body.userName, "5729981562", "the confirmation carries the national id");
+eq(rpBad.body.code, "12345", "the confirmation carries the sms code");
+eq(rpBad.body.password, "Aa5729981562@", "the app's password is sent as the new password");
+eq(rpBad.body.confirmPassword, "Aa5729981562@", "the same password is sent as its repeat");
+eq(rpBad.body.captcha, { hash: "hash1", salt: "salt1", value: "ab12" }, "the captcha is sent with its hash and salt like the site does");
 eq(window.document.querySelector("#rpMsg").textContent.includes("کد امنیتی نادرست است"), true, "the service error text is shown on step two");
 eq(rpCalls.some(c => c.url.includes("/infrastructure/api/v2/infrastructure/Captcha")), true, "a fresh captcha is loaded after a failed confirmation");
+eq(window.document.querySelector("#rpCaptcha").value, "", "the captcha box is cleared after a failed try");
+/* پاسخ موفق سرویس */
+rpConfirmStatus = 200; rpConfirmBody = "";
+window.document.querySelector("#rpCaptcha").value = "ab12";
+window.document.querySelector("#rpFinish").click();
+await rpTick();
+eq(window.document.querySelector("#rpOut").textContent.includes("رمزعبور با موفقیت تغییر یافت"), true, "the site's success message is shown");
+eq(window.document.querySelector("#rpOut").textContent.includes("Aa5729981562@"), true, "the new password is shown for the customer");
 window.document.querySelector("#rpBack").click();
 eq(window.document.querySelector("#rpNid").value, "5729981562", "going back keeps the national id ready");
 eq(window.document.querySelectorAll("#rpCaptcha").length, 0, "the captcha field leaves with the password step");
-rpConfirmStatus = 200; rpConfirmBody = "";
 
 /* شبکهٔ شعبه: همهٔ سیستم‌ها آرشیو، یادداشت و فایل‌ها را از رایانهٔ اصلی می‌خوانند و همان‌جا ثبت می‌کنند */
 window.localStorage.removeItem("gozareshgiri-disc-notes");
