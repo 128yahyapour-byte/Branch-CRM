@@ -259,8 +259,9 @@ app.whenReady().then(async () => {
   /* آرشیو گزارش‌ها: در پوشه داده خود نرم‌افزار (AppData) نگه‌داری می‌شود؛ فقط اضافه می‌شود و حذف ندارد */
   ipcMain.handle("archive:list", async () => (await readJSON(archiveFile(), { items: [] })).items || []);
   ipcMain.handle("app:version", () => app.getVersion());
-  /* درخواست به سرویس‌های آی‌بی‌شاپ برای «تغییر رمز مشتری»: از خود برنامه فرستاده می‌شود تا محدودیت CORS مرورگر پیش نیاید */
-  ipcMain.handle("ibshop:request", async (e, req) => {
+  /* درخواست به سرویس‌های آی‌بی‌شاپ برای «تغییر رمز مشتری»: از خود برنامه فرستاده می‌شود تا محدودیت CORS مرورگر پیش نیاید.
+     همان تابع برای سیستم‌های شبکهٔ شعبه هم از مسیر /api/ibshop استفاده می‌شود. */
+  const ibshopRelay = async req => {
     try {
       const url = String(req?.url || "");
       if (!/^https:\/\/services\.ibshop\.ir\//.test(url)) return { ok: false, message: "نشانی درخواست مجاز نیست." };
@@ -278,7 +279,8 @@ app.whenReady().then(async () => {
     } catch (err) {
       return { ok: false, message: String(err && err.message ? err.message : err) };
     }
-  });
+  };
+  ipcMain.handle("ibshop:request", async (e, req) => ibshopRelay(req));
   /* یادداشت‌های پیگیری مغایرت‌ها: روی رایانهٔ اصلی شعبه نگه داشته می‌شود و از شبکه به همهٔ سیستم‌ها داده می‌شود.
      یادداشت پاک‌شده به‌صورت رشتهٔ خالی می‌ماند تا پاک شدنش روی سیستم‌های دیگر هم اعمال شود. */
   const notesFile = () => path.join(app.getPath("userData"), "disc-notes.json");
@@ -738,6 +740,14 @@ app.whenReady().then(async () => {
               res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
               res.end(JSON.stringify({ rates: cleanFundRates(s && s.fundRates) }));
             }).catch(() => { try { res.writeHead(500); res.end(); } catch { /* پاسخ بسته شده */ } });
+            return;
+          }
+          if (req.method === "POST" && pathname === "/api/ibshop") {
+            /* تغییر رمز مشتری از سیستم‌های شبکهٔ شعبه: درخواست از رایانهٔ اصلی به سرویس‌های آی‌بی‌شاپ می‌رود */
+            readBody(req, 262144).then(async raw => {
+              const body = JSON.parse(raw || "{}");
+              sendJson(res, 200, await ibshopRelay(body));
+            }).catch(() => { try { sendJson(res, 400, { ok: false, message: "درخواست نامعتبر است." }); } catch { /* پاسخ بسته شده */ } });
             return;
           }
           if (req.method === "POST" && (pathname === "/api/card-to-iban" || pathname === "/api/account-to-iban" || pathname === "/api/ai-chat")) {

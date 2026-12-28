@@ -1200,6 +1200,7 @@ window.fetch = async (url, opts = {}) => {
   const call = { url: String(url), method: (opts && opts.method) || "GET", headers: (opts && opts.headers) || {}, body: opts && opts.body ? JSON.parse(opts.body) : null };
   rpCalls.push(call);
   if (call.url.includes("/infrastructure/api/v2/infrastructure/Captcha")) return { status: 200, text: async () => JSON.stringify({ captchaBase64Data: "QUJD", hashedCaptcha: "hash1", salt: "salt1" }) };
+  if (call.url === "api/ibshop") return { ok: true, json: async () => ({ ok: true, status: 200, text: "{}" }) };
   if (call.url.includes("/accounts/confirm-reset-password")) return { status: rpConfirmStatus, text: async () => rpConfirmBody };
   if (call.url.includes("/reset-password")) return { status: rpResetStatus, text: async () => rpResetBody };
   return { status: 404, text: async () => "" };
@@ -1270,6 +1271,19 @@ eq(window.document.querySelector("#rpOut").textContent.includes("Aa5729981562@")
 window.document.querySelector("#rpBack").click();
 eq(window.document.querySelector("#rpNid").value, "5729981562", "going back keeps the national id ready");
 eq(window.document.querySelectorAll("#rpCaptcha").length, 0, "the captcha field leaves with the password step");
+/* روی سیستم‌های شبکهٔ شعبه، درخواست از رایانهٔ اصلی فرستاده می‌شود */
+const keptSharedKind = App.SHARED.kind;
+App.SHARED.kind = "lan";
+rpCalls.length = 0;
+window.document.querySelector("#rpGo").click();
+await rpTick();
+const rpProxy = rpCalls.find(c => c.url === "api/ibshop");
+eq(!!rpProxy, true, "on a branch network computer the request is relayed through the main computer");
+eq(rpProxy.body.url, "https://services.ibshop.ir/user-account/api/v3/accounts/5729981562/reset-password", "the relayed request keeps the iBshop address");
+eq(rpProxy.body.method, "POST", "the relayed request keeps its method");
+eq(rpProxy.body.headers["client-id"], "ro.client", "the relayed request keeps the site's client id");
+eq(rpCalls.some(c => c.url.includes("services.ibshop.ir")), false, "the browser does not call iBshop directly while the main computer relays it");
+App.SHARED.kind = keptSharedKind;
 
 /* شبکهٔ شعبه: همهٔ سیستم‌ها آرشیو، یادداشت و فایل‌ها را از رایانهٔ اصلی می‌خوانند و همان‌جا ثبت می‌کنند */
 window.localStorage.removeItem("gozareshgiri-disc-notes");

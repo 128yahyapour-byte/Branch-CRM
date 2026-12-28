@@ -6082,6 +6082,14 @@ async function ibshopRequest(req) {
     if (!r || !r.ok) throw new Error((r && r.message) || "ارتباط با سرویس آی‌بی‌شاپ ممکن نشد.");
     return { status: r.status, text: r.text };
   }
+  /* روی سیستم‌های شبکهٔ شعبه: رایانهٔ اصلی درخواست را به سرویس‌های آی‌بی‌شاپ می‌فرستد (بدون CORS و بدون نیاز به اینترنت روی این سیستم) */
+  if (SHARED.kind === "lan" && typeof fetch === "function") {
+    let j = null;
+    try { j = await sharedPost("api/ibshop", req, 30000); } catch { j = null; }
+    if (j && j.ok) return { status: Number(j.status) || 0, text: String(j.text || "") };
+    if (j && j.message) throw new Error(String(j.message));
+    /* اگر سرور شبکهٔ شعبه این مسیر را نداشت، خود مرورگر امتحان می‌کند */
+  }
   const headers = Object.assign({}, req.headers || {});
   const init = { method: req.method || "GET", headers };
   if (req.body != null) { headers["content-type"] = "application/json"; init.body = JSON.stringify(req.body); }
