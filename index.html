@@ -3897,7 +3897,7 @@ function checklistItems(disc) {
   };
   for (const r of d.reqAlone || []) add(expertName(r.reg), 0,
     CHECK_KINDS[0] + (r.__crossFund ? " (تیکتِ همین مراجعه در صندوق دیگر: " + r.__crossFund + ")" : ""),
-    r.no, r.name, r.fund, r.amount, r.nid);
+    r.no, r.cust || r.name, r.fund, r.amount, r.nid);
   for (const t of d.tktAlone || []) add(t.owner, 1,
     CHECK_KINDS[1] + (t.__crossFund ? " (درخواستِ همین مراجعه در صندوق دیگر: " + t.__crossFund + ")" : ""),
     t.id, t.cust, t.fund, t.amount, t.nid);
@@ -3906,7 +3906,7 @@ function checklistItems(disc) {
     const many = !!(p.reqs && p.reqs.length > 1);
     add(amtExpert(p), 3, CHECK_KINDS[3] + " (مبلغ تیکت: " + money(p.tkt.amount) + ")",
       many ? p.reqs.map(r => r.no).join(" + ") : p.req.no,
-      p.req.name, p.req.fund,
+      p.req.cust || p.req.name, p.req.fund,
       many ? p.reqs.reduce((a, r) => a + (r.amount || 0), 0) : p.req.amount, p.req.nid);
   }
   return items;

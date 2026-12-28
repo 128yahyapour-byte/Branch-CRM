@@ -325,8 +325,6 @@ eq(savedNotes[savedNoteKeys[0]], "پیگیری با مشتری انجام شد",
 eq(notedRow().classList.contains("note-on"), true, "the row with a note is marked");
 eq(notedRow().querySelector(".note-text").textContent, "پیگیری با مشتری انجام شد", "the note shows in the row");
 const tGroups2 = App.checklistGroups();
-console.log("DEBUG saved keys:", JSON.stringify(savedNoteKeys));
-console.log("DEBUG checklist rows:", JSON.stringify(tGroups2.map(g => ({ g: g.name, rows: g.rows.map(r => ({ n: r.name, nid: r.nid, o: r.order, k: r.kindKey, note: r.note })) }))));
 eq(tGroups2.find(g => g.name === "حسین یحیی پور").rows.some(r => r.name === "تست الف" && r.note === "پیگیری با مشتری انجام شد"), true, "the note rides with the checklist row");
 const cTmp2 = window.document.createElement("div");
 cTmp2.innerHTML = App.checklistHtml(tGroups2);
@@ -1169,9 +1167,7 @@ eq(calcPeriodBtns.map(b => b.textContent.trim()), ["۱ ماه", "۳ ماه", "۶
 window.document.querySelector('#calcPeriodChips button[data-calc-days="90"]').click();
 const calcHead90 = [...window.document.querySelector("#calcTable table").querySelectorAll("thead th")].map(th => th.textContent.trim());
 eq(calcHead90[3], "سود ۳ ماه", "choosing a period changes the profit column of the table");
-const calcBodyRows90 = [...window.document.querySelectorAll("#calcTable table tbody tr")];
-console.log("DEBUG calc90 rows:", calcBodyRows90.length, JSON.stringify(window.document.querySelector("#calcTable").innerHTML.slice(0, 400)));
-const calcRow90 = calcBodyRows90.length ? [...calcBodyRows90[0].querySelectorAll("td")].map(td => td.textContent) : [];
+const calcRow90 = [...window.document.querySelectorAll("#calcTable table tbody tr")[0].querySelectorAll("td")].map(td => td.textContent);
 eq(calcRow90[3], App.money(App.calcProfit(100000000, 90, 30, true).profit), "the table profits follow the selected period");
 eq(window.document.querySelectorAll("#calcTable table tbody tr").length, 5, "the bank deposit row stays after the period changes");
 window.document.querySelector('#calcPeriodChips button[data-calc-days="365"]').click();
@@ -1187,7 +1183,7 @@ calcAmountFresh.value = "100000000";
 calcAmountFresh.dispatchEvent(new window.Event("input"));
 const defaultRows = [...window.document.querySelectorAll("#calcTable tbody tr")];
 eq(defaultRows.length, 5, "every fund row is filled from the built-in rates with no settings at all");
-eq([...defaultRows[0].querySelectorAll("td")][1], App.money(App.calcProfit(100000000, 1, 29, true).profit), "ganjineh uses its built-in default rate (29%)");
+eq([...defaultRows[0].querySelectorAll("td")].map(td => td.textContent)[1], App.money(App.calcProfit(100000000, 1, 29, true).profit), "ganjineh uses its built-in default rate (29%)");
 
 /* تغییر رمز مشتری: فقط کد ملی و کد کپچا پرسیده می‌شود و رمز با الگو ساخته می‌شود */
 eq(App.resetPasswordOf("5729981562"), "Aa5729981562@", "reset password follows the agreed pattern");
