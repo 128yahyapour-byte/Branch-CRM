@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld("desktop", {
   lanGet: () => ipcRenderer.invoke("lan:get"),
   convertCardToIban: card => ipcRenderer.invoke("convert:card-to-iban", card),
   convertAccountToIban: (account, bank) => ipcRenderer.invoke("convert:account-to-iban", account, bank),
+  ibshopRequest: req => ipcRenderer.invoke("ibshop:request", req),
   settingsSetFin: f => ipcRenderer.invoke("settings:set-fin", f),
   settingsGetFin: () => ipcRenderer.invoke("settings:get-fin"),
   settingsGetFundRates: () => ipcRenderer.invoke("settings:get-fund-rates"),

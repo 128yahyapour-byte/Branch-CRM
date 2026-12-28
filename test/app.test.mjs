@@ -1185,7 +1185,7 @@ const defaultRows = [...window.document.querySelectorAll("#calcTable tbody tr")]
 eq(defaultRows.length, 5, "every fund row is filled from the built-in rates with no settings at all");
 eq([...defaultRows[0].querySelectorAll("td")].map(td => td.textContent)[1], App.money(App.calcProfit(100000000, 1, 29, true).profit), "ganjineh uses its built-in default rate (29%)");
 
-/* تغییر رمز مشتری: فقط کد ملی و کد کپچا پرسیده می‌شود و رمز با الگو ساخته می‌شود */
+/* تغییر رمز مشتری: همان دو صفحهٔ آی‌بی‌شاپ داخل برنامه، با درخواست واقعی به سرویس‌های خودش */
 eq(App.resetPasswordOf("5729981562"), "Aa5729981562@", "reset password follows the agreed pattern");
 eq(App.resetPasswordOf("۵۷۲۹۹۸۱۵۶۲"), "Aa5729981562@", "persian digits of the national id work too");
 eq(App.resetPasswordOf("12345"), "", "an incomplete national id builds no password");
@@ -1193,31 +1193,82 @@ const rpSample = App.resetPasswordOf("5729981562");
 eq(/[A-Z]/.test(rpSample) && /[a-z]/.test(rpSample) && /\d/.test(rpSample) && /[^A-Za-z0-9]/.test(rpSample) && rpSample.length >= 8 && rpSample.length <= 15, true, "the generated password meets every iBshop password rule");
 eq(App.IB_RESTORE_URL.includes("account.ibshop.ir/auth/forgot-password"), true, "the restore page address is kept for the link");
 eq(window.document.querySelector("#hubResetPass") !== null, true, "the customer password tile is in the hub menu");
+const rpCalls = [];
+let rpResetStatus = 200, rpResetBody = "{}";
+let rpConfirmStatus = 200, rpConfirmBody = "";
+window.fetch = async (url, opts = {}) => {
+  const call = { url: String(url), method: (opts && opts.method) || "GET", headers: (opts && opts.headers) || {}, body: opts && opts.body ? JSON.parse(opts.body) : null };
+  rpCalls.push(call);
+  if (call.url.includes("/infrastructure/api/v2/infrastructure/Captcha")) return { status: 200, text: async () => JSON.stringify({ captchaBase64Data: "QUJD", hashedCaptcha: "hash1", salt: "salt1" }) };
+  if (call.url.includes("/accounts/confirm-reset-password")) return { status: rpConfirmStatus, text: async () => rpConfirmBody };
+  if (call.url.includes("/reset-password")) return { status: rpResetStatus, text: async () => rpResetBody };
+  return { status: 404, text: async () => "" };
+};
+const rpTick = () => new Promise(r => setTimeout(r, 0));
 window.document.querySelector("#hubResetPass").click();
 eq(window.document.querySelector("#hubView").textContent.includes("تغییر رمز مشتری"), true, "the item is titled customer password change");
+eq(window.document.querySelector("#hubView").textContent.includes("درخواست رمز عبور جدید"), true, "step one is the site's forgot-password page");
 eq(window.document.querySelectorAll("#rpNid").length, 1, "step one asks the national id");
 eq(window.document.querySelectorAll("#hubView input").length, 1, "only one field is shown at first");
 eq(window.document.querySelectorAll("#rpCaptcha").length, 0, "the captcha is not asked before the password step");
 window.document.querySelector("#rpNid").value = "123";
 window.document.querySelector("#rpGo").click();
 eq(window.document.querySelector("#rpMsg").textContent.includes("۱۰ رقم"), true, "an incomplete national id is pointed out");
+/* خطای سرویس در مرحلهٔ ۱ همان پیام خودش را نشان می‌دهد */
+rpResetStatus = 400; rpResetBody = JSON.stringify({ errors: [{ message: "کد ملی یافت نشد" }] });
 window.document.querySelector("#rpNid").value = "5729981562";
 window.document.querySelector("#rpGo").click();
-eq(window.document.querySelector("#hubView").textContent.includes("Aa5729981562@"), true, "the generated password is shown in step two");
+await rpTick();
+eq(window.document.querySelector("#rpMsg").textContent.includes("کد ملی یافت نشد"), true, "the service error text is shown on step one");
+eq(window.document.querySelectorAll("#rpCaptcha").length, 0, "a failed step one stays on the first screen");
+/* درخواست واقعی مرحلهٔ ۱ */
+rpResetStatus = 200; rpResetBody = "{}";
+rpCalls.length = 0;
+window.document.querySelector("#rpGo").click();
+await rpTick();
+const rpFirst = rpCalls.find(c => c.url.includes("/reset-password"));
+eq(rpFirst.url, "https://services.ibshop.ir/user-account/api/v3/accounts/5729981562/reset-password", "step one calls the site's own reset-password service");
+eq(rpFirst.method, "POST", "step one posts to the account service");
+eq(rpFirst.headers["client-id"], "ro.client", "the site's client id rides with the request");
+/* مرحلهٔ ۲: رمز ساخته‌شده در فیلدهای رمز و تکرار رمز، تصویر امنیتی واقعی */
+eq(window.document.querySelector("#rpPass").value, "Aa5729981562@", "the password field is filled by the app");
+eq(window.document.querySelector("#rpPass2").value, "Aa5729981562@", "the repeat field carries the same password");
 eq(window.document.querySelectorAll("#rpCaptcha").length, 1, "the captcha appears in the same step as the password");
-eq(window.document.querySelectorAll("#rpOut input").length, 0, "no password field is asked from the user");
+eq(rpCalls.some(c => c.url === "https://services.ibshop.ir/infrastructure/api/v2/infrastructure/Captcha"), true, "the real captcha image is fetched from the site's service");
+eq(window.document.querySelector("#rpCaptchaImg").src, "data:image/jpeg;base64,QUJD", "the captcha image is shown as the site returns it");
+/* اعتبارسنجی مرحلهٔ ۲ */
 window.document.querySelector("#rpFinish").click();
-eq(window.document.querySelector("#rpMsg").textContent.includes("کپچا"), true, "a missing captcha is pointed out");
+eq(window.document.querySelector("#rpMsg").textContent.includes("کد پیامکی"), true, "a missing sms code is pointed out");
+window.document.querySelector("#rpCode").value = "12345";
+window.document.querySelector("#rpFinish").click();
+eq(window.document.querySelector("#rpMsg").textContent.includes("کد امنیتی"), true, "a missing captcha is pointed out");
 window.document.querySelector("#rpCaptcha").value = "ab12";
+rpCalls.length = 0;
 window.document.querySelector("#rpFinish").click();
-eq(window.document.querySelector("#rpOut").textContent.includes("Aa5729981562@"), true, "the steps repeat the generated password");
-eq(window.document.querySelector("#rpOut").textContent.includes("ab12"), true, "the entered captcha is carried into the steps");
-eq(window.document.querySelector("#rpOut").textContent.includes("کد پیامکی"), true, "the steps keep the SMS code step");
-eq(window.document.querySelectorAll("#rpOut [data-rp-copy]").length >= 4, true, "copy keys sit beside the generated values");
-eq(window.document.querySelector("#rpOut a").getAttribute("href").includes("forgot-password"), true, "a link opens the restore page");
+await rpTick();
+const rpConfirm = rpCalls.find(c => c.url.includes("confirm-reset-password"));
+eq(rpConfirm.url, "https://services.ibshop.ir/user-account/api/v3/accounts/confirm-reset-password", "step two calls the site's confirm-reset-password service");
+eq(rpConfirm.method, "PUT", "step two puts to the account service");
+eq(rpConfirm.headers["client-id"], "ro.client", "the client id rides with the confirmation too");
+eq(rpConfirm.body.userName, "5729981562", "the confirmation carries the national id");
+eq(rpConfirm.body.code, "12345", "the confirmation carries the sms code");
+eq(rpConfirm.body.password, "Aa5729981562@", "the app's password is sent as the new password");
+eq(rpConfirm.body.confirmPassword, "Aa5729981562@", "the same password is sent as its repeat");
+eq(rpConfirm.body.captcha, { hash: "hash1", salt: "salt1", value: "ab12" }, "the captcha is sent with its hash and salt like the site does");
+eq(window.document.querySelector("#rpOut").textContent.includes("رمزعبور با موفقیت تغییر یافت"), true, "the site's success message is shown");
+eq(window.document.querySelector("#rpOut").textContent.includes("Aa5729981562@"), true, "the new password is shown for the customer");
+/* خطای سرور در تأیید: پیام سرویس می‌آید و کپچا تازه می‌شود */
+rpConfirmStatus = 400; rpConfirmBody = JSON.stringify({ errors: [{ message: "کد امنیتی نادرست است" }] });
+rpCalls.length = 0;
+window.document.querySelector("#rpCaptcha").value = "zz99";
+window.document.querySelector("#rpFinish").click();
+await rpTick();
+eq(window.document.querySelector("#rpMsg").textContent.includes("کد امنیتی نادرست است"), true, "the service error text is shown on step two");
+eq(rpCalls.some(c => c.url.includes("/infrastructure/api/v2/infrastructure/Captcha")), true, "a fresh captcha is loaded after a failed confirmation");
 window.document.querySelector("#rpBack").click();
 eq(window.document.querySelector("#rpNid").value, "5729981562", "going back keeps the national id ready");
 eq(window.document.querySelectorAll("#rpCaptcha").length, 0, "the captcha field leaves with the password step");
+rpConfirmStatus = 200; rpConfirmBody = "";
 
 /* شبکهٔ شعبه: همهٔ سیستم‌ها آرشیو، یادداشت و فایل‌ها را از رایانهٔ اصلی می‌خوانند و همان‌جا ثبت می‌کنند */
 window.localStorage.removeItem("gozareshgiri-disc-notes");

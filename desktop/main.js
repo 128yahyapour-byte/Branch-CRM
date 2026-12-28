@@ -259,6 +259,26 @@ app.whenReady().then(async () => {
   /* آرشیو گزارش‌ها: در پوشه داده خود نرم‌افزار (AppData) نگه‌داری می‌شود؛ فقط اضافه می‌شود و حذف ندارد */
   ipcMain.handle("archive:list", async () => (await readJSON(archiveFile(), { items: [] })).items || []);
   ipcMain.handle("app:version", () => app.getVersion());
+  /* درخواست به سرویس‌های آی‌بی‌شاپ برای «تغییر رمز مشتری»: از خود برنامه فرستاده می‌شود تا محدودیت CORS مرورگر پیش نیاید */
+  ipcMain.handle("ibshop:request", async (e, req) => {
+    try {
+      const url = String(req?.url || "");
+      if (!/^https:\/\/services\.ibshop\.ir\//.test(url)) return { ok: false, message: "نشانی درخواست مجاز نیست." };
+      const method = String(req?.method || "GET").toUpperCase();
+      if (!["GET", "POST", "PUT"].includes(method)) return { ok: false, message: "روش درخواست مجاز نیست." };
+      const headers = {};
+      for (const [k, v] of Object.entries(req?.headers || {})) {
+        if (/^[A-Za-z-]{1,40}$/.test(k) && typeof v === "string") headers[k] = v.slice(0, 300);
+      }
+      const body = req && req.body != null ? JSON.stringify(req.body) : undefined;
+      if (body) headers["content-type"] = "application/json";
+      const r = await net.fetch(url, { method, headers, body });
+      const text = await r.text();
+      return { ok: true, status: r.status, text };
+    } catch (err) {
+      return { ok: false, message: String(err && err.message ? err.message : err) };
+    }
+  });
   /* یادداشت‌های پیگیری مغایرت‌ها: روی رایانهٔ اصلی شعبه نگه داشته می‌شود و از شبکه به همهٔ سیستم‌ها داده می‌شود.
      یادداشت پاک‌شده به‌صورت رشتهٔ خالی می‌ماند تا پاک شدنش روی سیستم‌های دیگر هم اعمال شود. */
   const notesFile = () => path.join(app.getPath("userData"), "disc-notes.json");
