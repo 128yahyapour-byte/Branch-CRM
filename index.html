@@ -2013,6 +2013,7 @@
   <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.8 2.6 5.4 5.9.8-4.3 4.1 1.1 5.9-5.3-2.9-5.3 2.9 1.1-5.9-4.3-4.1 5.9-.8L12 3.8Z"/></symbol>
   <symbol id="i-clipboard" viewBox="0 0 24 24"><path d="M9 4.6H7.2a1.7 1.7 0 0 0-1.7 1.7v13a1.7 1.7 0 0 0 1.7 1.7H12"/><path d="M15 4.6h1.8a1.7 1.7 0 0 1 1.7 1.7v5.2"/><path d="M9 3.4h6v2.2H9z"/><path d="M8.6 9.6h4M8.6 13h2.8"/><path d="m13.2 18.6 4.4-4.4 1.9 1.9-4.4 4.4-2.4.5.5-2.4Z"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.6" y="8.6" width="11.4" height="11.4" rx="2"/><path d="M15.5 8.6V5.9A1.9 1.9 0 0 0 13.6 4H5.9A1.9 1.9 0 0 0 4 5.9v7.7a1.9 1.9 0 0 0 1.9 1.9h2.7"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8.2" cy="12" r="3.6"/><path d="M11.8 12H21M17.4 12v3.1M20.2 12v2.3"/></symbol>
   <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 4.6h14v10.2l-4.6 4.6H5V4.6Z"/><path d="M19 14.8h-4.6v4.6"/><path d="M8 9h8M8 12.4h5"/></symbol>
   <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5.2" y="3.2" width="13.6" height="17.6" rx="2"/><rect x="8.2" y="6.2" width="7.6" height="3.6" rx="0.9"/><path d="M8.5 13.2h.01M12 13.2h.01M15.5 13.2h.01M8.5 16.9h.01M12 16.9h.01M15.5 16.9h.01"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.4"/><path d="m15.6 15.6 4 4"/></symbol>
@@ -2055,6 +2056,7 @@
           <button type="button" class="hub-tile" id="hubSettings"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-sliders"/></svg></span><span class="tlabel">تنظیمات</span><span class="tsub">نرخ سود، شبکه و مسیر ذخیره</span></button>
           <button type="button" class="hub-tile" id="hubLearn"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-book"/></svg></span><span class="tlabel">آموزش</span><span class="tsub">راهنمای مغایرت‌ها و پرسش‌ها</span></button>
           <button type="button" class="hub-tile" id="hubConvert"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-card"/></svg></span><span class="tlabel">تبدیل کارت و شبا</span><span class="tsub">کارت به حساب و شبا</span></button>
+          <button type="button" class="hub-tile" id="hubResetPass"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-key"/></svg></span><span class="tlabel">تغییر رمز مشتری</span><span class="tsub">بازیابی رمز آی‌بی‌شاپ</span></button>
         </div>
         <div id="hubView" class="hub-view hidden"></div>
       </div>
@@ -6064,6 +6066,64 @@ $("hubConvert").onclick = () => {
     } catch (e) { feedback("cvResult", "تبدیل ممکن نشد: " + (e && e.message ? e.message : e), true); }
   };
 };
+/* ---------- تغییر رمز مشتری (بازیابی رمز آی‌بی‌شاپ): فقط کد ملی و کد کپچا؛ رمز با الگو ساخته می‌شود ---------- */
+const IB_RESTORE_URL = "https://account.ibshop.ir/auth/forgot-password";
+/* رمز جدید مشتری با الگو: Aa + ده رقم کد ملی + @ — حرف بزرگ و کوچک، عدد و نماد دارد و ۱۳ رقم است (شرط صفحه: ۸ تا ۱۵) */
+function resetPasswordOf(nid) {
+  const d = digits(nid);
+  return d.length === 10 ? "Aa" + d + "@" : "";
+}
+$("hubResetPass").onclick = () => {
+  $("hubView").classList.remove("hidden");
+  $("hubView").innerHTML =
+    "<h3>تغییر رمز مشتری</h3>" +
+    '<p class="hub-note">برای تغییر رمز حساب آی‌بی‌شاپ مشتری فقط کد ملی و کد کپچای صفحه را بدهید؛ رمز جدید خودکار با الگوی «Aa + کد ملی + @» ساخته می‌شود (نمونه برای ۵۷۲۹۹۸۱۵۶۲: <bdi translate="no">Aa5729981562@</bdi>) و لازم نیست رمز از مشتری پرسیده شود. این رمز شرط‌های صفحه را دارد: حرف بزرگ انگلیسی، حرف کوچک انگلیسی، عدد، نماد و طول ۱۳ (بین ۸ تا ۱۵).</p>' +
+    '<div class="scope-fields">' +
+    '<div><label class="field" for="rpNid">کد ملی مشتری</label><input class="control num id-input" id="rpNid" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="10" placeholder="۱۰ رقم"></div>' +
+    '<div><label class="field" for="rpCaptcha">کد کپچا (کد امنیتی صفحه)</label><input class="control" id="rpCaptcha" type="text" autocomplete="off" spellcheck="false" placeholder="کدی که در تصویر امنیتی می‌بینید"></div>' +
+    "</div>" +
+    '<div class="actions"><button type="button" id="rpGo">ساختن رمز</button></div>' +
+    '<div id="rpMsg" class="feedback" aria-live="polite"></div>' +
+    '<div id="rpOut"></div>';
+  const copyOut = async text => {
+    let ok = false;
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); ok = true; } } catch { ok = false; }
+    if (!ok) ok = fallbackCopy(text);
+    feedback("rpMsg", ok ? "کپی شد: " + text : "کپی ممکن نشد؛ دستی بردارید: " + text, !ok);
+  };
+  $("rpGo").onclick = () => {
+    const nid = digits($("rpNid").value);
+    const captcha = String($("rpCaptcha").value || "").trim();
+    if (nid.length !== 10) { feedback("rpMsg", "کد ملی مشتری باید ۱۰ رقم باشد.", true); $("rpNid").focus(); return; }
+    if (!captcha) { feedback("rpMsg", "کد کپچا (کد امنیتی) را از صفحهٔ آی‌بی‌شاپ وارد کنید.", true); $("rpCaptcha").focus(); return; }
+    const pass = resetPasswordOf(nid);
+    feedback("rpMsg", "رمز جدید ساخته شد.");
+    const copyBtn = (text, label) => '<button type="button" class="secondary rp-copy" data-rp-copy="' + escAttr(text) + '" title="' + escAttr(label) + '"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>' + escHtml(label) + "</button>";
+    $("rpOut").innerHTML =
+      '<div class="kbox">' +
+      '<div class="stat"><small>رمز جدید مشتری</small><b><bdi translate="no">' + escHtml(pass) + "</bdi></b>" + copyBtn(pass, "کپی رمز") + "</div>" +
+      '<div class="stat"><small>تکرار رمز عبور (همان رمز)</small><b><bdi translate="no">' + escHtml(pass) + "</bdi></b>" + copyBtn(pass, "کپی برای تکرار") + "</div>" +
+      "</div>" +
+      "<h3>مراحل تغییر رمز</h3>" +
+      "<ol>" +
+      '<li>صفحهٔ <a href="' + IB_RESTORE_URL + '" target="_blank" rel="noopener">بازیابی رمز آی‌بی‌شاپ</a> را باز کنید (در صفحهٔ ورود، «فراموشی رمز عبور»).</li>' +
+      '<li>در «کد ملی/ شناسه ملی» کد ملی مشتری را بگذارید و «ادامه» را بزنید: <bdi translate="no">' + escHtml(nid) + "</bdi> " + copyBtn(nid, "کپی کد ملی") + "</li>" +
+      "<li>کد پیامکی را که برای مشتری آمده وارد کنید (اگر نرسیده، شمارش معکوس «کد تأیید را دریافت نکرده‌اید؟» را صبر کنید).</li>" +
+      '<li>در «رمز عبور را تعریف کنید» رمز ساخته‌شده را بگذارید: <bdi translate="no">' + escHtml(pass) + "</bdi> " + copyBtn(pass, "کپی رمز") + "</li>" +
+      "<li>در «تکرار رمز عبور» همان رمز را دوباره بگذارید: " + copyBtn(pass, "کپی برای تکرار") + "</li>" +
+      '<li>در «کد امنیتی» همان کد کپچا را بزنید: <bdi translate="no">' + escHtml(captcha) + "</bdi> " + copyBtn(captcha, "کپی کد کپچا") + "</li>" +
+      "<li>«تأیید» را بزنید؛ رمز تازهٔ مشتری همان است که کپی شد. اگر صفحه را دوباره باز کردید، تصویر امنیتی عوض می‌شود و باید کد تازهٔ آن را بزنید.</li>" +
+      "</ol>";
+    $("rpOut").onclick = e => {
+      const b = e.target && e.target.closest ? e.target.closest("[data-rp-copy]") : null;
+      if (!b) return;
+      e.preventDefault();
+      copyOut(b.getAttribute("data-rp-copy"));
+    };
+  };
+  for (const id of ["rpNid", "rpCaptcha"]) $(id).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("rpGo").click(); } });
+  $("rpNid").focus();
+};
 /* ---------- ماشین حساب صندوق‌ها — نرخ‌های پیش‌فرض همراه برنامه است تا هر سیستمی بدون تنظیم کار کند ---------- */
 /* فهرست صندوق‌ها همان Fund.all در FundModels.swift است: شناسه، نام کامل، نام کوتاه، مدیر و نشانی منبع */
 const CALC_FUNDS = [
@@ -6347,7 +6407,7 @@ document.addEventListener("click", e => {
   if (d && d.tagName === "DETAILS") d.open = true;
 });
 
-window.App = { state, findBranchScopes, scopedTickets, filterBranchTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows, fundOK, fundCanon, FUND_DIRECTORY, ticketBreakdown, regBasisCounts, checklistGroups, checklistText, LEARN_KB, learnReportTarget, LEARN_REPORT_RULES, REPORT_SECTION_GUIDES, openReportSection, openLearnItem, branchKey, archiveMonthLabel, archiveMonths, archivePrevItem, archiveCompareRows, archiveMetricsSnapshot, archiveIssueCount, money, jAddDays, jSerial, trendMetrics, readMonthSummary, ensureMonthSummary, monthSummarySheetRows, monthSummaryOfBranch, monthSummaryFromItems, arcPrevLatest, arcPrevLiveItem, arcPrevHtml, refreshArcPrev, render, applyDiscFilter, checklistHtml, discNotesForReport, archiveMonthHtml, calcProfit, CALC_FUNDS, CALC_CROWD, openFundCalc, faWords, calcGroupDigits, settingsPbkdf2, settingsUnlocked, refreshFundRates, SHARED, detectShared, sharedArchiveList, sharedArchiveSave, sharedArchiveExport, sharedArchiveItem, refreshDiscNotes, readDiscNotes, saveDiscNote, archiveAvailable, enableArchiveUi, archiveRowActions, openArchiveBranchView, renderArchiveBranchView, buildManualReport, manualRowExperts, archiveSavedTime, archiveTodayInfo, archiveDayHtml, todayJalaliKey };
+window.App = { state, findBranchScopes, scopedTickets, filterBranchTickets, parseCSVText, parseRequestsRows, parseXLSXBuffer, parseTicketsWb, reconcile, writeXlsx, buildExportSheets, zipEntries, zipRead, xmlDoc, sheetToRows, fundOK, fundCanon, FUND_DIRECTORY, ticketBreakdown, regBasisCounts, checklistGroups, checklistText, LEARN_KB, learnReportTarget, LEARN_REPORT_RULES, REPORT_SECTION_GUIDES, openReportSection, openLearnItem, branchKey, archiveMonthLabel, archiveMonths, archivePrevItem, archiveCompareRows, archiveMetricsSnapshot, archiveIssueCount, money, jAddDays, jSerial, trendMetrics, readMonthSummary, ensureMonthSummary, monthSummarySheetRows, monthSummaryOfBranch, monthSummaryFromItems, arcPrevLatest, arcPrevLiveItem, arcPrevHtml, refreshArcPrev, render, applyDiscFilter, checklistHtml, discNotesForReport, archiveMonthHtml, calcProfit, CALC_FUNDS, CALC_CROWD, openFundCalc, faWords, calcGroupDigits, settingsPbkdf2, settingsUnlocked, refreshFundRates, SHARED, detectShared, sharedArchiveList, sharedArchiveSave, sharedArchiveExport, sharedArchiveItem, refreshDiscNotes, readDiscNotes, saveDiscNote, archiveAvailable, enableArchiveUi, archiveRowActions, openArchiveBranchView, renderArchiveBranchView, buildManualReport, manualRowExperts, archiveSavedTime, archiveTodayInfo, archiveDayHtml, todayJalaliKey, resetPasswordOf, IB_RESTORE_URL };
 </script>
 </body>
 </html>

@@ -1184,6 +1184,32 @@ const defaultRows = [...window.document.querySelectorAll("#calcTable tbody tr")]
 eq(defaultRows.length, 5, "every fund row is filled from the built-in rates with no settings at all");
 eq([...defaultRows[0].querySelectorAll("td")][1], App.money(App.calcProfit(100000000, 1, 29, true).profit), "ganjineh uses its built-in default rate (29%)");
 
+/* تغییر رمز مشتری: فقط کد ملی و کد کپچا پرسیده می‌شود و رمز با الگو ساخته می‌شود */
+eq(App.resetPasswordOf("5729981562"), "Aa5729981562@", "reset password follows the agreed pattern");
+eq(App.resetPasswordOf("۵۷۲۹۹۸۱۵۶۲"), "Aa5729981562@", "persian digits of the national id work too");
+eq(App.resetPasswordOf("12345"), "", "an incomplete national id builds no password");
+const rpSample = App.resetPasswordOf("5729981562");
+eq(/[A-Z]/.test(rpSample) && /[a-z]/.test(rpSample) && /\d/.test(rpSample) && /[^A-Za-z0-9]/.test(rpSample) && rpSample.length >= 8 && rpSample.length <= 15, true, "the generated password meets every iBshop password rule");
+eq(App.IB_RESTORE_URL.includes("account.ibshop.ir/auth/forgot-password"), true, "the restore page address is kept for the link");
+eq(window.document.querySelector("#hubResetPass") !== null, true, "the customer password tile is in the hub menu");
+window.document.querySelector("#hubResetPass").click();
+eq(window.document.querySelector("#hubView").textContent.includes("تغییر رمز مشتری"), true, "the item is titled customer password change");
+eq(window.document.querySelectorAll("#rpNid, #rpCaptcha").length, 2, "only the national id and the captcha are asked");
+eq(window.document.querySelectorAll("#rpOut input").length, 0, "no password field is asked from the user");
+window.document.querySelector("#rpNid").value = "123";
+window.document.querySelector("#rpGo").click();
+eq(window.document.querySelector("#rpMsg").textContent.includes("۱۰ رقم"), true, "an incomplete national id is pointed out");
+window.document.querySelector("#rpNid").value = "5729981562";
+window.document.querySelector("#rpGo").click();
+eq(window.document.querySelector("#rpMsg").textContent.includes("کپچا"), true, "a missing captcha is pointed out");
+window.document.querySelector("#rpCaptcha").value = "ab12";
+window.document.querySelector("#rpGo").click();
+eq(window.document.querySelector("#rpOut").textContent.includes("Aa5729981562@"), true, "the generated password is shown");
+eq(window.document.querySelector("#rpOut").textContent.includes("ab12"), true, "the entered captcha is carried into the steps");
+eq(window.document.querySelector("#rpOut").textContent.includes("کد پیامکی"), true, "the steps keep the SMS code step");
+eq(window.document.querySelectorAll("#rpOut [data-rp-copy]").length >= 4, true, "copy keys sit beside the generated values");
+eq(window.document.querySelector("#rpOut a").getAttribute("href").includes("forgot-password"), true, "a link opens the restore page");
+
 /* شبکهٔ شعبه: همهٔ سیستم‌ها آرشیو، یادداشت و فایل‌ها را از رایانهٔ اصلی می‌خوانند و همان‌جا ثبت می‌کنند */
 window.localStorage.removeItem("gozareshgiri-disc-notes");
 const lanCalls = [];
