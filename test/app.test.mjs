@@ -1195,21 +1195,29 @@ eq(App.IB_RESTORE_URL.includes("account.ibshop.ir/auth/forgot-password"), true, 
 eq(window.document.querySelector("#hubResetPass") !== null, true, "the customer password tile is in the hub menu");
 window.document.querySelector("#hubResetPass").click();
 eq(window.document.querySelector("#hubView").textContent.includes("تغییر رمز مشتری"), true, "the item is titled customer password change");
-eq(window.document.querySelectorAll("#rpNid, #rpCaptcha").length, 2, "only the national id and the captcha are asked");
-eq(window.document.querySelectorAll("#rpOut input").length, 0, "no password field is asked from the user");
+eq(window.document.querySelectorAll("#rpNid").length, 1, "step one asks the national id");
+eq(window.document.querySelectorAll("#hubView input").length, 1, "only one field is shown at first");
+eq(window.document.querySelectorAll("#rpCaptcha").length, 0, "the captcha is not asked before the password step");
 window.document.querySelector("#rpNid").value = "123";
 window.document.querySelector("#rpGo").click();
 eq(window.document.querySelector("#rpMsg").textContent.includes("۱۰ رقم"), true, "an incomplete national id is pointed out");
 window.document.querySelector("#rpNid").value = "5729981562";
 window.document.querySelector("#rpGo").click();
+eq(window.document.querySelector("#hubView").textContent.includes("Aa5729981562@"), true, "the generated password is shown in step two");
+eq(window.document.querySelectorAll("#rpCaptcha").length, 1, "the captcha appears in the same step as the password");
+eq(window.document.querySelectorAll("#rpOut input").length, 0, "no password field is asked from the user");
+window.document.querySelector("#rpFinish").click();
 eq(window.document.querySelector("#rpMsg").textContent.includes("کپچا"), true, "a missing captcha is pointed out");
 window.document.querySelector("#rpCaptcha").value = "ab12";
-window.document.querySelector("#rpGo").click();
-eq(window.document.querySelector("#rpOut").textContent.includes("Aa5729981562@"), true, "the generated password is shown");
+window.document.querySelector("#rpFinish").click();
+eq(window.document.querySelector("#rpOut").textContent.includes("Aa5729981562@"), true, "the steps repeat the generated password");
 eq(window.document.querySelector("#rpOut").textContent.includes("ab12"), true, "the entered captcha is carried into the steps");
 eq(window.document.querySelector("#rpOut").textContent.includes("کد پیامکی"), true, "the steps keep the SMS code step");
 eq(window.document.querySelectorAll("#rpOut [data-rp-copy]").length >= 4, true, "copy keys sit beside the generated values");
 eq(window.document.querySelector("#rpOut a").getAttribute("href").includes("forgot-password"), true, "a link opens the restore page");
+window.document.querySelector("#rpBack").click();
+eq(window.document.querySelector("#rpNid").value, "5729981562", "going back keeps the national id ready");
+eq(window.document.querySelectorAll("#rpCaptcha").length, 0, "the captcha field leaves with the password step");
 
 /* شبکهٔ شعبه: همهٔ سیستم‌ها آرشیو، یادداشت و فایل‌ها را از رایانهٔ اصلی می‌خوانند و همان‌جا ثبت می‌کنند */
 window.localStorage.removeItem("gozareshgiri-disc-notes");
