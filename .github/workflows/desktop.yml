@@ -23,9 +23,18 @@ jobs:
           KB_SOURCE_TOKEN: ${{ secrets.KB_SOURCE_TOKEN }}
         shell: pwsh
         run: |
-          $h = @{ Authorization = "Bearer $env:KB_SOURCE_TOKEN" }
-          Invoke-WebRequest -Headers $h -Uri "https://raw.githubusercontent.com/128yahyapour-byte/excel-analysis/main/seed/ibcrowd-internal.xlsx" -OutFile desktop/resources/site/ibcrowd-internal.xlsx
-          Invoke-WebRequest -Headers $h -Uri "https://raw.githubusercontent.com/128yahyapour-byte/excel-analysis/main/seed/ibcrowd-site.xlsx" -OutFile desktop/resources/site/ibcrowd-site.xlsx
+          if ([string]::IsNullOrWhiteSpace($env:KB_SOURCE_TOKEN)) {
+            Write-Host "KB_SOURCE_TOKEN تنظیم نشده است؛ دادهٔ اولیهٔ طرح‌ها همراه نصاب نمی‌رود."
+            exit 0
+          }
+          try {
+            $h = @{ Authorization = "Bearer $env:KB_SOURCE_TOKEN" }
+            Invoke-WebRequest -Headers $h -Uri "https://raw.githubusercontent.com/128yahyapour-byte/excel-analysis/main/seed/ibcrowd-internal.xlsx" -OutFile desktop/resources/site/ibcrowd-internal.xlsx
+            Invoke-WebRequest -Headers $h -Uri "https://raw.githubusercontent.com/128yahyapour-byte/excel-analysis/main/seed/ibcrowd-site.xlsx" -OutFile desktop/resources/site/ibcrowd-site.xlsx
+          } catch {
+            Write-Host "WARN: خواندن اکسل‌های دادهٔ اولیه ممکن نشد:" $_.Exception.Message
+            exit 0
+          }
       - name: Install desktop dependencies
         run: npm install --no-audit --no-fund
         working-directory: desktop
