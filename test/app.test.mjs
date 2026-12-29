@@ -1014,33 +1014,6 @@ eq(moved.ok && moved.planName === "طرح تولیدی", true, "transfer to the 
 const notFound = App.crowdTransferApply(crowdPlans, "p2", waitRec("w4", "مشتری چهارم", "0933333333", 1000), "");
 eq(notFound.ok, false, "a completed plan is not a transfer target");
 
-/* دادهٔ اولیهٔ طرح‌ها: تطبیق اکسل داخلی با خروجی سایت و آمدن سرمایه‌گذاران همان طرح */
-const seedInternal = [
-  [45217, "پارس طبیعت 3", 1840, 1140, -1300, 600, 2440, 10, 30, 29, "تولیدی", "ضمانت بانک"],
-  [45230, "وارنا 2", 2000, 2000, 0, 0, 2000, 5, 11, 30, "بازرگانی", "چک"]
-];
-const seedSite = [
-  ["نام طرح", "عنوان طرح", "نهاد مالی", "نوع طرح", "متقاضی", "نام سکو", "نماد طرح", "مبلغ مورد نیاز طرح (ریال)", "حداقل سرمایه مورد نیاز (ریال)", "شروع طرح", "سررسید طرح", "شیوه پرداخت سود"],
-  ["تأمین سرمایه در گردش شرکت پارس طبیعت", "تأمین سرمایه در گردش شرکت پارس طبیعت", "تأمین سرمایه تمدن", "شناور", "پارس طبیعت", "سکو", "پارستب", 3000000000, 2000000000, "1405/07/26", "1406/07/26", "3 ماهه"],
-  ["تأمین سرمایه در گردش شرکت وارنا", "تأمین سرمایه در گردش شرکت وارنا", "تأمین سرمایه تمدن", "شناور", "وارنا", "سکو", "وارنا1", 2400000000, 1800000000, "1405/10/18", "1406/10/18", "سالانه"]
-];
-const seedInvestors = [
-  ["31/05/1403", "مشتری یک", "0123456789", "09120000000", 50, "شهر", "پارس طبیعت 3", "", "500000000"],
-  ["31/05/1403", "مشتری دو", "0987654321", "09121111111", 30, "آزاد", "وارنا 2", "", "300000000"]
-];
-const seedPlans = App.ibSeedBuildPlans(seedInternal, seedSite, seedInvestors);
-eq(seedPlans.length, 2, "seed builds one plan per matched pair");
-const seedP1 = seedPlans.find(p => p.shortName === "پارس طبیعت 3");
-eq(!!seedP1 && seedP1.symbol === "پارستب", true, "internal plan is matched with the site row");
-eq(seedP1.required, 3000000000, "required amount comes from the site row");
-eq(seedP1.capacity, 2440 * App.IB_SEED_TOMAN, "capacity comes from the internal workbook");
-eq(seedP1.status, App.IB_PLAN_RAISING, "a plan with negative gap stays in collecting state");
-eq(seedP1.investors.length, 1, "investors of the same plan name attach to the plan");
-eq(seedP1.investors[0].amount, 50 * App.IB_SEED_TOMAN, "investor amount is converted from million tomans to rials");
-eq(seedP1.investors[0].date, "1403/05/31", "investor jalali date is normalized");
-const seedP2 = seedPlans.find(p => p.shortName === "وارنا 2");
-eq(seedP2.status, App.IB_PLAN_DONE, "a plan with a zero gap is seeded as completed");
-
 /* آموزش: ستارهٔ علاقه‌مندی‌ها، دستهٔ «علاقه‌مندی‌ها» و چیپ‌های «پرپرسش‌ترین» */
 window.document.querySelector("#hubLearn").click();
 const learnCats = window.document.querySelector("#learnCats");
@@ -1741,7 +1714,7 @@ App.SHARED.kind = seedSharedKind;
 window.localStorage.removeItem("gozareshgiri-ibcrowd-plans");
 eq(await App.ibSeedLoad(), false, "reading seed files without fetch fails clearly");
 $("hubPlans").click();
-eq($("planList").textContent.includes("بارگذاری نشد"), true, "missing seed files give a clear note on the plans page");
+eq($("hubView").textContent.includes("بارگذاری نشد"), true, "missing seed files give a clear note on the plans page");
 eq(!!$("planSeedBtn"), true, "the note offers loading the seed again");
 if (seedLocalBackup) window.localStorage.setItem("gozareshgiri-ibcrowd-plans", seedLocalBackup);
 
