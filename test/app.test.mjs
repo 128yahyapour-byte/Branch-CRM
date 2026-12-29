@@ -860,16 +860,16 @@ eq((timeMonth.match(/class="arc-day(?=[ "])/g) || []).length, 2, "each report da
 eq(timeMonth.includes("۲ بار گزارش‌گیری برای این روز"), true, "a day card counts how many reports were prepared for that day");
 const expectedSavedTime = App.archiveSavedTime(timeArc[0]);
 eq(expectedSavedTime.length > 0 && timeMonth.includes(expectedSavedTime), true, "report time is shown in the past reports list");
-const todayJ = App.todayJalaliKey();
+const todayArchiveKey = App.todayJalaliKey();
 const nowIso = new Date().toISOString();
 const todayArc = [
-  { id: "d1", branch: "مشهد", day: todayJ, recipient: "الف", savedAt: nowIso, metrics: { issues: 0 } },
-  { id: "d2", branch: "مشهد", day: todayJ, recipient: "ب", savedAt: nowIso, metrics: { issues: 0 } }
+  { id: "d1", branch: "مشهد", day: todayArchiveKey, recipient: "الف", savedAt: nowIso, metrics: { issues: 0 } },
+  { id: "d2", branch: "مشهد", day: todayArchiveKey, recipient: "ب", savedAt: nowIso, metrics: { issues: 0 } }
 ];
 const todayInfo = App.archiveTodayInfo(todayArc, "مشهد");
 eq(todayInfo.count, 2, "system counts reports prepared today");
 eq(todayInfo.repeatedCount, 2, "repeated reports of the same day are detected today");
-eq(todayInfo.repeatedDay, todayJ, "repeated report day is today's report date");
+eq(todayInfo.repeatedDay, todayArchiveKey, "repeated report day is today's report date");
 eq(App.archiveTodayInfo(todayArc, "تهران").count, 0, "today's report count is per branch");
 
 const arcCmp = App.archiveCompareRows(arcItems.find(i => i.id === "a2"), arcItems.find(i => i.id === "a3"), arcItems);
