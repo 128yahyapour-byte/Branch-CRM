@@ -987,7 +987,7 @@ const waitList0 = [];
 eq(App.crowdWaitValidate(waitRec("w1", "", "12345", 0), waitList0).length >= 3, true, "incomplete waiting record is rejected");
 eq(App.crowdWaitValidate(waitRec("w1", "مشتری", "0123456789", 100), waitList0).length, 0, "valid waiting record passes (nid leading zero ok)");
 waitList0.push(waitRec("w1", "مشتری اول", "0123456789", 100));
-eq(App.crowdWaitValidate(waitRec("w2", "مشتری دوم", "1234567890", 100), waitList0).length, 1, "duplicate national ID is rejected");
+eq(App.crowdWaitValidate(waitRec("w2", "مشتری دوم", "0123456789", 100), waitList0).length, 1, "duplicate national ID (with or without the leading zero) is rejected");
 const crowdPlans = [
   { id: "p1", name: "طرح پتروشیمی آبان", status: "در حال جمع‌آوری", capacity: 500000000, raised: 300000000, investors: [] },
   { id: "p2", name: "طرح تکمیل‌شده", status: "تکمیل‌شده", capacity: 100, raised: 100, investors: [] },
