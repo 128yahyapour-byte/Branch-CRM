@@ -533,6 +533,13 @@
     body.printing-checklist #checklistOverlay { position:static; display:block; background:none; padding:0; }
     body.printing-checklist .checklist-panel { width:100%; max-height:none; overflow:visible; border:0; box-shadow:none; padding:0; }
     body.printing-checklist #checklistTitle, body.printing-checklist #checklistActions { display:none !important; }
+    /* چاپ فهرست سرمایه‌گذاران طرح: فقط سند چاپی روی کاغذ می‌رود */
+    body.printing-plan .masthead, body.printing-plan #wizard, body.printing-plan #reportView,
+    body.printing-plan #hub, body.printing-plan .foot,
+    body.printing-plan .skip { display:none !important; }
+    body.printing-plan #planPrintOverlay { position:static; display:block; background:none; padding:0; }
+    body.printing-plan .plan-print-panel { width:100%; max-height:none; overflow:visible; border:0; box-shadow:none; padding:0; }
+    body.printing-plan #planPrintTitle, body.printing-plan #planPrintActions { display:none !important; }
     .chk-expert-sec { break-inside:avoid; }
   }
   @media (prefers-reduced-motion: reduce) { * { transition:none !important; scroll-behavior:auto !important; } }
@@ -1986,6 +1993,10 @@
     .plan-action-card .pa-empty { color: var(--ink-2); font-size: 13px; margin: 0; }
     .plan-invest-box { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; margin: 12px 0; }
     .plan-invest-box h4 { margin: 0 0 8px; font-size: 15px; color: var(--teal-deep); }
+    .plan-print-panel { width: min(940px, 100%); max-height: 86vh; }
+    .plan-print-panel .chk-meta { margin-bottom: 10px; }
+    .plan-print-head h2 { font-size: 18px; margin: 0 0 6px; color: var(--teal-deep); }
+    .plan-print-head { border-bottom: 2px solid var(--teal); padding-bottom: 8px; margin-bottom: 10px; }
     .plan-page-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
     .plan-page-actions button { display: inline-flex; align-items: center; gap: 6px; }
 
@@ -2060,6 +2071,7 @@
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.4"/><path d="m15.6 15.6 4 4"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5"/><path d="M12 7.8v.01"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z"/></symbol>
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.8 5.4 6.4v5.3c0 3.9 2.6 6.7 6.6 8.3 4-1.6 6.6-4.4 6.6-8.3V6.4L12 3.8Z"/><path d="m9.2 12 2 2 3.7-3.8"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 0 1-13 5.1M4.5 12a7.5 7.5 0 0 1 13-5.1"/><path d="M17.5 3.6v3.5H14M6.5 20.4v-3.5H10"/></symbol>
   <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M4 9.4a11.4 11.4 0 0 1 16 0"/><path d="M7 12.8a7.3 7.3 0 0 1 10 0"/><path d="M10 16.1a3.4 3.4 0 0 1 4 0"/><path d="M12 19.4v.01"/></symbol>
@@ -2215,6 +2227,9 @@
   </div>
   <div id="checklistOverlay" class="archive-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="checklistTitle">
     <div class="archive-panel checklist-panel"><h3 id="checklistTitle">چک‌لیست پیگیری مغایرت‌ها</h3><div id="checklistBody"></div><div class="actions" id="checklistActions"><button type="button" id="checklistPrint">چاپ سند</button><button type="button" class="secondary" id="checklistSave">ذخیره فایل متنی</button><button type="button" class="secondary" id="checklistClose">بستن</button></div></div>
+  </div>
+  <div id="planPrintOverlay" class="archive-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="planPrintTitle">
+    <div class="archive-panel checklist-panel plan-print-panel"><h3 id="planPrintTitle">چاپ فهرست سرمایه‌گذاران طرح</h3><div id="planPrintBody"></div><div class="actions" id="planPrintActions"><button type="button" id="planPrintGo">چاپ سند</button><button type="button" class="secondary" id="planPrintClose">بستن</button></div></div>
   </div>
   <div class="foot">دفتر کنترل عملیات · طراحی <a href="https://128y.ir" target="_blank" rel="noopener" translate="no">128Y</a></div>
 </main>
@@ -6806,7 +6821,10 @@ function ibPlanReadAll() {
   } catch { return []; }
 }
 function ibPlanWriteAll(list) {
-  try { localStorage.setItem(IB_PLANS_STORE_KEY, JSON.stringify(list)); return true; } catch { return false; }
+  try { localStorage.setItem(IB_PLANS_STORE_KEY, JSON.stringify(list)); } catch { return false; }
+  /* دادهٔ مشترک شعبه: نسخهٔ تازه به سرور شبکه یا پوستهٔ ویندوزی هم فرستاده می‌شود */
+  try { if (typeof ibPlansServerSet === "function") ibPlansServerSet(list); } catch { /* مسیر مشترک در دسترس نیست */ }
+  return true;
 }
 const ibPlanNewId = () => "plan-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
 /* تاریخ جلالی معتبر: وجود روز در آن ماه (سال کبیسه هم با رفت‌وبرگشت میلادی بررسی می‌شود) */
@@ -7005,23 +7023,336 @@ function ibPlanSetSettlement(planId, status, note) {
   if (!ibPlanWriteAll(next)) return { ok: false, message: "ذخیرهٔ وضعیت تسویه ممکن نشد؛ حافظهٔ مرورگر در دسترس نیست." };
   return { ok: true, plan: updated };
 }
+/* ---------- دادهٔ اولیهٔ طرح‌ها: دو فایل اکسل پروژه (اکسل داخلی و خروجی سایت) و تطبیق نام‌ها ---------- */
+const IB_SEED_FILES = { internal: "ibcrowd-internal.xlsx", site: "ibcrowd-site.xlsx" };
+const IB_SEED_TOMAN = 10000000; /* ستون‌های مبلغ اکسل داخلی به میلیون تومان‌اند؛ ضرب در این عدد ریال می‌شود */
+const IB_SEED_STOP = new Set(["شرکت", "گروه", "صنایع", "صنعتی", "تامین", "سرمایه", "در", "گردش", "مورد", "نیاز", "جهت", "تولید", "فروش", "انواع", "و", "با", "برای", "طرح", "دوم", "سوم", "چهارم", "پنجم", "اول", "فناوری", "توسعه", "بازرگانی", "تجارت", "صنعت", "شرکتی", "سهامی", "خاص", "عام", "مسئولیت", "محدود", "تاسیس", "کارخانه", "مجتمع", "مرغ", "مادر", "جوجه"]);
+const ibSeedNorm = s => String(s == null ? "" : s)
+  .replace(/[\u200c\u200f\u200e]/g, " ")
+  .replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/ة/g, "ه").replace(/[أإآ]/g, "ا")
+  .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06F0))
+  .replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) - 0x06F0))
+  .replace(/[()]/g, " ").replace(/[-–_]/g, " ")
+  .replace(/[^\u0600-\u06FFa-zA-Z0-9\s]/g, " ")
+  .replace(/\s+/g, " ").trim();
+const ibSeedComp = s => String(s == null ? "" : s).replace(/\s/g, "");
+const ibSeedSynRaw = s => ibSeedNorm(s).replace(/باطری/g, "باتری").replace(/گشتر/g, "گستر");
+const ibSeedSyn = s => ibSeedComp(ibSeedSynRaw(s));
+const ibSeedBase = name => {
+  let t = ibSeedNorm(name);
+  let num = null;
+  const m = t.match(/(\d+)\s*$/);
+  if (m) { num = Number(m[1]); t = t.slice(0, m.index).trim(); }
+  const words = t.split(" ").filter(w => w && !IB_SEED_STOP.has(w));
+  return { key: words.join(" "), words, num };
+};
+const ibSeedLev1 = (a, b) => {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  if (a === b) return true;
+  let i = 0, j = 0, d = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    d++;
+    if (d > 1) return false;
+    if (a.length > b.length) i++;
+    else if (b.length > a.length) j++;
+    else { i++; j++; }
+  }
+  if (i < a.length || j < b.length) d++;
+  return d <= 1;
+};
+const ibSeedTok = (a, b) => {
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  if (a.length >= 4 && (a.includes(b) || b.includes(a))) return 0.85;
+  if (a.length >= 3 && ibSeedLev1(a, b)) return 0.85;
+  return 0;
+};
+const ibSeedOverlap = (aw, bw) => {
+  if (!aw.length || !bw.length) return 0;
+  let sum = 0;
+  for (const a of aw) {
+    let best = 0;
+    for (const b of bw) best = Math.max(best, ibSeedTok(a, b));
+    sum += best;
+  }
+  return sum / Math.max(aw.length, bw.length);
+};
+/* امتیاز شباهت نام یک طرح اکسل با یک طرح سایت (۰ تا ۱) */
+const ibSeedScore = (x, s) => {
+  const xw = x.words.map(ibSeedSynRaw);
+  const sk = s.akey.split(" ").map(ibSeedSynRaw).filter(Boolean);
+  const tw = s.twords;
+  const xk = ibSeedSyn(x.key);
+  let v = Math.max(ibSeedOverlap(xw, sk), ibSeedOverlap(xw, tw));
+  if (xk.length >= 4 && (ibSeedSyn(s.akey).includes(xk) || ibSeedSyn(s.title).includes(xk))) v = Math.max(v, 0.92);
+  if (xk.length >= 3 && ibSeedSyn(s.symbol).includes(xk)) v = Math.max(v, 0.93);
+  return v;
+};
+/* تاریخ اکسل: سریال میلادی (مثل 45217) یا تاریخ جلالی ۸ رقمی/جدا‌شده → «۱۴۰۲/۰۷/۲۶» */
+const ibSeedDateText = s => {
+  const raw = String(s == null ? "" : s).trim();
+  const dm = raw.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (dm) return dm[3] + "/" + String(dm[2]).padStart(2, "0") + "/" + String(dm[1]).padStart(2, "0");
+  const cm = raw.match(/^(\d{4})(\d{2})(\d{2})$/);
+  if (cm && jDay(cm[1] + "/" + cm[2] + "/" + cm[3])) return cm[1] + "/" + cm[2] + "/" + cm[3];
+  const j = jDay(raw);
+  if (j) return j;
+  const n = Number(raw);
+  if (Number.isFinite(n) && n > 20000 && n < 60000) {
+    const d = new Date(Date.UTC(1899, 11, 30) + n * 86400000);
+    const [jy, jm, jd] = gregorianToJalali(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+    return jy + "/" + String(jm).padStart(2, "0") + "/" + String(jd).padStart(2, "0");
+  }
+  return "";
+};
+const ibSeedDateNum = s => {
+  const j = jDay(s);
+  const serial = j ? jSerial(j) : NaN;
+  return Number.isFinite(serial) ? serial : null;
+};
+/* ساخت طرح‌های ماژول از سه شیت: «طرح ها» اکسل داخلی، خروجی سایت و «سرمایه گذاران».
+   طرح‌ها با نام طرح/متقاضی/تاریخ شروع تطبیق داده می‌شوند و برای شرکت‌هایی که چند طرح دارند
+   تطبیق به ترتیب تاریخ شروع انجام می‌شود. */
+function ibSeedBuildPlans(internalRows, siteRows, investorRows) {
+  const rowsOf = v => (Array.isArray(v) ? v : []);
+  const num = v => { const n = Number(String(v == null ? "" : v).replace(/[,٬\s]/g, "")); return Number.isFinite(n) ? n : 0; };
+  const X = [];
+  for (const r of rowsOf(internalRows)) {
+    if (!r) continue;
+    const name = String(r[1] == null ? "" : r[1]).trim();
+    if (!name || name === "نام طرح") continue;
+    const b = ibSeedBase(name);
+    const jt = ibSeedDateText(r[0]);
+    X.push({
+      name, key: b.key, words: b.words, num: b.num, jt, jd: ibSeedDateNum(jt),
+      c: num(r[2]), d: num(r[3]), e: num(r[4]), f: num(r[5]), g: num(r[6]), h: num(r[7]),
+      i: String(r[8] == null ? "" : r[8]).trim(), j: num(r[9]),
+      k: String(r[10] == null ? "" : r[10]).trim(), l: String(r[11] == null ? "" : r[11]).trim()
+    });
+  }
+  const SITE = [];
+  rowsOf(siteRows).forEach((r, idx) => {
+    if (!r) return;
+    const title = String(r[1] || r[0] || "").trim();
+    if (!title || title === "عنوان طرح" || title === "نام طرح") return;
+    const ap = String(r[4] || "").trim();
+    const b = ibSeedBase(ap || title);
+    SITE.push({
+      i: idx, title, applicant: ap,
+      financial: String(r[2] || "").trim(), type: String(r[3] || "").trim(),
+      symbol: String(r[6] || "").trim(), amount: num(r[7]), min: num(r[8]),
+      start: ibSeedDateText(r[9]), end: ibSeedDateText(r[10]),
+      cycle: String(r[11] || "").trim(),
+      akey: b.key, awords: b.words, twords: ibSeedBase(title).words, jd: ibSeedDateNum(r[9])
+    });
+  });
+  const pairs = [];
+  for (const x of X) {
+    for (const s of SITE) {
+      const ns = ibSeedScore(x, s);
+      if (ns < 0.5) continue;
+      const dd = x.jd != null && s.jd != null ? Math.abs(x.jd - s.jd) : 999;
+      const ds = dd <= 3 ? 1 : dd <= 10 ? 0.92 : dd <= 20 ? 0.65 : dd <= 40 ? 0.4 : dd <= 90 ? 0.15 : 0;
+      pairs.push({ x, s, ns, ds, dd, score: ns * 3 + ds * 2 });
+    }
+  }
+  pairs.sort((a, b) => b.score - a.score || a.dd - b.dd);
+  const usedX = new Set(), usedS = new Set(), matched = [];
+  for (const p of pairs) {
+    if (usedX.has(p.x) || usedS.has(p.s.i)) continue;
+    if (!((p.ns >= 0.85) || (p.ns >= 0.55 && p.ds >= 0.92) || (p.ns >= 0.7 && p.ds >= 0.4))) continue;
+    usedX.add(p.x);
+    usedS.add(p.s.i);
+    matched.push(p);
+  }
+  /* شرکت‌هایی که چند طرح دارند: جفت‌ها به ترتیب تاریخ شروع کنار هم چیده می‌شوند */
+  const groups = new Map();
+  for (const p of matched) {
+    if (!groups.has(p.s.akey)) groups.set(p.s.akey, []);
+    groups.get(p.s.akey).push(p);
+  }
+  const final = [];
+  for (const g of groups.values()) {
+    if (g.length === 1) { final.push(g[0]); continue; }
+    const xs = g.map(p => p.x).sort((a, b) => (a.jd == null ? 1e9 : a.jd) - (b.jd == null ? 1e9 : b.jd) || (a.num || 0) - (b.num || 0));
+    const ss = g.map(p => p.s).sort((a, b) => (a.jd == null ? 1e9 : a.jd) - (b.jd == null ? 1e9 : b.jd));
+    for (let i = 0; i < g.length; i++) final.push({ x: xs[i], s: ss[i] });
+  }
+  const invMap = new Map();
+  for (const r of rowsOf(investorRows)) {
+    if (!r) continue;
+    const key = ibSeedNorm(r[6] || "");
+    if (!key) continue;
+    const amount = num(r[4]);
+    if (!(amount > 0)) continue;
+    const date = ibSeedDateText(r[0]);
+    const rec = {
+      name: String(r[1] || "").trim(), nid: digits(r[2] || ""), mobile: digits(r[3] || ""),
+      amount: Math.round(amount * IB_SEED_TOMAN), date: ibPlanDateOk(date) || date,
+      fund: String(r[5] || "").trim(), note: String(r[7] || "").trim()
+    };
+    if (!invMap.has(key)) invMap.set(key, []);
+    invMap.get(key).push(rec);
+  }
+  const now = new Date().toISOString();
+  return final.map((p, n) => {
+    const x = p.x, s = p.s;
+    const done = x.e >= 0;
+    return {
+      id: "ibcrowd-" + String(n + 1),
+      name: s.title,
+      shortName: x.name,
+      symbol: s.symbol,
+      applicant: s.applicant || x.name,
+      category: x.k || "",
+      financialInstitution: s.financial,
+      planType: s.type,
+      required: s.amount,
+      minCapital: s.min,
+      nominalPrice: 0,
+      startDate: s.start || x.jt,
+      endDate: s.end,
+      profitPeriod: s.cycle,
+      annualProfitRate: x.j ? x.j : null,
+      profitDay: x.i || "",
+      activityType: x.k || "",
+      guarantee: x.l || "",
+      capacity: Math.round(x.g * IB_SEED_TOMAN),
+      excess: Math.round(x.f * IB_SEED_TOMAN),
+      baseCapacity: Math.round(x.c * IB_SEED_TOMAN),
+      raised: Math.round(x.d * IB_SEED_TOMAN),
+      investorCount: x.h || 0,
+      status: done ? IB_PLAN_DONE : IB_PLAN_RAISING,
+      completedAt: "",
+      settlementStatus: "",
+      settlementNote: "",
+      investors: invMap.get(ibSeedNorm(x.name)) || [],
+      description: "",
+      source: "seed",
+      createdAt: now,
+      updatedAt: now
+    };
+  });
+}
+/* خواندن دو فایل اکسل كنار برنامه و بارگذاری طرح‌ها؛ فقط وقتی هنوز طرحی روی این دستگاه نیست */
+const ibSeedState = { tried: false, loading: false, error: "" };
+async function ibSeedLoad() {
+  if (ibSeedState.loading) return false;
+  ibSeedState.loading = true;
+  ibSeedState.error = "";
+  try {
+    if (typeof fetch !== "function" || typeof parseXLSXBuffer !== "function") throw new Error("خواندن فایل در این مرورگر ممکن نیست");
+    const read = async url => {
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res || !res.ok) throw new Error("فایل " + url + " در دسترس نیست");
+      return await parseXLSXBuffer(await res.arrayBuffer());
+    };
+    const internalWb = await read(IB_SEED_FILES.internal);
+    const siteWb = await read(IB_SEED_FILES.site);
+    const sheets = (internalWb && internalWb.sheets) || [];
+    const planSheet = sheets.find(s => /طرح/.test(String(s.name || ""))) || sheets[0];
+    const invSheet = sheets.find(s => /سرمایه/.test(String(s.name || ""))) || sheets[1];
+    const siteSheet = ((siteWb && siteWb.sheets) || [])[0];
+    if (!planSheet || !siteSheet) throw new Error("برگهٔ طرح‌ها در فایل‌های اکسل پیدا نشد");
+    const plans = ibSeedBuildPlans(planSheet.rows, siteSheet.rows, invSheet ? invSheet.rows : []);
+    if (!plans.length) throw new Error("طرحی برای بارگذاری در فایل‌های اکسل پیدا نشد");
+    if (ibPlanReadAll().length) return false;
+    if (!ibPlanWriteAll(plans)) throw new Error("ذخیرهٔ دادهٔ اولیه در حافظهٔ مرورگر ممکن نشد");
+    ibSeedState.tried = true;
+    return true;
+  } catch (e) {
+    ibSeedState.error = String((e && e.message) || e || "");
+    ibSeedState.tried = true;
+    return false;
+  } finally {
+    ibSeedState.loading = false;
+  }
+}
+const ibSeedNoteHtml = () => {
+  if (ibSeedState.loading) return '<p class="hub-note" id="planSeedNote">دادهٔ اولیه از دو فایل اکسل پروژه در حال بارگذاری است…</p>';
+  if (ibSeedState.tried && ibSeedState.error) {
+    const hint = !desktop ? "؛ بارگذاری کامل با اکسل داخلی (شامل سرمایه‌گذاران) در پوستهٔ ویندوزی و شبکهٔ شعبه انجام می‌شود" : "";
+    return '<p class="hub-note" id="planSeedNote">دادهٔ اولیه از دو فایل اکسل پروژه («ای بی کراد» و «فرصت‌های سرمایه‌گذاری آی بی کراد») بارگذاری نشد' +
+      (ibSeedState.error ? " — " + escHtml(ibSeedState.error) : "") +
+      hint +
+      '؛ با دکمهٔ «طرح جدید» می‌توانید طرح را دستی ثبت کنید. <button type="button" class="secondary" id="planSeedBtn">تلاش دوباره</button></p>';
+  }
+  return "";
+};
+/* ---------- دادهٔ مشترک شبکهٔ شعبه: طرح‌ها روی رایانهٔ اصلی یا سرور LAN نگه داشته می‌شوند ---------- */
+const ibPlansServerGet = async () => {
+  if (desktop && typeof desktop.ibcrowdPlansGet === "function") {
+    try { const j = await desktop.ibcrowdPlansGet(); return j && Array.isArray(j.plans) ? j.plans : null; } catch { return null; }
+  }
+  if (SHARED.kind !== "lan" || typeof fetch !== "function") return null;
+  try { const j = await sharedFetch("api/ibcrowd-plans", null, 5000); return j && j.ok && Array.isArray(j.plans) ? j.plans : null; } catch { return null; }
+};
+const ibPlansServerSet = list => {
+  if (desktop && typeof desktop.ibcrowdPlansSet === "function") {
+    try { Promise.resolve(desktop.ibcrowdPlansSet(list)).catch(() => {}); } catch { /* پوسته پاسخ نداد */ }
+    return;
+  }
+  if (SHARED.kind !== "lan" || typeof fetch !== "function") return;
+  sharedPost("api/ibcrowd-plans", { plans: list }, 8000).catch(() => {});
+};
+let ibPlansSyncing = false;
+/* یک‌سان‌سازی با مسیر مشترک: اگر روی این دستگاه طرحی نیست، از سرور خوانده می‌شود؛ وگرنه طرح‌های همین دستگاه فرستاده می‌شوند */
+async function ibPlansSync() {
+  if (ibPlansSyncing) return false;
+  ibPlansSyncing = true;
+  try {
+    const remote = await ibPlansServerGet();
+    const local = ibPlanReadAll();
+    if (remote && remote.length && !local.length) {
+      ibPlanWriteAll(remote);
+      return true;
+    }
+    if (local.length) ibPlansServerSet(local);
+    return false;
+  } catch {
+    return false;
+  } finally {
+    ibPlansSyncing = false;
+  }
+}
+/* صافیها و جست‌وجوی فهرست طرح‌ها (فقط روی نمای صفحه اثر دارد) */
+const ibPlansFilter = { q: "", status: "", category: "" };
+const ibPlanFilterMatch = p => {
+  const f = ibPlansFilter;
+  if (f.status && String(p.status || "") !== f.status) return false;
+  if (f.category && String(p.category || "") !== f.category) return false;
+  const qk = softKey(f.q || "");
+  if (!qk) return true;
+  return [p.name, p.shortName, p.symbol, p.applicant, p.category, p.guarantee, p.activityType]
+    .some(v => softKey(v || "").includes(qk));
+};
+const ibPlanCategories = plans => [...new Set((plans || []).map(p => String(p.category || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fa"));
 function ibPlansListHtml() {
   const all = ibPlanReadAll();
-  const plans = all.filter(p => !ibPlanIsDone(p));
-  if (!all.length) return '<div class="none-ok">هنوز طرحی ثبت نشده است؛ از دکمهٔ «طرح جدید» اولین طرح را ثبت کنید.</div>';
-  if (!plans.length) return '<div class="none-ok">همهٔ طرح‌ها تکمیل شده‌اند؛ طرحی در حال جمع‌آوری نیست.</div>';
-  const rows = plans.map(p => [
-    '<button type="button" class="plan-name-btn" data-plan-open="' + escAttr(p.id) + '">' + escHtml(p.name || "—") + "</button>",
-    escHtml(p.symbol || "—"), escHtml(p.applicant || "—"),
-    money(Number(p.required) || 0), Number(p.minCapital) > 0 ? money(Number(p.minCapital)) : "—",
-    Number(p.capacity) > 0 ? money(Number(p.capacity)) : "—",
-    '<span class="plan-status">' + escHtml(p.status || IB_PLAN_RAISING) + "</span>",
-    '<div class="plan-row-actions"><button type="button" class="secondary plan-edit-btn" data-plan-edit="' + escAttr(p.id) + '">ویرایش</button>' +
-      (ibPlanReadyToComplete(p)
-        ? '<button type="button" class="plan-complete-btn" data-plan-complete="' + escAttr(p.id) + '" title="ثبت تاریخ تکمیل و انتقال به طرح‌های جمع‌آوری‌شده"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>تکمیل طرح</button>'
-        : "") + "</div>"
-  ]);
-  return table(["نام کامل", "نماد", "متقاضی", "مبلغ مورد نیاز", "حداقل سرمایه", "ظرفیت", "وضعیت", "عملیات"], rows, [3, 4, 5]);
+  if (!all.length) return '<div class="none-ok">هنوز طرحی ثبت نشده است؛ از دکمهٔ «طرح جدید» اولین طرح را ثبت کنید.</div>' + ibSeedNoteHtml();
+  const openAll = all.filter(p => !ibPlanIsDone(p));
+  if (!openAll.length) return '<div class="none-ok">همهٔ طرح‌ها تکمیل شده‌اند؛ طرحی در حال جمع‌آوری نیست.</div>';
+  const plans = openAll.filter(ibPlanFilterMatch);
+  if (!plans.length) return '<div class="none-ok">با این جست‌وجو یا صافی، طرحی در حال جمع‌آوری پیدا نشد.</div>';
+  const rows = plans.map(p => {
+    const s = ibPlanProgressNum(p);
+    return [
+      '<button type="button" class="plan-name-btn" data-plan-open="' + escAttr(p.id) + '">' + escHtml(p.name || "—") + "</button>",
+      escHtml(p.symbol || "—"), escHtml(p.applicant || "—"), escHtml(p.category || "—"),
+      money(Number(p.required) || 0), Number(p.minCapital) > 0 ? money(Number(p.minCapital)) : "—",
+      Number(p.capacity) > 0 ? money(Number(p.capacity)) : "—",
+      money(s.raised),
+      fa(s.pct) + "٪",
+      '<span class="plan-status">' + escHtml(p.status || IB_PLAN_RAISING) + "</span>",
+      escHtml(p.startDate || "—"), escHtml(p.endDate || "—"),
+      '<div class="plan-row-actions"><button type="button" class="secondary plan-edit-btn" data-plan-edit="' + escAttr(p.id) + '">ویرایش</button>' +
+        (ibPlanReadyToComplete(p)
+          ? '<button type="button" class="plan-complete-btn" data-plan-complete="' + escAttr(p.id) + '" title="ثبت تاریخ تکمیل و انتقال به طرح‌های جمع‌آوری‌شده"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>تکمیل طرح</button>'
+          : "") + "</div>"
+    ];
+  });
+  return table(["نام کامل", "نماد", "متقاضی", "دسته", "مبلغ مورد نیاز", "حداقل سرمایه", "ظرفیت", "جذب", "پیشرفت", "وضعیت", "شروع", "سررسید", "عملیات"], rows, [4, 5, 6, 7, 8]);
 }
 const ibPlanSettleCellHtml = p => {
   const options = IB_PLAN_SETTLE_OPTIONS.slice();
@@ -7034,8 +7365,10 @@ const ibPlanSettleCellHtml = p => {
     '<button type="button" class="secondary plan-settle-save" data-settle-save="' + escAttr(p.id) + '">ذخیرهٔ تسویه</button></div>';
 };
 function ibPlansDoneHtml() {
-  const done = ibPlanReadAll().filter(ibPlanIsDone);
-  if (!done.length) return '<div class="none-ok">هنوز طرحی تکمیل نشده است.</div>';
+  const allDone = ibPlanReadAll().filter(ibPlanIsDone);
+  if (!allDone.length) return '<div class="none-ok">هنوز طرحی تکمیل نشده است.</div>';
+  const done = allDone.filter(ibPlanFilterMatch);
+  if (!done.length) return '<div class="none-ok">با این جست‌وجو یا صافی، طرح تکمیل‌شده‌ای پیدا نشد.</div>';
   const rows = done.map(p => [
     escHtml(p.name || "—"),
     money(ibPlanRaisedOf(p)),
@@ -7048,13 +7381,33 @@ function ibPlansDoneHtml() {
   return table(["نام طرح", "جذب", "کسری / مازاد", "تاریخ تکمیل", "تعداد سرمایه‌گذاران", "وضعیت تسویه و یادداشت", "عملیات"], rows, [1, 4]);
 }
 let ibPlansFlash = "";
+const ibPlansCountText = () => {
+  const all = ibPlanReadAll();
+  return "نمایش " + fa(all.filter(ibPlanFilterMatch).length) + " از " + fa(all.length) + " طرح";
+};
+const ibPlansToolbarHtml = () => {
+  const cats = ibPlanCategories(ibPlanReadAll());
+  return '<div class="disc-filter plan-filter" role="search">' +
+    '<div class="df-q"><label class="learn-label" for="planSearch">جست‌وجوی طرح</label>' +
+    '<input type="search" id="planSearch" placeholder="نام طرح، نماد، متقاضی یا دسته…" autocomplete="off" spellcheck="false" value="' + escAttr(ibPlansFilter.q) + '"></div>' +
+    '<div class="df-q"><label class="learn-label" for="planStatusFilter">وضعیت</label><select id="planStatusFilter">' +
+    ["", IB_PLAN_RAISING, IB_PLAN_DONE].map(v => '<option value="' + escAttr(v) + '"' + (ibPlansFilter.status === v ? " selected" : "") + ">" + escHtml(v || "همهٔ وضعیت‌ها") + "</option>").join("") +
+    "</select></div>" +
+    '<div class="df-q"><label class="learn-label" for="planCatFilter">دسته</label><select id="planCatFilter">' +
+    ["", ...cats].map(v => '<option value="' + escAttr(v) + '"' + (ibPlansFilter.category === v ? " selected" : "") + ">" + escHtml(v || "همهٔ دسته‌ها") + "</option>").join("") +
+    "</select></div>" +
+    '<div class="df-end"><span id="planCount">' + ibPlansCountText() + '</span><button type="button" class="secondary" id="planClear">پاک کردن صافی</button></div>' +
+    "</div>";
+};
 function openIbPlansPage() {
   $("hubView").classList.remove("hidden");
   $("hubView").innerHTML =
     "<h3>طرح‌های آی بی کراد</h3>" +
-    '<p class="hub-note">فهرست طرح‌های ثبت‌شده در همین دستگاه. با «طرح جدید» طرح تازه در وضعیت «در حال جمع‌آوری» ثبت می‌شود؛ وقتی جذب به ظرفیت یا مبلغ مورد نیاز رسید، «تکمیل طرح» آن را با ثبت تاریخ تکمیل به بخش طرح‌های جمع‌آوری‌شده منتقل می‌کند.</p>' +
-    '<div class="plan-list-actions"><button type="button" id="planNewBtn"><svg class="ic" aria-hidden="true"><use href="#i-new"/></svg>طرح جدید</button></div>' +
+    '<p class="hub-note">فهرست طرح‌های آی بی کراد: در نخستین بار، طرح‌ها از دو فایل اکسل پروژه (اکسل داخلی و خروجی سایت) خوانده و با تطبیق نام طرح، متقاضی و تاریخ شروع به هم وصل می‌شوند؛ سرمایه‌گذاران هر طرح از برگهٔ «سرمایه گذاران» همان اکسل می‌آید. با «طرح جدید» طرح تازه در وضعیت «در حال جمع‌آوری» ثبت می‌شود و «تکمیل طرح» آن را به طرح‌های جمع‌آوری‌شده منتقل می‌کند.</p>' +
+    '<div class="plan-list-actions"><button type="button" id="planNewBtn"><svg class="ic" aria-hidden="true"><use href="#i-new"/></svg>طرح جدید</button>' +
+    '<button type="button" class="secondary" id="planExportBtn" title="خروجی اکسل طرح‌ها و سرمایه‌گذاران"><svg class="ic" aria-hidden="true"><use href="#i-xlsx"/></svg>خروجی اکسل</button></div>' +
     ibPlanActionCardHtml() +
+    ibPlansToolbarHtml() +
     '<div id="planListMsg" class="feedback" role="status">' + escHtml(ibPlansFlash) + "</div>" +
     '<div id="planList" class="plan-list">' + ibPlansListHtml() + "</div>" +
     "<h3>طرح‌های جمع‌آوری‌شده</h3>" +
@@ -7067,7 +7420,49 @@ function openIbPlansPage() {
     el.textContent = text;
     el.classList.toggle("error", !!failed);
   };
+  const stillHere = () => Boolean($("planList"));
+  const bindSeedBtn = () => {
+    const btn = $("planSeedBtn");
+    if (btn) btn.onclick = () => {
+      ibSeedState.tried = false;
+      ibSeedState.error = "";
+      const pending = ibSeedLoad();
+      renderLists();
+      pending.then(ok => {
+        if (!stillHere()) return;
+        if (ok) { ibPlansFlash = "دادهٔ اولیه از دو فایل اکسل بارگذاری شد."; openIbPlansPage(); }
+        else renderLists();
+      });
+    };
+  };
+  const renderLists = () => {
+    const listEl = $("planList");
+    if (!listEl) return;
+    listEl.innerHTML = ibPlansListHtml();
+    const doneEl = $("planDoneList");
+    if (doneEl) doneEl.innerHTML = ibPlansDoneHtml();
+    const countEl = $("planCount");
+    if (countEl) countEl.textContent = ibPlansCountText();
+    bindSeedBtn();
+  };
+  bindSeedBtn();
+  $("planSearch").oninput = e => { ibPlansFilter.q = e.target.value || ""; renderLists(); };
+  $("planStatusFilter").onchange = e => { ibPlansFilter.status = e.target.value || ""; renderLists(); };
+  $("planCatFilter").onchange = e => { ibPlansFilter.category = e.target.value || ""; renderLists(); };
+  $("planClear").onclick = () => {
+    ibPlansFilter.q = ""; ibPlansFilter.status = ""; ibPlansFilter.category = "";
+    $("planSearch").value = ""; $("planStatusFilter").value = ""; $("planCatFilter").value = "";
+    renderLists();
+  };
   $("planNewBtn").onclick = () => openIbPlanForm(null);
+  $("planExportBtn").onclick = () => {
+    try {
+      ibPlansExportXlsx();
+      showListMsg("خروجی اکسل طرح‌ها و سرمایه‌گذاران دانلود شد (پوشه Downloads).");
+    } catch (e) {
+      showListMsg("ساخت فایل اکسل ممکن نشد: " + (e && e.message ? e.message : e), true);
+    }
+  };
   $("planList").onclick = e => {
     if (!e.target || !e.target.closest) return;
     const doneBtn = e.target.closest("[data-plan-complete]");
@@ -7105,6 +7500,20 @@ function openIbPlansPage() {
     ibPlansFlash = "وضعیت تسویه و یادداشت طرح «" + out.plan.name + "» ذخیره شد.";
     openIbPlansPage();
   };
+  /* اگر هنوز طرحی روی این دستگاه نیست، دادهٔ اولیه از دو فایل اکسل خوانده می‌شود */
+  if (!ibPlanReadAll().length && !ibSeedState.tried) {
+    const pending = ibSeedLoad();
+    renderLists();
+    pending.then(ok => {
+      if (!stillHere()) return;
+      if (ok) { ibPlansFlash = "دادهٔ اولیه از دو فایل اکسل بارگذاری شد."; openIbPlansPage(); }
+      else renderLists();
+    });
+  }
+  /* مسیر مشترک شبکهٔ شعبه: اگر آن‌جا طرحی باشد و این‌جا نه، خوانده می‌شود؛ وگرنه طرح‌های همین دستگاه فرستاده می‌شوند */
+  ibPlansSync().then(changed => {
+    if (changed && stillHere()) openIbPlansPage();
+  });
 }
 function openIbPlanForm(plan) {
   $("hubView").classList.remove("hidden");
@@ -7345,30 +7754,54 @@ function renderIbPlanPage(planId) {
   $("hubView").classList.remove("hidden");
   const days = ibPlanDaysLeft(plan);
   const facts = [
-    ["نماد", plan.symbol || "—"], ["متقاضی", plan.applicant || "—"],
+    ["نام کامل طرح", plan.name || "—"],
+    ["نام کوتاه (اکسل)", plan.shortName || "—"],
+    ["نماد", plan.symbol || "—"],
+    ["متقاضی", plan.applicant || "—"],
+    ["دستهٔ فعالیت", plan.category || "—"],
+    ["نهاد مالی", plan.financialInstitution || "—"],
+    ["نوع طرح", plan.planType || "—"],
     ["مبلغ مورد نیاز", money(Number(plan.required) || 0)],
     ["حداقل سرمایه", Number(plan.minCapital) > 0 ? money(Number(plan.minCapital)) : "—"],
+    ["قیمت اسمی", Number(plan.nominalPrice) > 0 ? money(Number(plan.nominalPrice)) : "—"],
+    ["تاریخ شروع", plan.startDate || "—"],
+    ["تاریخ سررسید", plan.endDate || "—"],
+    ["دورهٔ پرداخت سود", plan.profitPeriod || "—"],
+    ["درصد سود سالانه", plan.annualProfitRate == null || plan.annualProfitRate === "" ? "—" : fa(plan.annualProfitRate) + "٪"],
+    ["روز واریز سود", plan.profitDay || "—"],
+    ["نوع فعالیت", plan.activityType || "—"],
+    ["ضمانت", plan.guarantee || "—"],
+    ["ظرفیت", Number(plan.capacity) > 0 ? money(Number(plan.capacity)) : "—"],
+    ["مازاد", Number(plan.excess) > 0 ? money(Number(plan.excess)) : "—"],
     ["سقف مجاز سهم هر مشتری", money(ibPlanShareCap(plan))],
-    ["تاریخ شروع", plan.startDate || "—"], ["تاریخ سررسید", plan.endDate || "—"],
-    ["وضعیت", plan.status || IB_PLAN_RAISING]
+    ["جذب", money(ibPlanRaisedOf(plan))],
+    ["درصد پیشرفت", fa(ibPlanProgressNum(plan).pct) + "٪"],
+    ["تعداد سرمایه‌گذاران", fa(Array.isArray(plan.investors) ? plan.investors.length : 0)],
+    ["وضعیت", plan.status || IB_PLAN_RAISING],
+    ["تاریخ تکمیل", plan.completedAt || "—"],
+    ["وضعیت تسویه", plan.settlementStatus || "—"],
+    ["یادداشت بعد از تکمیل", plan.settlementNote || "—"],
+    ["توضیح", plan.description || "—"]
   ];
   $("hubView").innerHTML =
     '<div class="plan-page-actions"><button type="button" class="secondary" id="planBackBtn"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>بازگشت به فهرست طرح‌ها</button></div>' +
-    "<h3>صفحهٔ طرح «" + escHtml(plan.name || "—") + "»</h3>" +
+    "<h3>مشخصات طرح «" + escHtml(plan.name || "—") + "»</h3>" +
     ibPlanProgressHtml(plan) +
     '<div class="plan-page-actions"><button type="button" id="planInvestBtn"><svg class="ic" aria-hidden="true"><use href="#i-new"/></svg>ثبت سرمایه‌گذاری</button>' +
     (ibPlanReadyToComplete(plan) ? '<button type="button" id="planCompleteBtn" class="plan-complete-btn" title="ثبت تاریخ تکمیل و انتقال به طرح‌های جمع‌آوری‌شده"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>تکمیل طرح</button>' : "") +
     (ibPlanIsDone(plan) ? '<button type="button" class="secondary" id="planReopenBtn">بازگشت به جریان</button>' : "") +
+    '<button type="button" class="secondary" id="planPrintBtn" title="چاپ فهرست سرمایه‌گذاران طرح"><svg class="ic" aria-hidden="true"><use href="#i-print"/></svg>چاپ فهرست سرمایه‌گذاران</button>' +
     "</div>" +
     '<div id="planInvestBox" class="plan-invest-box hidden"></div>' +
     '<div id="planPageMsg" class="feedback" role="status">' + escHtml(ibPlanFlash) + "</div>" +
     "<h4>سرمایه‌گذاران طرح</h4>" +
     '<div id="planInvestors">' + ibPlanInvestorsHtml(plan) + "</div>" +
-    "<h4>مشخصات کوتاه طرح</h4>" +
+    "<h4>مشخصات طرح</h4>" +
     table(["عنوان", "مقدار"], facts.map(f => [escHtml(f[0]), escHtml(String(f[1]))]), []) +
     (days === null ? "" : '<p class="hub-note">' + (days < 0 ? "مهلت طرح گذشته است (" + fa(-days) + " روز)." : "تا سررسید " + fa(days) + " روز مانده.") + "</p>");
   ibPlanFlash = "";
   $("planBackBtn").onclick = () => openIbPlansPage();
+  $("planPrintBtn").onclick = () => openPlanPrint(plan.id);
   if ($("planCompleteBtn")) $("planCompleteBtn").onclick = () => {
     const out = ibPlanComplete(plan.id);
     if (!out.ok) { feedback("planPageMsg", out.message || "تکمیل طرح ممکن نشد.", true); return; }
@@ -7431,8 +7864,116 @@ function renderIbPlanPage(planId) {
     };
   };
 }
+/* ---------- خروجی اکسل و چاپ سرمایه‌گذاران طرح (فقط خواندنی؛ هیچ داده‌ای تغییر نمی‌کند) ---------- */
+const ibPlansExportNums = plan => {
+  const s = ibPlanProgressNum(plan);
+  const fund = ibPlanFundingSummary(plan);
+  return {
+    raised: s.raised, capacity: s.capacity, pct: s.pct, remaining: s.remaining,
+    excessText: fund.surplus > 0 ? "مازاد: " + money(fund.surplus) : fund.deficit > 0 ? "کسری: " + money(fund.deficit) : "بدون کسری و مازاد"
+  };
+};
+/* دو شیت: «طرح‌ها» با همهٔ فیلدها به‌همراه جذب، کسری/مازاد، درصد پیشرفت و وضعیت؛ «سرمایه‌گذاران» با نام طرح هر سرمایه‌گذار */
+function ibPlansExportSheets(plans) {
+  const list = Array.isArray(plans) ? plans : ibPlanReadAll();
+  const planRows = [["نام کامل طرح", "نام کوتاه", "نماد", "متقاضی", "دستهٔ فعالیت", "نهاد مالی", "نوع طرح",
+    "مبلغ مورد نیاز (ریال)", "حداقل سرمایه (ریال)", "قیمت اسمی (ریال)", "تاریخ شروع", "تاریخ سررسید",
+    "دورهٔ پرداخت سود", "درصد سود سالانه", "روز واریز سود", "نوع فعالیت", "ضمانت", "ظرفیت (ریال)", "مازاد (ریال)",
+    "ظرفیت پایه (ریال)", "جذب (ریال)", "درصد پیشرفت", "کسری یا مازاد", "وضعیت", "تاریخ تکمیل", "وضعیت تسویه",
+    "یادداشت بعد از تکمیل", "تعداد سرمایه‌گذاران", "توضیح"]];
+  for (const p of list) {
+    if (!p || typeof p !== "object") continue;
+    const n = ibPlansExportNums(p);
+    planRows.push([
+      String(p.name || ""), String(p.shortName || ""), String(p.symbol || ""), String(p.applicant || ""),
+      String(p.category || ""), String(p.financialInstitution || ""), String(p.planType || ""),
+      Number(p.required) || 0, Number(p.minCapital) || 0, Number(p.nominalPrice) || 0,
+      String(p.startDate || ""), String(p.endDate || ""), String(p.profitPeriod || ""),
+      p.annualProfitRate == null || p.annualProfitRate === "" ? "" : Number(p.annualProfitRate),
+      String(p.profitDay || ""), String(p.activityType || ""), String(p.guarantee || ""),
+      Number(p.capacity) || 0, Number(p.excess) || 0, Number(p.baseCapacity) || 0,
+      n.raised, n.pct, n.excessText, String(p.status || IB_PLAN_RAISING), String(p.completedAt || ""),
+      String(p.settlementStatus || ""), String(p.settlementNote || ""),
+      Array.isArray(p.investors) ? p.investors.length : 0, String(p.description || "")
+    ]);
+  }
+  const invRows = [["نام طرح", "نام سرمایه‌گذار", "کد ملی", "شماره همراه", "مبلغ (ریال)", "تاریخ", "صندوق یا حساب", "یادداشت"]];
+  for (const p of list) {
+    if (!p || typeof p !== "object") continue;
+    for (const it of Array.isArray(p.investors) ? p.investors : []) {
+      if (!it || typeof it !== "object") continue;
+      invRows.push([
+        String(p.name || ""), String(it.name || ""), digits(it.nid), digits(it.mobile),
+        Number(it.amount) || 0, String(it.date || ""), String(it.fund || ""), String(it.note || "")
+      ]);
+    }
+  }
+  return [{ name: "طرح‌ها", rows: planRows }, { name: "سرمایه‌گذاران", rows: invRows }];
+}
+function ibPlansExportXlsx() {
+  const ab = writeXlsx(ibPlansExportSheets());
+  const blob = new Blob([ab], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "طرح‌های آی بی کراد.xlsx";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+/* سند چاپی فهرست سرمایه‌گذاران یک طرح: سرصفحهٔ نام طرح، تاریخ و جمع مبالغ */
+function ibPlanPrintHtml(plan) {
+  const p = plan || {};
+  const list = Array.isArray(p.investors) ? p.investors : [];
+  const total = list.reduce((a, it) => a + (Number(it && it.amount) || 0), 0);
+  const today = todayJalaliKey();
+  let h = '<header class="plan-print-head"><h2>فهرست سرمایه‌گذاران طرح «' + escHtml(p.name || "—") + '»</h2>' +
+    '<div class="chk-meta"><span>تاریخ چاپ: <b>' + escHtml(dayLabel(today)) + "</b></span>" +
+    "<span>جمع مبالغ: <b>" + money(total) + "</b></span>" +
+    "<span>تعداد سرمایه‌گذاران: <b>" + fa(list.length) + "</b></span>" +
+    (p.status ? "<span>وضعیت: <b>" + escHtml(p.status) + "</b></span>" : "") + "</div></header>";
+  if (!list.length) return h + '<p class="chk-note">هنوز سرمایه‌گذاری برای این طرح ثبت نشده است.</p>';
+  h += '<div class="wrap"><table class="chk-table"><thead><tr>' +
+    '<th scope="col">نام سرمایه‌گذار</th><th scope="col">کد ملی</th><th scope="col">شماره همراه</th>' +
+    '<th scope="col" class="num">مبلغ (ریال)</th><th scope="col">تاریخ</th><th scope="col">صندوق یا حساب</th><th scope="col">یادداشت</th>' +
+    "</tr></thead><tbody>";
+  for (const it of list) {
+    h += "<tr><td>" + escHtml((it && it.name) || "—") + "</td><td>" + escHtml(digits(it && it.nid) || "—") + "</td>" +
+      "<td>" + escHtml(digits(it && it.mobile) || "—") + "</td>" +
+      '<td class="num">' + (Number(it && it.amount) || 0).toLocaleString("en-US") + "</td>" +
+      "<td>" + escHtml((it && it.date) || "—") + "</td><td>" + escHtml((it && it.fund) || "—") + "</td>" +
+      "<td>" + escHtml((it && it.note) || "—") + "</td></tr>";
+  }
+  return h + '<tr class="total"><td colspan="3">جمع</td><td class="num">' + total.toLocaleString("en-US") + "</td><td colspan=\"3\"></td></tr></tbody></table></div>";
+}
+$("planPrintOverlay").dataset.plan = "";
+function openPlanPrint(planId) {
+  const plan = ibPlanReadAll().find(p => p && String(p.id) === String(planId));
+  if (!plan) return;
+  $("planPrintOverlay").dataset.plan = String(plan.name || "طرح");
+  $("planPrintBody").innerHTML = ibPlanPrintHtml(plan);
+  $("planPrintOverlay").classList.remove("hidden");
+  $("planPrintGo").focus();
+}
+function closePlanPrint() {
+  document.body.classList.remove("printing-plan");
+  $("planPrintOverlay").classList.add("hidden");
+}
+$("planPrintClose").onclick = closePlanPrint;
+$("planPrintGo").onclick = () => {
+  const title = document.title;
+  document.title = "فهرست سرمایه‌گذاران " + ($("planPrintOverlay").dataset.plan || "طرح");
+  document.body.classList.add("printing-plan");
+  const restore = () => {
+    document.body.classList.remove("printing-plan");
+    document.title = title;
+    window.removeEventListener("afterprint", restore);
+  };
+  window.addEventListener("afterprint", restore);
+  try { window.print(); } catch (e) { restore(); }
+};
 $("hubPlans").onclick = () => openIbPlansPage();
-if (window.App) Object.assign(window.App, { IB_PLANS_STORE_KEY, IB_PLAN_RAISING, ibPlanReadAll, ibPlanWriteAll, ibPlanValidate, ibPlanSave, ibPlanDateOk, openIbPlansPage, openIbPlanForm, IB_PLAN_NEAR_DAYS, IB_PLAN_SHARE_CAP_PERCENT, ibPlanProgressNum, ibPlanShareCap, ibPlanDaysLeft, ibPlanAlerts, ibPlanAlertsAll, ibPlanActionCardHtml, ibPlanProgressHtml, ibInvestPreview, ibInvestWarnings, ibInvestValidate, ibInvestAdd, ibPlanInvestorsHtml, openIbPlanPage, IB_PLAN_DONE, IB_PLAN_SETTLE_OPTIONS, ibPlanIsDone, ibPlanReadyToComplete, ibPlanFundingSummary, ibPlanGapText, ibPlanComplete, ibPlanReopen, ibPlanSetSettlement, ibPlansDoneHtml });
+if (window.App) Object.assign(window.App, { IB_PLANS_STORE_KEY, IB_PLAN_RAISING, ibPlanReadAll, ibPlanWriteAll, ibPlanValidate, ibPlanSave, ibPlanDateOk, openIbPlansPage, openIbPlanForm, IB_PLAN_NEAR_DAYS, IB_PLAN_SHARE_CAP_PERCENT, ibPlanProgressNum, ibPlanShareCap, ibPlanDaysLeft, ibPlanAlerts, ibPlanAlertsAll, ibPlanActionCardHtml, ibPlanProgressHtml, ibInvestPreview, ibInvestWarnings, ibInvestValidate, ibInvestAdd, ibPlanInvestorsHtml, openIbPlanPage, IB_PLAN_DONE, IB_PLAN_SETTLE_OPTIONS, ibPlanIsDone, ibPlanReadyToComplete, ibPlanFundingSummary, ibPlanGapText, ibPlanComplete, ibPlanReopen, ibPlanSetSettlement, ibPlansDoneHtml, IB_SEED_FILES, IB_SEED_TOMAN, ibSeedNorm, ibSeedBuildPlans, ibSeedLoad, ibPlansFilter, ibPlanFilterMatch, ibPlansListHtml, ibPlansSync, ibPlansExportSheets, ibPlanPrintHtml, openPlanPrint, closePlanPrint });
 </script>
 </body>
 </html>

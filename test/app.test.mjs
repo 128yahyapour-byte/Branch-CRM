@@ -1014,6 +1014,33 @@ eq(moved.ok && moved.planName === "طرح تولیدی", true, "transfer to the 
 const notFound = App.crowdTransferApply(crowdPlans, "p2", waitRec("w4", "مشتری چهارم", "0933333333", 1000), "");
 eq(notFound.ok, false, "a completed plan is not a transfer target");
 
+/* دادهٔ اولیهٔ طرح‌ها: تطبیق اکسل داخلی با خروجی سایت و آمدن سرمایه‌گذاران همان طرح */
+const seedInternal = [
+  [45217, "پارس طبیعت 3", 1840, 1140, -1300, 600, 2440, 10, 30, 29, "تولیدی", "ضمانت بانک"],
+  [45230, "وارنا 2", 2000, 2000, 0, 0, 2000, 5, 11, 30, "بازرگانی", "چک"]
+];
+const seedSite = [
+  ["نام طرح", "عنوان طرح", "نهاد مالی", "نوع طرح", "متقاضی", "نام سکو", "نماد طرح", "مبلغ مورد نیاز طرح (ریال)", "حداقل سرمایه مورد نیاز (ریال)", "شروع طرح", "سررسید طرح", "شیوه پرداخت سود"],
+  ["تأمین سرمایه در گردش شرکت پارس طبیعت", "تأمین سرمایه در گردش شرکت پارس طبیعت", "تأمین سرمایه تمدن", "شناور", "پارس طبیعت", "سکو", "پارستب", 3000000000, 2000000000, "1405/07/26", "1406/07/26", "3 ماهه"],
+  ["تأمین سرمایه در گردش شرکت وارنا", "تأمین سرمایه در گردش شرکت وارنا", "تأمین سرمایه تمدن", "شناور", "وارنا", "سکو", "وارنا1", 2400000000, 1800000000, "1405/10/18", "1406/10/18", "سالانه"]
+];
+const seedInvestors = [
+  ["31/05/1403", "مشتری یک", "0123456789", "09120000000", 50, "شهر", "پارس طبیعت 3", "", "500000000"],
+  ["31/05/1403", "مشتری دو", "0987654321", "09121111111", 30, "آزاد", "وارنا 2", "", "300000000"]
+];
+const seedPlans = App.ibSeedBuildPlans(seedInternal, seedSite, seedInvestors);
+eq(seedPlans.length, 2, "seed builds one plan per matched pair");
+const seedP1 = seedPlans.find(p => p.shortName === "پارس طبیعت 3");
+eq(!!seedP1 && seedP1.symbol === "پارستب", true, "internal plan is matched with the site row");
+eq(seedP1.required, 3000000000, "required amount comes from the site row");
+eq(seedP1.capacity, 2440 * App.IB_SEED_TOMAN, "capacity comes from the internal workbook");
+eq(seedP1.status, App.IB_PLAN_RAISING, "a plan with negative gap stays in collecting state");
+eq(seedP1.investors.length, 1, "investors of the same plan name attach to the plan");
+eq(seedP1.investors[0].amount, 50 * App.IB_SEED_TOMAN, "investor amount is converted from million tomans to rials");
+eq(seedP1.investors[0].date, "1403/05/31", "investor jalali date is normalized");
+const seedP2 = seedPlans.find(p => p.shortName === "وارنا 2");
+eq(seedP2.status, App.IB_PLAN_DONE, "a plan with a zero gap is seeded as completed");
+
 /* آموزش: ستارهٔ علاقه‌مندی‌ها، دستهٔ «علاقه‌مندی‌ها» و چیپ‌های «پرپرسش‌ترین» */
 window.document.querySelector("#hubLearn").click();
 const learnCats = window.document.querySelector("#learnCats");
@@ -1609,6 +1636,189 @@ eq($("planPageMsg").textContent.includes("تکمیل"), true, "completing from t
 eq(!!$("planReopenBtn"), true, "the completed plan page offers going back to collecting");
 $("planReopenBtn").click();
 eq(App.ibPlanReadAll().find(p => p.id === "cp1").status, "در حال جمع‌آوری", "going back from the plan page returns it to collecting");
+window.localStorage.removeItem("gozareshgiri-ibcrowd-plans");
+
+/* دادهٔ اولیهٔ طرح‌ها از دو فایل اکسل: تطبیق نام طرح/متقاضی/تاریخ شروع، مبالغ ریالی و سرمایه‌گذاران */
+const seedInternal = [
+  ["تاریخ شروع طرح", "نام طرح", "مبلغ ظرفیت", "مبلغ جذب شده", "کسری /مازاد طرح", "مازاد", "مجموع ظرفیت", "تعداد سرمایه گذار", "زمان واریز سود", "درصد سود سالانه", "نوع فعالیت", "ضمانت"],
+  ["14030710", "تکران مبرد 2", "1000", "900", "-300", "200", "1200", "2", "20", "34", "تولید یخچال", "ملی"],
+  ["14040120", "تکران مبرد 3", "1500", "1500", "0", "0", "1500", "1", "20", "36", "تولید یخچال", "ملی"]
+];
+const seedSite = [
+  ["نام طرح", "عنوان طرح", "نهاد مالی", "نوع طرح", "متقاضی", "نام سکو", "نماد طرح", "مبلغ مورد نیاز طرح (ریال)", "حداقل سرمایه مورد نیاز (ریال)", "شروع طرح", "سررسید طرح", "شیوه پرداخت سود پیش بینی شده (بدون تضمین سود)"],
+  ["تکران یخچال", "تأمین سرمایه در گردش شرکت تکران مبرد جهت یخچال", "تأمین سرمایه تمدن", "شناور", "شرکت تکران مبرد", "سکوی تأمین مالی آی بی کراد", "مبردکراد", "500000000000", "300000000000", "1403/07/15", "1404/07/15", "3 ماهه"],
+  ["تکران آبسردکن", "تأمین سرمایه در گردش شرکت تکران مبرد جهت آبسردکن", "تأمین سرمایه تمدن", "شناور", "شرکت تکران مبرد", "سکوی تأمین مالی آی بی کراد", "آییستکول", "250000000000", "150000000000", "1404/01/25", "1405/01/25", "3 ماهه"]
+];
+const seedInvestors = [
+  ["تاریخ جذب", "نام و نام خانوادگی ", "کدملی", "شماره همراه", "مبلغ", "حساب بانکی/ مبدا صندوق ", "", "ملاحضات", "مبلغ آزاد جذب شده (ریال)", "تعدادواحد", "Column1"],
+  ["14/07/1403", "مشتری نمونه", "0123456789", "09123456789", "900", "گنجینه زرین شهر", "تکران مبرد 2", "یادداشت نمونه", "9000000000", "1000", ""]
+];
+const seedPlans = App.ibSeedBuildPlans(seedInternal, seedSite, seedInvestors);
+eq(seedPlans.length, 2, "each excel plan is linked to its site plan");
+const seedPlan = seedPlans.find(p => p.shortName === "تکران مبرد 2");
+const seedDonePlan = seedPlans.find(p => p.shortName === "تکران مبرد 3");
+eq(seedPlan.name, "تأمین سرمایه در گردش شرکت تکران مبرد جهت یخچال", "the site full title becomes the plan name");
+eq(seedPlan.symbol, "مبردکراد", "the site symbol is kept on the seeded plan");
+eq(seedPlan.applicant, "شرکت تکران مبرد", "the applicant comes from the site export");
+eq(seedPlan.category, "تولید یخچال", "the activity type of the internal sheet is the category");
+eq(seedPlan.required, 500000000000, "the required amount comes from the site export in rial");
+eq(seedPlan.minCapital, 300000000000, "the minimum capital comes from the site export");
+eq(seedPlan.capacity, 1200 * App.IB_SEED_TOMAN, "the capacity total is converted from million toman to rial");
+eq(seedPlan.raised, 900 * App.IB_SEED_TOMAN, "the raised amount is converted from million toman to rial");
+eq(seedPlan.excess, 200 * App.IB_SEED_TOMAN, "the excess amount is converted to rial too");
+eq(seedPlan.startDate, "1403/07/15", "the site start date is kept in Jalali");
+eq(seedPlan.endDate, "1404/07/15", "the site maturity date is kept in Jalali");
+eq(seedPlan.profitPeriod, "3 ماهه", "the profit payment period comes from the site export");
+eq(seedPlan.annualProfitRate, 34, "the annual profit rate comes from the internal sheet");
+eq(seedPlan.profitDay, "20", "the profit day comes from the internal sheet");
+eq(seedPlan.guarantee, "ملی", "the guarantee text comes from the internal sheet");
+eq(seedPlan.status, "در حال جمع‌آوری", "a plan short of its capacity is still collecting");
+eq(seedDonePlan.status, "تکمیل‌شده", "a plan whose collected amount reaches capacity is completed");
+eq(seedDonePlan.symbol, "آییستکول", "the second plan of the same company links to the other site row by start date");
+eq(seedPlan.investors.length, 1, "investors of the internal sheet join their plan");
+eq(seedPlan.investors[0].nid, "0123456789", "the investor national ID is kept with leading zero");
+eq(seedPlan.investors[0].amount, 900 * App.IB_SEED_TOMAN, "the investor amount is converted to rial");
+eq(seedPlan.investors[0].date, "1403/07/14", "investor dates in day/month/year become year/month/day");
+eq(seedPlan.investors[0].fund, "گنجینه زرین شهر", "the fund or bank of the investor is kept");
+eq(seedPlan.investors[0].note, "یادداشت نمونه", "the investor note is kept");
+eq(seedDonePlan.investors.length, 0, "a plan without investors stays empty");
+const seededShape = App.ibPlanValidate({
+  name: seedPlan.name, required: seedPlan.required, minCapital: seedPlan.minCapital,
+  startDate: seedPlan.startDate, endDate: seedPlan.endDate
+}, [], null);
+eq(seededShape.ok, true, "a seeded plan passes the plan validation as it is");
+
+/* صافی و جست‌وجوی فهرست طرح‌ها: فقط روی نمای صفحه اثر دارد */
+App.ibPlanWriteAll(seedPlans);
+$("hubPlans").click();
+eq($("planList").textContent.includes("یخچال"), true, "the collecting plan is listed with its full name");
+eq($("planList").textContent.includes("3 ماهه") || $("planList").textContent.includes("1403/07/15"), true, "the list shows the plan dates");
+eq($("planDoneList").textContent.includes("آبسردکن"), true, "the completed plan sits in the collected section");
+eq($("planCount").textContent.includes("۲"), true, "the counter shows how many plans are shown");
+App.ibPlansFilter.q = "آبسردکن";
+eq(App.ibPlansListHtml().includes("یخچال"), false, "search narrows the collecting list by name");
+eq(App.ibPlansDoneHtml().includes("آبسردکن"), true, "search matches the completed list too");
+App.ibPlansFilter.q = "";
+App.ibPlansFilter.status = "تکمیل‌شده";
+eq(App.ibPlansListHtml().includes("یخچال"), false, "the status filter hides collecting plans when completed is chosen");
+eq(App.ibPlansDoneHtml().includes("آبسردکن"), true, "the status filter keeps completed plans");
+App.ibPlansFilter.status = "در حال جمع‌آوری";
+eq(App.ibPlansListHtml().includes("یخچال"), true, "the collecting status filter keeps collecting plans");
+App.ibPlansFilter.status = "";
+App.ibPlansFilter.category = "تولید یخچال";
+eq(App.ibPlansListHtml().includes("یخچال"), true, "the category filter keeps plans of that category");
+App.ibPlansFilter.category = "دستهٔ دیگر";
+eq(App.ibPlansListHtml().includes("یخچال"), false, "another category hides the plans");
+App.ibPlansFilter.category = "";
+eq(App.ibPlanFilterMatch(seedPlan), true, "with no filter every plan matches");
+
+/* صفحهٔ مشخصات طرح: همهٔ فیلدهای طرح و فهرست سرمایه‌گذاران با جمع مبالغ */
+$("hubPlans").click();
+window.document.querySelector('#planList [data-plan-open]').click();
+const planFacts = $("hubView").textContent;
+eq(planFacts.includes("نام کوتاه (اکسل)") && planFacts.includes("تکران مبرد 2"), true, "the plan page shows the short excel name");
+eq(planFacts.includes("درصد سود سالانه") && planFacts.includes("۳۴"), true, "the plan page shows the annual profit rate");
+eq(planFacts.includes("ضمانت") && planFacts.includes("ملی"), true, "the plan page shows the guarantee text");
+eq(planFacts.includes("روز واریز سود") && planFacts.includes("دورهٔ پرداخت سود"), true, "the plan page shows profit day and period");
+eq(planFacts.includes("نهاد مالی") && planFacts.includes("نوع طرح"), true, "the plan page shows the financial institution and plan type");
+eq($("planInvestors").textContent.includes("مشتری نمونه"), true, "the plan page lists the investors of the seeded plan");
+eq($("planInvestors").textContent.includes("0123456789"), true, "the investor national ID shows in the plan investors table");
+eq($("planInvestors").textContent.includes("گنجینه زرین شهر"), true, "the investor fund shows in the investors table");
+eq($("planInvestors").textContent.includes("جمع"), true, "the investors table carries a total row");
+
+/* مسیر مشترک شبکهٔ شعبه: اگر روی این دستگاه طرحی نیست، طرح‌های سرور شعبه خوانده می‌شوند */
+const seedLocalBackup = window.localStorage.getItem("gozareshgiri-ibcrowd-plans");
+window.localStorage.removeItem("gozareshgiri-ibcrowd-plans");
+const seedSharedKind = App.SHARED.kind;
+App.SHARED.kind = "lan";
+window.fetch = async () => ({ ok: true, json: async () => ({ ok: true, plans: seedPlans }) });
+eq(await App.ibPlansSync(), true, "plans kept on the branch server are adopted when this device has none");
+eq(App.ibPlanReadAll().length, seedPlans.length, "the server plans are written into this device storage");
+delete window.fetch;
+App.SHARED.kind = seedSharedKind;
+
+/* نبود دادهٔ اولیه: پیام روشن و امکان تلاش دوباره */
+window.localStorage.removeItem("gozareshgiri-ibcrowd-plans");
+eq(await App.ibSeedLoad(), false, "reading seed files without fetch fails clearly");
+$("hubPlans").click();
+eq($("planList").textContent.includes("بارگذاری نشد"), true, "missing seed files give a clear note on the plans page");
+eq(!!$("planSeedBtn"), true, "the note offers loading the seed again");
+if (seedLocalBackup) window.localStorage.setItem("gozareshgiri-ibcrowd-plans", seedLocalBackup);
+
+/* خروجی اکسل و چاپ سرمایه‌گذاران طرح: دو شیت «طرح‌ها» و «سرمایه‌گذاران»، سند چاپی با سرصفحه، و بی‌طرفی خروجی */
+window.localStorage.removeItem("gozareshgiri-ibcrowd-plans");
+App.ibPlanWriteAll(seedPlans);
+const beforeExport = JSON.stringify(App.ibPlanReadAll());
+const exportSheets = App.ibPlansExportSheets();
+eq(exportSheets.length, 2, "the plans export carries exactly two sheets");
+eq(exportSheets[0].name, "طرح‌ها", "first sheet is named plans");
+eq(exportSheets[1].name, "سرمایه‌گذاران", "second sheet is named investors");
+const planHead = exportSheets[0].rows[0];
+eq(planHead.includes("جذب (ریال)") && planHead.includes("کسری یا مازاد") && planHead.includes("درصد پیشرفت") && planHead.includes("وضعیت"), true, "plans sheet carries raised, gap, progress and status columns");
+eq(["نام کامل طرح", "نام کوتاه", "نماد", "متقاضی", "دستهٔ فعالیت", "نهاد مالی", "نوع طرح", "مبلغ مورد نیاز (ریال)", "حداقل سرمایه (ریال)", "قیمت اسمی (ریال)", "تاریخ شروع", "تاریخ سررسید", "دورهٔ پرداخت سود", "درصد سود سالانه", "روز واریز سود", "نوع فعالیت", "ضمانت", "ظرفیت (ریال)", "مازاد (ریال)", "ظرفیت پایه (ریال)", "توضیح"].every(h => planHead.includes(h)), true, "plans sheet carries every field of a plan");
+eq(exportSheets[0].rows.length, 1 + seedPlans.length, "plans sheet has one row per plan plus the header");
+const exportedPlan = exportSheets[0].rows.find(r => r[0] === seedPlan.name);
+eq(exportedPlan[20], seedPlan.raised, "exported plan carries the raised amount");
+eq(exportedPlan[21], App.ibPlanProgressNum(seedPlan).pct, "exported plan carries the progress percentage");
+eq(exportedPlan[22], "بدون کسری و مازاد", "exported plan carries the deficit or surplus text");
+eq(exportedPlan[23], "در حال جمع‌آوری", "exported plan carries its status");
+eq(exportedPlan[27], 1, "exported plan counts its investors");
+const exportSurplus = App.ibPlansExportSheets([Object.assign({}, doneBase, { raised: 1200000000 })])[0].rows[1][22];
+eq(exportSurplus.includes("مازاد"), true, "a surplus plan is marked with its surplus in the export");
+const exportDeficit = App.ibPlansExportSheets([Object.assign({}, doneBase, { raised: 700000000 })])[0].rows[1][22];
+eq(exportDeficit.includes("کسری"), true, "a short plan is marked with its deficit in the export");
+const invHead = exportSheets[1].rows[0];
+eq(invHead[0], "نام طرح", "investors sheet starts with the plan name column");
+eq(["نام سرمایه‌گذار", "کد ملی", "شماره همراه", "مبلغ (ریال)", "تاریخ", "صندوق یا حساب", "یادداشت"].every(h => invHead.includes(h)), true, "investors sheet carries every investor column");
+eq(exportSheets[1].rows.length, 2, "investors sheet lists the seeded investor with their plan name");
+eq(exportSheets[1].rows[1][0], seedPlan.name, "each investor row carries the name of their plan");
+eq(exportSheets[1].rows[1][1], "مشتری نمونه", "investor row carries the investor name");
+eq(exportSheets[1].rows[1][4], 900 * App.IB_SEED_TOMAN, "investor row carries the invested amount");
+eq(JSON.stringify(App.ibPlanReadAll()), beforeExport, "building the export changes no plan data");
+
+/* دکمهٔ خروجی در صفحهٔ طرح‌ها و ساخت واقعی فایل اکسل */
+const madeDownload = [];
+const origCreateObjectURL = window.URL.createObjectURL;
+const origRevokeObjectURL = window.URL.revokeObjectURL;
+window.URL.createObjectURL = () => "blob:plans";
+window.URL.revokeObjectURL = () => {};
+const origAppend = window.document.body.appendChild.bind(window.document.body);
+window.document.body.appendChild = function (el) {
+  if (el && el.tagName === "A") {
+    el.click = () => madeDownload.push({ name: el.download, href: el.href });
+    return el;
+  }
+  return origAppend(el);
+};
+$("hubPlans").click();
+eq(!!$("planExportBtn"), true, "the plans page has an export button");
+$("planExportBtn").click();
+eq(madeDownload.length, 1, "the export button downloads one file");
+eq(madeDownload[0].name.includes("طرح") && madeDownload[0].name.endsWith(".xlsx"), true, "the exported file is an xlsx named after the plans");
+eq($("planListMsg").textContent.includes("دانلود"), true, "the export is confirmed on the page");
+window.document.body.appendChild = origAppend;
+window.URL.createObjectURL = origCreateObjectURL;
+window.URL.revokeObjectURL = origRevokeObjectURL;
+const exportedXlsx = await App.parseXLSXBuffer(App.writeXlsx(exportSheets));
+eq(exportedXlsx.sheets.map(s => s.name), ["طرح‌ها", "سرمایه‌گذاران"], "the written workbook opens back with both sheets");
+eq(exportedXlsx.sheets[0].rows[1][0], seedPlans[0].name, "the written workbook keeps the plan names");
+eq(exportedXlsx.sheets[1].rows[1][0], seedPlan.name, "the written workbook keeps the investor plan names");
+
+/* دکمهٔ چاپ فهرست سرمایه‌گذاران در صفحهٔ هر طرح: سرصفحهٔ نام طرح، تاریخ و جمع مبالغ */
+$("hubPlans").click();
+window.document.querySelector('#planList [data-plan-open]').click();
+eq(!!$("planPrintBtn"), true, "the plan page has a print-investors button");
+$("planPrintBtn").click();
+eq($("planPrintOverlay").classList.contains("hidden"), false, "the print document opens");
+const printText = $("planPrintBody").textContent;
+eq(printText.includes(seedPlan.name), true, "the print document names the plan in its header");
+eq(printText.includes("تاریخ چاپ"), true, "the print document carries the print date");
+eq(printText.includes("جمع مبالغ") && printText.includes(App.money(900 * App.IB_SEED_TOMAN)), true, "the print document carries the total amount");
+eq(printText.includes("مشتری نمونه") && printText.includes("تاریخ جذب") === false, true, "the print document lists the plan investors");
+eq($("planPrintBody").querySelectorAll("tbody tr").length, 2, "the print document has one row per investor plus the total row");
+eq(JSON.stringify(App.ibPlanReadAll()), beforeExport, "opening the print document changes no plan data");
+$("planPrintClose").click();
+eq($("planPrintOverlay").classList.contains("hidden"), true, "the print document closes");
 window.localStorage.removeItem("gozareshgiri-ibcrowd-plans");
 
 /* keep a copy for the python/openpyxl validation step */

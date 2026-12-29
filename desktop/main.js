@@ -168,14 +168,24 @@ async function checkAlarms() {
   } catch (e) { console.log("alarm check skipped:", e.message); }
 }
 
-/* اگر هنوز هیچ نسخه‌ای کش نشده، نسخه داخل نصاب به‌عنوان پشتیبان کپی می‌شود */
+/* اگر هنوز هیچ نسخه‌ای کش نشده، نسخه داخل نصاب به‌عنوان پشتیبان کپی می‌شود؛
+   اکسل‌های دادهٔ اولیهٔ طرح‌ها هم هر بار اگر در کش نباشند از نصاب کپی می‌شوند */
 async function ensureCache() {
   const dir = cacheDir();
-  if (fs.existsSync(path.join(dir, "index.html"))) return;
-  await fsp.mkdir(dir, { recursive: true });
   const bundled = path.join(process.resourcesPath || __dirname, "site");
   if (!fs.existsSync(bundled)) return;
-  for (const f of fs.readdirSync(bundled)) await fsp.copyFile(path.join(bundled, f), path.join(dir, f));
+  await fsp.mkdir(dir, { recursive: true });
+  const hasApp = fs.existsSync(path.join(dir, "index.html"));
+  for (const f of fs.readdirSync(bundled)) {
+    const dst = path.join(dir, f);
+    /* اکسل دادهٔ اولیه هرگز از وب نمی‌آید؛ همیشه از خود نصاب، در صورت نبودن در کش */
+    if (/\.xlsx$/i.test(f)) {
+      if (!fs.existsSync(dst)) await fsp.copyFile(path.join(bundled, f), dst);
+      continue;
+    }
+    if (hasApp) continue;
+    await fsp.copyFile(path.join(bundled, f), dst);
+  }
 }
 
 async function updateFromWeb() {
@@ -186,7 +196,7 @@ async function updateFromWeb() {
   const dir = cacheDir();
   const current = await readJSON(path.join(dir, "manifest.json"), null);
   if (current && current.files && current.files.app === manifest.files.app && current.files.gate === manifest.files.gate) return false;
-  for (const f of ["index.html", manifest.files.gate, manifest.files.app, manifest.files.icon, manifest.files.touchIcon, manifest.files.font].filter(Boolean)) {
+  for (const f of ["index.html", manifest.files.gate, manifest.files.app, manifest.files.icon, manifest.files.touchIcon, manifest.files.font, manifest.files.internal, manifest.files.site].filter(Boolean)) {
     const r = await net.fetch(SOURCE + f + "?t=" + Date.now(), { cache: "no-store" });
     if (!r.ok) throw new Error(f + " HTTP " + r.status);
     await fsp.writeFile(path.join(dir, f), Buffer.from(await r.arrayBuffer()));
@@ -305,6 +315,21 @@ app.whenReady().then(async () => {
   };
   ipcMain.handle("notes:get", async () => readDiscNotes());
   ipcMain.handle("notes:set", async (e, key, text) => setDiscNote(key, text));
+  /* طرح‌های آی بی کراد: فهرست طرح‌ها و سرمایه‌گذاران روی رایانهٔ اصلی شعبه نگه داشته می‌شود
+     و از شبکه به سایر سیستم‌ها هم داده می‌شود */
+  const ibPlansFile = () => path.join(app.getPath("userData"), "ibcrowd-plans.json");
+  const cleanIbPlans = list => (Array.isArray(list) ? list : []).filter(p => p && typeof p === "object").slice(0, 5000);
+  const readIbPlans = async () => {
+    const raw = await readJSON(ibPlansFile(), { plans: [] });
+    return cleanIbPlans(Array.isArray(raw) ? raw : (raw && raw.plans));
+  };
+  const writeIbPlans = async plans => {
+    const list = cleanIbPlans(plans);
+    await fsp.writeFile(ibPlansFile(), JSON.stringify({ plans: list }));
+    return list;
+  };
+  ipcMain.handle("ibcrowd:plans-get", async () => ({ plans: await readIbPlans() }));
+  ipcMain.handle("ibcrowd:plans-set", async (e, plans) => ({ ok: true, count: (await writeIbPlans(plans)).length }));
 
   /* تنظیمات: پوشه ذخیره گزارش‌ها روی دیسک کاربر (ساختار: گزارشات روزانه/شعبه/سال/ماه/روز/ساعت و شماره گزارش) */
   const settingsFile = () => path.join(app.getPath("userData"), "settings.json");
@@ -717,6 +742,18 @@ app.whenReady().then(async () => {
               return;
             }
             readDiscNotes().then(notes => sendJson(res, 200, { ok: true, notes })).catch(() => sendJson(res, 500, { ok: false, notes: {} }));
+            return;
+          }
+          if (pathname === "/api/ibcrowd-plans") {
+            if (req.method === "POST") {
+              readBody(req, 8 * 1024 * 1024).then(async raw => {
+                const body = JSON.parse(raw || "{}");
+                const list = await writeIbPlans(body && (body.plans || body));
+                sendJson(res, 200, { ok: true, count: list.length });
+              }).catch(() => { try { sendJson(res, 400, { ok: false }); } catch { /* پاسخ بسته شده */ } });
+              return;
+            }
+            readIbPlans().then(plans => sendJson(res, 200, { ok: true, plans })).catch(() => sendJson(res, 500, { ok: false, plans: [] }));
             return;
           }
           /* API تبدیل و دستیار برای سایر سیستم‌های شعبه (همان مبدأ، بدون CORS) */
