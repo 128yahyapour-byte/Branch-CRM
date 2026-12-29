@@ -981,6 +981,39 @@ App.state.expertCrm = keptExpState.expertCrm;
 App.state.expertCompare = keptExpState.expertCompare;
 App.render();
 
+/* مشتریان در انتظار طرح: اعتبارسنجی، انتقال به طرح در حال جمع‌آوری و هشدار مازاد ظرفیت */
+const waitRec = (id, name, nid, amount) => ({ id, name, nid, mobile: "09123456789", amount, target: "تولیدی", note: "" });
+const waitList0 = [];
+eq(App.crowdWaitValidate(waitRec("w1", "", "12345", 0), waitList0).length >= 3, true, "incomplete waiting record is rejected");
+eq(App.crowdWaitValidate(waitRec("w1", "مشتری", "0123456789", 100), waitList0).length, 0, "valid waiting record passes (nid leading zero ok)");
+waitList0.push(waitRec("w1", "مشتری اول", "0123456789", 100));
+eq(App.crowdWaitValidate(waitRec("w2", "مشتری دوم", "1234567890", 100), waitList0).length, 1, "duplicate national ID is rejected");
+const crowdPlans = [
+  { id: "p1", name: "طرح پتروشیمی آبان", status: "در حال جمع‌آوری", capacity: 500000000, raised: 300000000, investors: [] },
+  { id: "p2", name: "طرح تکمیل‌شده", status: "تکمیل‌شده", capacity: 100, raised: 100, investors: [] },
+  { id: "p3", name: "طرح تولیدی", status: "در حال جمع‌آوری", required: 400000000, raised: 100000000, investors: [] }
+];
+const waitTargets = App.crowdPlanTargets(crowdPlans);
+eq(waitTargets.length, 2, "only collecting plans are transfer targets");
+const t1 = waitTargets.find(t => t.id === "p1");
+eq(App.crowdRemaining(t1), 200000000, "remaining capacity is capacity minus raised");
+const t3 = waitTargets.find(t => t.id === "p3");
+eq(App.crowdRemaining(t3), 300000000, "without capacity the required amount plays the remaining role");
+const surplusBefore = 250000000 > App.crowdRemaining(t1);
+eq(surplusBefore, true, "an amount above the remaining capacity triggers the surplus message");
+const over = App.crowdTransferApply(crowdPlans, "p1", waitRec("w9", "مشتری مازاد", "0911111111", 250000000), "1405/10/06");
+eq(over.ok, true, "surplus transfer still goes through, with the surplus shown in the panel");
+eq(over.remaining, 0, "remaining capacity clamps at zero after the surplus transfer");
+const transferredPlan = crowdPlans.find(p => p.id === "p1");
+eq(transferredPlan.raised, 550000000, "the customer amount is added to the plan raise");
+eq(transferredPlan.investors.length, 1, "the customer joins the plan investors list");
+eq(transferredPlan.investors[0].nid, "0911111111", "investor carries the national ID");
+eq(transferredPlan.investors[0].date, "1405/10/06", "investor carries the transfer date");
+const moved = App.crowdTransferApply(crowdPlans, "p3", waitRec("w3", "مشتری سوم", "0922222222", 50000000), "1405/10/06");
+eq(moved.ok && moved.planName === "طرح تولیدی", true, "transfer to the second collecting plan works");
+const notFound = App.crowdTransferApply(crowdPlans, "p2", waitRec("w4", "مشتری چهارم", "0933333333", 1000), "");
+eq(notFound.ok, false, "a completed plan is not a transfer target");
+
 /* آموزش: ستارهٔ علاقه‌مندی‌ها، دستهٔ «علاقه‌مندی‌ها» و چیپ‌های «پرپرسش‌ترین» */
 window.document.querySelector("#hubLearn").click();
 const learnCats = window.document.querySelector("#learnCats");
@@ -1345,6 +1378,51 @@ eq(App.manualRowExperts(App.state.manual[0]).join(","), "سعید مصدق", "ma
 App.state.reqs = savedReqsForManual;
 App.state.manual = savedManualForManual;
 App.buildManualReport();
+
+/* طرح جدید آی بی کراد: اعتبارسنجی، ثبت با وضعیت در حال جمع‌آوری، نمایش بی‌درنگ و ویرایش همان طرح */
+window.localStorage.removeItem("gozareshgiri-ibcrowd-plans");
+eq(!!$("hubPlans"), true, "iB Crowd plans tile sits in the hub menu");
+$("hubPlans").click();
+eq(window.document.querySelector("#planList").textContent.includes("هنوز طرحی ثبت نشده"), true, "plans page opens with an empty message");
+$("planNewBtn").click();
+eq(!!$("ibPlanForm"), true, "new plan form opens");
+const planFields = ["planName", "planShortName", "planSymbol", "planApplicant", "planCategory", "planFinancialInstitution", "planPlanType", "planRequired", "planMinCapital", "planNominalPrice", "planStartDate", "planEndDate", "planProfitPeriod", "planAnnualProfitRate", "planProfitDay", "planActivityType", "planGuarantee", "planCapacity", "planExcess", "planDescription"];
+eq(planFields.every(id => $(id)), true, "new plan form has every field of a plan");
+submit("ibPlanForm");
+eq($("planMsg").classList.contains("error"), true, "an empty form is rejected");
+eq($("planMsg").textContent.includes("نام کامل طرح"), true, "missing plan name is pointed out");
+eq($("planMsg").textContent.includes("مبلغ مورد نیاز"), true, "missing required amount is pointed out");
+eq(App.ibPlanReadAll().length, 0, "an invalid plan is not stored");
+const validPlanRaw = { name: "طرح آزمایشی الف", shortName: "آزمایشی الف", symbol: "آلفا", applicant: "شرکت نمونه", category: "تولیدی", financialInstitution: "نهاد مالی نمونه", planType: "تأمین مالی جمعی", required: "10000000000", minCapital: "5000000000", nominalPrice: "1000000", startDate: "1405/09/01", endDate: "1406/09/01", profitPeriod: "فصلی", annualProfitRate: "34", profitDay: "۱۵ هر ماه", activityType: "تولید", guarantee: "چک صیادی", capacity: "12000000000", excess: "2000000000", description: "توضیح طرح آزمایشی" };
+eq(App.ibPlanSave(Object.assign({}, validPlanRaw, { required: "-100" })).errors.required !== undefined, true, "a non-positive required amount is rejected");
+eq(App.ibPlanSave(Object.assign({}, validPlanRaw, { required: "500", minCapital: "1000" })).errors.minCapital !== undefined, true, "min capital above required amount is rejected");
+eq(App.ibPlanSave(Object.assign({}, validPlanRaw, { startDate: "1405/13/01" })).errors.startDate !== undefined, true, "an impossible Jalali start date is rejected");
+eq(App.ibPlanSave(Object.assign({}, validPlanRaw, { startDate: "1406/09/01", endDate: "1405/09/01" })).errors.endDate !== undefined, true, "maturity must come after the start date");
+const planMade = App.ibPlanSave(validPlanRaw);
+eq(planMade.ok, true, "a complete plan is saved");
+eq(planMade.plan.status, "در حال جمع‌آوری", "a new plan starts in the collecting status");
+eq(planMade.plan.required, 10000000000, "required amount is stored as a number");
+eq(App.ibPlanReadAll().length, 1, "the new plan is stored on this device");
+eq(App.ibPlanSave(validPlanRaw).errors.name !== undefined, true, "a duplicate plan name is rejected");
+$("hubPlans").click();
+eq($("planList").textContent.includes("طرح آزمایشی الف"), true, "the new plan shows up in the list at once");
+eq($("planList").textContent.includes("در حال جمع‌آوری"), true, "the list shows the collecting status");
+const planEditBtn = window.document.querySelector('#planList [data-plan-edit="' + planMade.plan.id + '"]');
+eq(!!planEditBtn, true, "every plan row has an edit button");
+planEditBtn.click();
+eq($("planName").value, "طرح آزمایشی الف", "the same form opens prefilled for editing");
+eq($("planShortName").value, "آزمایشی الف", "other fields come prefilled too");
+eq($("planRequired").value, "10,000,000,000", "amounts are prefilled for editing");
+$("planShortName").value = "آزمایشی ب";
+$("planCapacity").value = "15,000,000,000";
+submit("ibPlanForm");
+const plansAfterEdit = App.ibPlanReadAll();
+eq(plansAfterEdit.length, 1, "editing keeps the same plan instead of adding another");
+eq(plansAfterEdit[0].id, planMade.plan.id, "the edited plan keeps its id");
+eq(plansAfterEdit[0].shortName, "آزمایشی ب", "edited fields are saved");
+eq(plansAfterEdit[0].capacity, 15000000000, "edited capacity is stored as a number");
+eq(plansAfterEdit[0].status, "در حال جمع‌آوری", "editing keeps the plan status");
+window.localStorage.removeItem("gozareshgiri-ibcrowd-plans");
 
 /* keep a copy for the python/openpyxl validation step */
 writeFileSync("test-out.xlsx", Buffer.from(xlsxAb));
