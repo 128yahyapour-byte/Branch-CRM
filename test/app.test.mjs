@@ -1424,6 +1424,193 @@ eq(plansAfterEdit[0].capacity, 15000000000, "edited capacity is stored as a numb
 eq(plansAfterEdit[0].status, "در حال جمع‌آوری", "editing keeps the plan status");
 window.localStorage.removeItem("gozareshgiri-ibcrowd-plans");
 
+/* ثبت جذب و اخطار کسری و مازاد: نوار پیشرفت، فرم سرمایه‌گذاری، قوانین و کارت «نیاز به اقدام» */
+window.localStorage.removeItem("gozareshgiri-ibcrowd-plans");
+const todayJ = App.todayJalaliKey();
+const endNear = App.jAddDays(todayJ, 3), endPast = App.jAddDays(todayJ, -2), endFar = App.jAddDays(todayJ, 60);
+const invBase = { id: "ip1", name: "طرح ثبت جذب", required: 10000000000, minCapital: 100000000, capacity: 500000000, status: "در حال جمع‌آوری", startDate: todayJ, endDate: endFar, raised: 0, investors: [] };
+const prog = App.ibPlanProgressNum(Object.assign({}, invBase, { raised: 300000000 }));
+eq(prog.raised, 300000000, "progress carries the raised amount");
+eq(prog.capacity, 500000000, "progress carries the capacity");
+eq(prog.remaining, 200000000, "remaining is capacity minus raised");
+eq(prog.pct, 60, "progress percentage is raised over capacity");
+eq(prog.surplus, 0, "no surplus while raised stays under capacity");
+eq(App.ibPlanShareCap(invBase), 500000000, "share cap is 5% of the required amount");
+eq(App.ibInvestPreview(Object.assign({}, invBase, { raised: 300000000 }), 200000000).surplus, 0, "preview shows no surplus inside the capacity");
+eq(App.ibInvestPreview(Object.assign({}, invBase, { raised: 300000000 }), 300000000).surplus, 100000000, "preview shows the surplus over the capacity");
+
+/* مازاد: جذب بیشتر از ظرفیت */
+const overPlan = Object.assign({}, invBase, { id: "ip2", raised: 600000000 });
+const overAlerts = App.ibPlanAlerts(overPlan);
+eq(overAlerts.some(a => a.kind === "surplus" && a.amount === 100000000), true, "surplus over capacity is flagged with its amount");
+eq(overAlerts.some(a => a.text.includes("مازاد")), true, "surplus warning names the surplus");
+
+/* کسری: جذب کمتر از حداقل سرمایه و نزدیک یا گذشته از مهلت */
+const nearAlerts = App.ibPlanAlerts(Object.assign({}, invBase, { id: "ip3", raised: 40000000, endDate: endNear }));
+eq(nearAlerts.some(a => a.kind === "deficit" && a.amount === 60000000), true, "deficit near the deadline carries the shortfall");
+eq(nearAlerts.some(a => a.text.includes("کسری")), true, "deficit warning names the shortfall");
+eq(App.ibPlanAlerts(Object.assign({}, invBase, { id: "ip4", raised: 40000000, endDate: endPast })).some(a => a.kind === "deficit"), true, "deficit past the deadline is flagged");
+eq(App.ibPlanAlerts(Object.assign({}, invBase, { id: "ip5", raised: 40000000, endDate: endFar })).some(a => a.kind === "deficit"), false, "deficit far from the deadline is not flagged");
+eq(App.ibPlanAlerts(Object.assign({}, invBase, { id: "ip6", raised: 100000000, endDate: endNear })).some(a => a.kind === "deficit"), false, "no deficit once raised reaches the minimum capital");
+
+/* سهم هر مشتری: کمتر از حداقل سرمایه یا بیشتر از سقف مجاز */
+const sharePlan = Object.assign({}, invBase, { id: "ip7", investors: [
+  { name: "مشتری کم", amount: 50000000 }, { name: "مشتری مجاز", amount: 200000000 }, { name: "مشتری زیاد", amount: 600000000 }
+] });
+const shareAlerts = App.ibPlanAlerts(sharePlan).filter(a => a.kind === "share");
+eq(shareAlerts.length, 2, "below-minimum and above-cap shares are flagged and nothing else");
+eq(shareAlerts.some(a => a.investor === "مشتری کم" && a.text.includes("کمتر از حداقل سرمایه")), true, "share below the minimum capital is flagged");
+eq(shareAlerts.some(a => a.investor === "مشتری زیاد" && a.text.includes("بیشتر از سقف مجاز")), true, "share above the allowed cap is flagged");
+eq(shareAlerts.some(a => a.investor === "مشتری مجاز"), false, "a share inside the allowed range is not flagged");
+eq(App.ibInvestWarnings(invBase, 50000000).length, 1, "form warns about a share under the minimum");
+eq(App.ibInvestWarnings(invBase, 600000000).length, 1, "form warns about a share over the cap");
+eq(App.ibInvestWarnings(invBase, 200000000).length, 0, "form stays quiet for an allowed share");
+
+/* اعتبارسنجی و ثبت سرمایه‌گذاری */
+eq(App.ibInvestValidate({ name: "", nid: "12", mobile: "1", amount: 0, date: "bad" }).length >= 4, true, "an incomplete investment record is rejected");
+const invOk = { name: "مشتری اول", nid: "0123456789", mobile: "09123456789", amount: 200000000, date: todayJ, fund: "گنجینه زرین شهر", note: "واریز نقدی" };
+eq(App.ibInvestValidate(invOk).length, 0, "a complete investment record passes");
+App.ibPlanWriteAll([Object.assign({}, invBase, { raised: 300000000 })]);
+const invAdded = App.ibInvestAdd("ip1", invOk, { confirmed: false });
+eq(invAdded.ok, true, "an investment inside the capacity is added without confirmation");
+eq(invAdded.raised, 500000000, "the amount is added to the plan raise");
+const storedPlan = App.ibPlanReadAll().find(p => p.id === "ip1");
+eq(storedPlan.raised, 500000000, "the new raise is stored on this device");
+eq(storedPlan.investors.length, 1, "the investor joins the plan investors list");
+eq(storedPlan.investors[0].fund, "گنجینه زرین شهر", "the fund or account is kept with the investment");
+eq(storedPlan.investors[0].note, "واریز نقدی", "the note is kept with the investment");
+eq(storedPlan.investors[0].date, todayJ, "the investment date is kept");
+const invOver = App.ibInvestAdd("ip1", Object.assign({}, invOk, { name: "مشتری مازاد", amount: 100000000 }), { confirmed: false });
+eq(invOver.needConfirm, true, "an investment over the capacity asks for confirmation first");
+eq(invOver.surplus, 100000000, "the confirmation names the surplus amount");
+eq(App.ibPlanReadAll().find(p => p.id === "ip1").investors.length, 1, "nothing is stored before the surplus is confirmed");
+const invOverYes = App.ibInvestAdd("ip1", Object.assign({}, invOk, { name: "مشتری مازاد", amount: 100000000 }), { confirmed: true });
+eq(invOverYes.ok, true, "a confirmed surplus investment is stored");
+eq(invOverYes.raised, 600000000, "the confirmed surplus adds its full amount to the raise");
+eq(App.ibPlanAlerts(invOverYes.plan).some(a => a.kind === "surplus"), true, "the surplus alert appears once raised passes capacity");
+eq(App.ibPlanActionCardHtml(App.ibPlanReadAll()).includes("نیاز به اقدام"), true, "the action card is titled as needed");
+
+/* کارت «نیاز به اقدام» بالای فهرست طرح‌ها و صفحهٔ طرح با نوار پیشرفت */
+App.ibPlanWriteAll([Object.assign({}, invBase, {
+  raised: 600000000,
+  investors: [{ name: "مشتری کم", amount: 50000000, nid: "0123456789", mobile: "09120000000", date: todayJ }]
+})]);
+$("hubPlans").click();
+eq(!!window.document.querySelector("#planActionCard"), true, "action card sits above the plans list");
+const cardText = window.document.querySelector("#planActionCard").textContent;
+eq(cardText.includes("طرح ثبت جذب"), true, "the card names the offending plan");
+eq(cardText.includes("مازاد"), true, "the surplus warning appears in the action card");
+eq(cardText.includes("کمتر از حداقل سرمایه"), true, "the share warning appears in the action card");
+const planOpenBtn = window.document.querySelector('#planList [data-plan-open="ip1"]');
+eq(!!planOpenBtn, true, "each plan row opens its plan page");
+planOpenBtn.click();
+eq(!!window.document.querySelector("#planProgress"), true, "the plan page shows the progress bar at the top");
+eq($("planProgress").querySelector('[role="progressbar"]') !== null, true, "the progress bar is a real progressbar element");
+eq($("planProgress").textContent.includes("جذب") && $("planProgress").textContent.includes("ظرفیت") && $("planProgress").textContent.includes("مانده"), true, "the progress block shows raised, capacity and remaining");
+eq($("planProgress").textContent.includes("مازاد:"), true, "the plan page shows the amber surplus warning");
+
+/* ثبت سرمایه‌گذاری از فرم صفحهٔ طرح */
+App.ibPlanWriteAll([Object.assign({}, invBase, { raised: 300000000 })]);
+$("hubPlans").click();
+window.document.querySelector('#planList [data-plan-open="ip1"]').click();
+$("planInvestBtn").click();
+eq(!!$("ibInvestForm"), true, "the invest form opens from the plan page");
+eq(["invName", "invNid", "invMobile", "invAmount", "invDate", "invFund", "invNote"].every(id => $(id)), true, "the invest form has every field");
+$("invName").value = "مشتری دوم";
+$("invNid").value = "0987654321";
+$("invMobile").value = "09351234567";
+$("invAmount").value = "200,000,000";
+$("invDate").value = todayJ;
+$("invFund").value = "صندوق تداوم";
+$("invNote").value = "چک رمزدار";
+submit("ibInvestForm");
+const afterForm = App.ibPlanReadAll().find(p => p.id === "ip1");
+eq(afterForm.raised, 500000000, "the form adds the amount to the plan raise");
+eq(afterForm.investors.length, 1, "the form adds the investor to the plan");
+eq(afterForm.investors[0].fund, "صندوق تداوم", "the fund or account is stored from the form");
+eq(afterForm.investors[0].note, "چک رمزدار", "the note is stored from the form");
+eq($("planPageMsg").textContent.includes("ثبت شد"), true, "saving the investment is confirmed on the plan page");
+
+/* مازاد در فرم: اخطار کهربایی و درخواست تأیید برای ادامه */
+$("planInvestBtn").click();
+$("invName").value = "مشتری مازاد";
+$("invNid").value = "0987654322";
+$("invMobile").value = "09351234568";
+$("invAmount").value = "100,000,000";
+$("invDate").value = todayJ;
+submit("ibInvestForm");
+eq($("invConfirmBox").classList.contains("hidden"), false, "surplus over the capacity asks for confirmation");
+eq($("invConfirmBox").textContent.includes("مازاد"), true, "the confirmation names the surplus amount");
+eq(App.ibPlanReadAll().find(p => p.id === "ip1").investors.length, 1, "nothing is saved before the surplus is confirmed");
+$("invConfirmYes").click();
+const afterYes = App.ibPlanReadAll().find(p => p.id === "ip1");
+eq(afterYes.raised, 600000000, "the confirmed investment pushes the raise past the capacity");
+eq($("planProgress").textContent.includes("مازاد:"), true, "the plan page shows the surplus warning after confirming");
+window.localStorage.removeItem("gozareshgiri-ibcrowd-plans");
+
+/* تکمیل طرح و بایگانی تکمیل‌شده‌ها: انتقال با ثبت تاریخ، خلاصهٔ جذب و کسری/مازاد، تسویه و یادداشت، بازگشت به جریان */
+window.localStorage.removeItem("gozareshgiri-ibcrowd-plans");
+const doneBase = { id: "cp1", name: "طرح تکمیل آزمایشی", status: "در حال جمع‌آوری", required: 1000000000, capacity: 1000000000, minCapital: 100000000, startDate: todayJ, endDate: endFar, raised: 1000000000, investors: [{ name: "سرمایه‌گذار یک", amount: 600000000 }, { name: "سرمایه‌گذار دو", amount: 400000000 }] };
+const notReady = Object.assign({}, doneBase, { id: "cp0", name: "طرح نیمه", raised: 400000000 });
+App.ibPlanWriteAll([doneBase, notReady]);
+eq(App.ibPlanReadyToComplete(doneBase), true, "a plan whose raise reached its target is ready to complete");
+eq(App.ibPlanReadyToComplete(notReady), false, "a plan still under its target is not ready to complete");
+eq(App.ibPlanComplete("cp0").ok, false, "completing before the target is reached is refused");
+$("hubPlans").click();
+eq(window.document.querySelector('#planList [data-plan-complete="cp1"]') !== null, true, "the ready plan shows the complete-plan button");
+eq(window.document.querySelector('#planList [data-plan-complete="cp0"]'), null, "the unfinished plan has no complete-plan button");
+window.document.querySelector('#planList [data-plan-complete="cp1"]').click();
+const planDoneStored = App.ibPlanReadAll().find(p => p.id === "cp1");
+eq(planDoneStored.status, "تکمیل‌شده", "completing moves the plan to the completed status");
+eq(planDoneStored.completedAt, App.todayJalaliKey(), "the completion date is recorded in Jalali");
+eq($("planListMsg").textContent.includes("تکمیل"), true, "completing is confirmed in the list message");
+eq($("planList").textContent.includes("طرح تکمیل آزمایشی"), false, "the completed plan leaves the active list at once");
+const planDoneRows = [...window.document.querySelectorAll("#planDoneList tbody tr")];
+eq(planDoneRows.length, 1, "the completed plan moves to the collected section");
+const planDoneCells = [...planDoneRows[0].querySelectorAll("td")].map(td => td.textContent.trim());
+eq(planDoneCells[0], "طرح تکمیل آزمایشی", "the collected row names the completed plan");
+eq(planDoneCells[1], "1,000,000,000 ریال", "the collected row shows the raised summary");
+eq(planDoneCells[2], "بدون کسری و مازاد", "the collected row shows no deficit or surplus for an exact fill");
+eq(planDoneCells[3], App.todayJalaliKey().replace(/\d/g, n => "۰۱۲۳۴۵۶۷۸۹"[n]), "the collected row shows the completion date");
+eq(planDoneCells[4], "۲", "the collected row shows the number of investors");
+eq(window.document.querySelector('#planDoneList [data-settle-plan="cp1"]') !== null, true, "the completed row has a settlement status control");
+eq((window.document.querySelector('#planDoneList [data-settle-note="cp1"]') || {}).value, "", "the settlement note starts empty");
+/* ثبت وضعیت تسویه و یادداشت بعد از تکمیل */
+window.document.querySelector('#planDoneList [data-settle-plan="cp1"]').value = "در حال تسویه";
+window.document.querySelector('#planDoneList [data-settle-note="cp1"]').value = "پرداخت اصل سرمایه در جریان است";
+window.document.querySelector('#planDoneList [data-settle-save="cp1"]').click();
+const planSettled = App.ibPlanReadAll().find(p => p.id === "cp1");
+eq(planSettled.settlementStatus, "در حال تسویه", "settlement status is stored on the completed plan");
+eq(planSettled.settlementNote, "پرداخت اصل سرمایه در جریان است", "settlement note is stored after completion");
+eq($("planListMsg").textContent.includes("ذخیره شد"), true, "saving the settlement is confirmed");
+eq((window.document.querySelector('#planDoneList [data-settle-note="cp1"]') || {}).value, "پرداخت اصل سرمایه در جریان است", "the settlement note stays in the field after saving");
+/* بازگشت به جریان در صورت اشتباه */
+window.document.querySelector('#planDoneList [data-plan-reopen="cp1"]').click();
+const planReopened = App.ibPlanReadAll().find(p => p.id === "cp1");
+eq(planReopened.status, "در حال جمع‌آوری", "reopening returns the plan to the collecting status");
+eq(planReopened.completedAt, "", "reopening clears the completion date");
+eq($("planDoneList").textContent.includes("هنوز طرحی تکمیل نشده"), true, "the collected section empties after reopening");
+eq($("planList").textContent.includes("طرح تکمیل آزمایشی"), true, "the reopened plan is back in the active list");
+/* خلاصهٔ مازاد و کسری */
+const overDone = Object.assign({}, doneBase, { id: "cp2", name: "طرح مازاد", raised: 1200000000 });
+const shortDone = Object.assign({}, doneBase, { id: "cp3", name: "طرح کسری", raised: 700000000 });
+eq(App.ibPlanFundingSummary(overDone).surplus, 200000000, "funding summary reports the surplus over capacity");
+eq(App.ibPlanGapText(overDone).includes("مازاد"), true, "surplus text names the surplus");
+eq(App.ibPlanFundingSummary(shortDone).deficit, 300000000, "funding summary reports the deficit under the required amount");
+eq(App.ibPlanGapText(shortDone).includes("کسری"), true, "deficit text names the shortfall");
+/* دکمهٔ تکمیل در صفحهٔ طرح و بازگشت از همان‌جا */
+App.ibPlanWriteAll([Object.assign({}, doneBase, { raised: 1000000000 })]);
+$("hubPlans").click();
+window.document.querySelector('#planList [data-plan-open="cp1"]').click();
+eq(!!$("planCompleteBtn"), true, "the plan page offers the complete-plan button once the target is reached");
+$("planCompleteBtn").click();
+eq(App.ibPlanReadAll().find(p => p.id === "cp1").status, "تکمیل‌شده", "completing from the plan page stores the completed status");
+eq($("planPageMsg").textContent.includes("تکمیل"), true, "completing from the plan page is confirmed");
+eq(!!$("planReopenBtn"), true, "the completed plan page offers going back to collecting");
+$("planReopenBtn").click();
+eq(App.ibPlanReadAll().find(p => p.id === "cp1").status, "در حال جمع‌آوری", "going back from the plan page returns it to collecting");
+window.localStorage.removeItem("gozareshgiri-ibcrowd-plans");
+
 /* keep a copy for the python/openpyxl validation step */
 writeFileSync("test-out.xlsx", Buffer.from(xlsxAb));
 console.log(failed === 0 ? "ALL TESTS PASSED" : failed + " FAILURES");
