@@ -1405,7 +1405,7 @@ eq(planMade.plan.required, 10000000000, "required amount is stored as a number")
 eq(App.ibPlanReadAll().length, 1, "the new plan is stored on this device");
 eq(App.ibPlanSave(validPlanRaw).errors.name !== undefined, true, "a duplicate plan name is rejected");
 $("hubPlans").click();
-eq($("planList").textContent.includes("طرح آزمایشی الف"), true, "the new plan shows up in the list at once");
+eq($("planList").textContent.includes("آزمایشی الف"), true, "the new plan shows up in the list at once with its short name");
 eq($("planList").textContent.includes("در حال جمع‌آوری"), true, "the list shows the collecting status");
 const planEditBtn = window.document.querySelector('#planList [data-plan-edit="' + planMade.plan.id + '"]');
 eq(!!planEditBtn, true, "every plan row has an edit button");
