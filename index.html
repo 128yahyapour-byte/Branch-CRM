@@ -6499,7 +6499,7 @@ $("hubWait").onclick = () => {
   ibPlansSync().then(() => {
     if (!$("waitList")) return;
     render();
-    if ((readWaitList().length && ibInvestorsReadAll().length) || ibSeedState.loading) return;
+    if ((readWaitList().length && ibInvestorsReadAll().length && !ibSeedNeedsUpdate()) || ibSeedState.loading) return;
     ibSeedLoad(ibPlanReadAll().length > 0).then(() => { if ($("waitList")) render(); });
   });
 };
@@ -7202,6 +7202,11 @@ const IB_SEED_CLOUD = "https://gozareshgiri-seed.nova-999fce.workers.dev/k7f3a9c
 /* همان دو فایل اکسل که همراه خود سایت منتشر می‌شوند؛ پوستهٔ نصب‌شده که فایل را در کش محلی ندارد از همین‌جا می‌گیرد */
 const IB_SEED_WEB = "https://128yahyapour-byte.github.io/Branch-CRM/";
 const IB_SEED_DONE_KEY = "gozareshgiri-ibcrowd-seeded";
+/* نسخهٔ روش ساخت دادهٔ اولیه: با تغییر روش، دستگاه‌ها یک‌بار دیگر اکسل را می‌خوانند و داده را به‌روز می‌کنند */
+const IB_SEED_VERSION = "2";
+const IB_SEED_VER_KEY = "gozareshgiri-ibcrowd-seed-ver";
+const ibSeedNeedsUpdate = () => { try { return localStorage.getItem(IB_SEED_VER_KEY) !== IB_SEED_VERSION; } catch { return false; } };
+const ibSeedMarkVersion = () => { try { localStorage.setItem(IB_SEED_VER_KEY, IB_SEED_VERSION); } catch { /* محدودیت حافظه */ } };
 const IB_SEED_TOMAN = 10000000; /* ستون‌های مبلغ اکسل داخلی به میلیون تومان‌اند؛ ضرب در این عدد ریال می‌شود */
 /* نمایش مبالغ ماژول آی بی کراد: یک میلیارد تومان و بیشتر با «میلیارد»، کمتر از آن با «میلیون» (هر میلیارد تومان = ۱۰ میلیارد ریال) */
 const ibTomanNum = rial => {
@@ -7691,6 +7696,7 @@ async function ibSeedLoad(force) {
     }
     /* فقط وقتی هر دو فایل خوانده شد، پرچم «یک‌بار خوانده شد» ثبت و فایل‌ها از کش سرور حذف می‌شوند */
     if (!ibSeedState.partial) ibSeedMarkDone();
+    ibSeedMarkVersion();
     ibSeedState.tried = true;
     return true;
   } catch (e) {
@@ -8052,7 +8058,7 @@ function openIbPlansPage() {
       const noInvestorsList = !ibInvestorsReadAll().length;
       /* بارگذاری پیشین ناقص بوده (فقط خروجی سایت یا بدون سرمایه‌گذار یا مبالغ کهنه): اکسل داخلی دوباره خوانده و با همین کامپیوتر یک می‌شود */
       const needsUpgrade = current.length && !ibSeedState.loading &&
-        (!seededDone || ((!hasInvestors || staleAmounts || noInvestorsList) && seededPlans));
+        (ibSeedNeedsUpdate() || !seededDone || ((!hasInvestors || staleAmounts || noInvestorsList) && seededPlans));
       if (needsUpgrade) {
         ibSeedAutoUpgradeTried = true;
         const pending = ibSeedLoad(true);
@@ -8678,7 +8684,7 @@ function openIbInvestorsPage() {
   ibPlansSync().then(() => {
     if (!$("custList")) return;
     pageHtml();
-    if (ibInvestorsReadAll().length || ibSeedState.loading) return;
+    if ((ibInvestorsReadAll().length && !ibSeedNeedsUpdate()) || ibSeedState.loading) return;
     ibSeedLoad(ibPlanReadAll().length > 0).then(() => { if ($("custList")) pageHtml(); });
   });
 }
