@@ -7318,6 +7318,8 @@ function ibSeedMergePlans(rebuilt, existing) {
       investors.push(inv);
     }
     const merged = Object.assign({}, rb, old);
+    /* طرحی که با اکسل کامل یک شد، دیگر بارگذاری ناقص سایت شمرده نمی‌شود */
+    merged.source = "seed";
     for (const k of Object.keys(rb)) {
       const v = merged[k];
       if ((v === "" || v == null || v === 0) && rb[k] !== "" && rb[k] != null) merged[k] = rb[k];
