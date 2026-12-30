@@ -1634,8 +1634,9 @@ eq(seedPlan.name, "تأمین سرمایه در گردش شرکت تکران م�
 eq(seedPlan.symbol, "مبردکراد", "the site symbol is kept on the seeded plan");
 eq(seedPlan.applicant, "شرکت تکران مبرد", "the applicant comes from the site export");
 eq(seedPlan.category, "تولید یخچال", "the activity type of the internal sheet is the category");
-eq(seedPlan.required, 500000000000, "the required amount comes from the site export in rial");
-eq(seedPlan.minCapital, 300000000000, "the minimum capital comes from the site export");
+eq(seedPlan.required, 1000 * App.IB_SEED_TOMAN, "the required amount is the branch's announced capacity from the excel in rial");
+eq(seedPlan.minCapital, 0, "the site-wide minimum does not apply to the smaller branch amount");
+eq(seedPlan.planTotal, 500000000000, "the whole plan amount from the site is kept for reference");
 eq(seedPlan.capacity, 1200 * App.IB_SEED_TOMAN, "the capacity total is converted from million toman to rial");
 eq(seedPlan.raised, 900 * App.IB_SEED_TOMAN, "the raised amount is converted from million toman to rial");
 eq(seedPlan.excess, 200 * App.IB_SEED_TOMAN, "the excess amount is converted to rial too");
@@ -1655,6 +1656,24 @@ eq(seedPlan.investors[0].date, "1403/07/14", "investor dates in day/month/year b
 eq(seedPlan.investors[0].fund, "گنجینه زرین شهر", "the fund or bank of the investor is kept");
 eq(seedPlan.investors[0].note, "یادداشت نمونه", "the investor note is kept");
 eq(seedDonePlan.investors.length, 0, "a plan without investors stays empty");
+/* مشتریان در انتظار از شیت «آزاد هر ماه» اکسل داخلی */
+const seedFree = [
+  ["", "", "", "", "", "", "", "", "", "", ""],
+  ["", "تاریخ بدون اعشار وارد شود", "", "", "", "", "", "", "", "", ""],
+  ["", "140408", "", "", "", "", "", "", "", "", ""],
+  ["", "", "", "نام و نام خانوادگی ", "کدملی", "نام طرح", "مبلغ آزاد(ریال)", "", "", "", ""],
+  ["", "", "", "زهرا نمونه", "0940355043", "تکران مبرد 2", "5000000000", "", "", "", ""],
+  ["", "", "", "بدون مبلغ", "0938693921", "تکران مبرد 2", "", "", "", "", ""],
+  ["", "", "", "زهرا نمونه", "0940355043", "تکران مبرد 2", "5000000000", "", "", "", ""]
+];
+const seedWaiting = App.ibSeedBuildWaiting(seedFree);
+eq(seedWaiting.length, 1, "the free-amount sheet becomes the waiting customers list once");
+eq(seedWaiting[0].name, "زهرا نمونه", "the waiting customer name comes from the excel");
+eq(seedWaiting[0].nid, "0940355043", "the waiting customer national ID is kept");
+eq(seedWaiting[0].amount, 5000000000, "the waiting amount is kept in rial");
+eq(seedWaiting[0].target, "تکران مبرد 2", "the waiting customer carries the plan they want");
+eq(seedWaiting[0].status, "waiting", "a seeded waiting customer starts in waiting state");
+eq(App.ibSeedBuildWaiting([["بدون سرستون"]]).length, 0, "a sheet without the waiting header gives no waiting records");
 const seededShape = App.ibPlanValidate({
   name: seedPlan.name, required: seedPlan.required, minCapital: seedPlan.minCapital,
   startDate: seedPlan.startDate, endDate: seedPlan.endDate
@@ -1717,6 +1736,14 @@ const localBeforeSync = JSON.stringify(App.ibPlanReadAll());
 await App.ibPlansSync();
 await new Promise(r => setTimeout(r, 30));
 eq(JSON.stringify(App.ibPlanReadAll()), localBeforeSync, "the local copy stays the same when nothing changed");
+/* مشتریان در انتظار ذخیره‌شده روی رایانهٔ اصلی هم روی این دستگاه می‌نشینند */
+window.fetch = async () => ({ ok: true, json: async () => ({ ok: true, plans: seedPlans, waiting: [{ id: "w9", name: "مشتری منتظر", nid: "0012345678", mobile: "09120000000", amount: 1000, target: "تکران مبرد", note: "", status: "waiting" }] }) });
+await App.ibPlansSync();
+await new Promise(r => setTimeout(r, 30));
+const waitStored = JSON.parse(window.localStorage.getItem("gozareshgiri-ibcrowd-waiting") || "[]");
+eq(waitStored.length, 1, "waiting customers stored on the main computer are adopted");
+eq(waitStored[0].name, "مشتری منتظر", "the adopted waiting customer keeps its name");
+window.localStorage.removeItem("gozareshgiri-ibcrowd-waiting");
 delete window.fetch;
 App.SHARED.kind = seedSharedKind;
 
@@ -1744,7 +1771,7 @@ const mergedSeed = App.ibSeedMergePlans(rebuiltSeed, siteOnly.concat([manualPlan
 eq(mergedSeed.length, 3, "merging keeps the manual plan and every rebuilt plan");
 const mergedPlan = mergedSeed.find(p => p.name === seedPlan.name);
 eq(mergedPlan.id, "ibcrowd-site-1", "the merged plan keeps the id the waiting list already knows");
-eq(mergedPlan.required, 500000000000, "the merge fills the empty required amount from the excel");
+eq(mergedPlan.required, 1000 * App.IB_SEED_TOMAN, "the merge fills the empty required amount from the excel");
 eq(mergedPlan.capacity, 1200 * App.IB_SEED_TOMAN, "the merge fills the empty capacity from the excel");
 eq(mergedPlan.investors.length, 1, "the merge brings the excel investors into the half-loaded plan");
 eq(mergedPlan.source, "seed", "the merged plan counts as fully seeded");

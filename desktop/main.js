@@ -28,6 +28,13 @@ const readIbSeedFlag = async () => {
   const j = await readJSON(ibSeedFile(), {});
   return Boolean(j && j.seeded);
 };
+/* اکسل دادهٔ اولیه اگر از کش حذف شده باشد، از پوشهٔ همراه نصاب خوانده می‌شود تا بارگذاری مجدد بدون اینترنت هم ممکن باشد */
+const bundledSeedFile = rel => {
+  if (!/\.xlsx$/i.test(rel)) return "";
+  const base = path.resolve(process.resourcesPath || __dirname, "site");
+  const file = path.resolve(base, rel);
+  return file.startsWith(base + path.sep) && fs.existsSync(file) ? file : "";
+};
 
 /* ---------- به‌روزرسانی کامل خود پوسته: بعد از اولین نصب، هر نسخهٔ تازه از Releases گیت‌هاب
    دانلود و در بستن برنامه بی‌سروصدا نصب می‌شود؛ دیگر نیازی به دانلود نصاب نیست ---------- */
@@ -298,8 +305,9 @@ app.whenReady().then(async () => {
   protocol.handle("report", req => {
     const { pathname } = new URL(req.url);
     const rel = decodeURIComponent(pathname).replace(/^\/+/, "") || "index.html";
-    const file = path.resolve(cacheDir(), rel);
+    let file = path.resolve(cacheDir(), rel);
     if (!file.startsWith(cacheDir() + path.sep)) return new Response("forbidden", { status: 403 });
+    if (!fs.existsSync(file) && bundledSeedFile(rel)) file = bundledSeedFile(rel);
     if (!fs.existsSync(file)) return new Response("not found", { status: 404 });
     /* بدون این سربرگ‌ها، پنجره نسخهٔ کهنهٔ کش‌شدهٔ index.html را پس از به‌روزرسانی نشان می‌دهد */
     return new Response(new Uint8Array(fs.readFileSync(file)), {
@@ -869,8 +877,9 @@ app.whenReady().then(async () => {
             return;
           }
           const rel = decodeURIComponent(pathname).replace(/^\/+/, "") || "index.html";
-          const file = path.resolve(cacheDir(), rel);
+          let file = path.resolve(cacheDir(), rel);
           if (!file.startsWith(cacheDir() + path.sep)) { res.writeHead(403); res.end(); return; }
+          if (!fs.existsSync(file) && bundledSeedFile(rel)) file = bundledSeedFile(rel);
           if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end("not found"); return; }
           /* پاسخ‌ها کش نشوند تا مرورگر رایانه‌های دیگر شعبه همیشه نسخهٔ تازه را بگیرد */
           res.writeHead(200, { "Content-Type": MIME[path.extname(file).toLowerCase()] || "application/octet-stream", "Cache-Control": "no-store" });
