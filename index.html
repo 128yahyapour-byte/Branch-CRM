@@ -7271,8 +7271,47 @@ function ibSeedPlansFromSite(siteRows) {
   });
   return out;
 }
+/* یک‌کردن دادهٔ تازهٔ اکسل با دادهٔ همین کامپیوتر: طرح‌های دستی و ثبت‌های کاربر حذف نمی‌شوند؛
+   فیلدهای خالی طرح‌های نیمه‌بارگذاری‌شده از اکسل پر می‌شود و سرمایه‌گذاران یکی می‌شوند
+   (ثبت‌های خود کاربر اول می‌مانند و سرمایه‌گذار تکراری با کد ملی دوباره نمی‌آید) */
+function ibSeedMergePlans(rebuilt, existing) {
+  const fromSeed = v => v === "seed" || v === "site";
+  const out = (existing || []).filter(p => p && !fromSeed(p.source)).map(p => Object.assign({}, p));
+  const nidOf = inv => nidKey(inv && inv.nid);
+  for (const rb of (rebuilt || [])) {
+    if (!rb) continue;
+    const old = (existing || []).find(p => p && fromSeed(p.source) && softKey(p.name || "") === softKey(rb.name || ""));
+    if (!old) { out.push(Object.assign({}, rb)); continue; }
+    const investors = (old.investors || []).slice();
+    const have = new Set(investors.map(nidOf).filter(Boolean));
+    for (const inv of (rb.investors || [])) {
+      const k = nidOf(inv);
+      if (k && have.has(k)) continue;
+      if (k) have.add(k);
+      investors.push(inv);
+    }
+    const merged = Object.assign({}, rb, old);
+    for (const k of Object.keys(rb)) {
+      const v = merged[k];
+      if ((v === "" || v == null || v === 0) && rb[k] !== "" && rb[k] != null) merged[k] = rb[k];
+    }
+    merged.id = old.id;
+    merged.createdAt = old.createdAt;
+    merged.investors = investors;
+    if (ibPlanIsDone(old)) {
+      merged.status = old.status;
+      merged.completedAt = old.completedAt;
+      merged.settlementStatus = old.settlementStatus;
+      merged.settlementNote = old.settlementNote;
+    }
+    merged.updatedAt = new Date().toISOString();
+    out.push(merged);
+  }
+  return out;
+}
 /* خواندن دو فایل اکسل پروژه فقط یک‌بار (نخستین بارگذاری) از سرور و نگه‌داشتن همهٔ طرح‌ها، سرمایه‌گذاران و
-   پس از آن حذف فایل‌ها از کش سرور؛ از آن پس هرچه هست فقط از همین کامپیوتر خوانده می‌شود */
+   پس از آن حذف فایل‌ها از کش سرور؛ از آن پس هرچه هست فقط از همین کامپیوتر خوانده می‌شود.
+   با force، فایل‌ها دوباره خوانده و با دادهٔ همین کامپیوتر یک می‌شود (بارگذاری ناقص پیشین کامل می‌شود) */
 const ibSeedLoadedBefore = () => {
   try { return localStorage.getItem(IB_SEED_DONE_KEY) === "1"; } catch { return false; }
 };
@@ -7280,12 +7319,16 @@ const ibSeedMarkDone = () => {
   try { localStorage.setItem(IB_SEED_DONE_KEY, "1"); } catch { /* محدودیت حافظه */ }
   try { if (desktop && typeof desktop.ibcrowdSeedDone === "function") desktop.ibcrowdSeedDone().catch(() => {}); } catch { /* پوسته پاسخ نداد */ }
 };
-const ibSeedState = { tried: false, loading: false, error: "", partial: false };
-async function ibSeedLoad() {
+const ibSeedState = { tried: false, loading: false, error: "", partial: false, upgradeError: "" };
+async function ibSeedLoad(force) {
   if (ibSeedState.loading) return false;
-  if (ibPlanReadAll().length || ibSeedLoadedBefore()) { ibSeedState.tried = true; return false; }
+  const existing = ibPlanReadAll();
+  if (!force && (existing.length || ibSeedLoadedBefore())) { ibSeedState.tried = true; return false; }
+  /* حالت یک‌کردن: طرح‌هایی روی این کامپیوتر هست و فایل‌ها دوباره خوانده می‌شوند؛ دادهٔ کاربر حفظ می‌شود */
+  const upgrade = Boolean(force) && existing.length > 0;
   ibSeedState.loading = true;
   ibSeedState.error = "";
+  ibSeedState.upgradeError = "";
   ibSeedState.partial = false;
   try {
     if (typeof fetch !== "function" || typeof parseXLSXBuffer !== "function") throw new Error("خواندن فایل در این مرورگر ممکن نیست");
@@ -7305,25 +7348,35 @@ async function ibSeedLoad() {
     const siteSheet = ((siteWb && siteWb.sheets) || [])[0];
     if (!siteSheet) throw new Error("خروجی سایت (" + IB_SEED_FILES.site + ") در دسترس نیست");
     let plans = [];
+    let fromInternal = false;
     if (internalWb) {
       const sheets = internalWb.sheets || [];
       const planSheet = sheets.find(s => /طرح/.test(String(s.name || ""))) || sheets[0];
       const invSheet = sheets.find(s => /سرمایه/.test(String(s.name || ""))) || sheets[1];
-      if (planSheet) plans = ibSeedBuildPlans(planSheet.rows, siteSheet.rows, invSheet ? invSheet.rows : []);
+      if (planSheet) {
+        plans = ibSeedBuildPlans(planSheet.rows, siteSheet.rows, invSheet ? invSheet.rows : []);
+        fromInternal = plans.length > 0;
+      }
     }
+    /* در حالت یک‌کردن، بدون اکسل داخلی کاری با دادهٔ روی کامپیوتر انجام نمی‌شود */
+    if (upgrade && !fromInternal) throw new Error("فایل اکسل داخلی (" + IB_SEED_FILES.internal + ") در دسترس نیست");
     if (!plans.length) {
       plans = ibSeedPlansFromSite(siteSheet.rows);
       ibSeedState.partial = true;
     }
     if (!plans.length) throw new Error("طرحی برای بارگذاری در فایل‌های اکسل پیدا نشد");
-    if (ibPlanReadAll().length) return false;
-    if (!ibPlanWriteAll(plans)) throw new Error("ذخیرهٔ دادهٔ اولیه در حافظهٔ مرورگر ممکن نشد");
+    const write = upgrade ? ibSeedMergePlans(plans, existing) : plans;
+    if (!write.length) throw new Error("هیچ طرحی برای ذخیره ساخته نشد");
+    if (!upgrade && ibPlanReadAll().length) return false;
+    if (!ibPlanWriteAll(write)) throw new Error("ذخیرهٔ دادهٔ اولیه در حافظهٔ مرورگر ممکن نشد");
     /* فقط وقتی هر دو فایل خوانده شد، پرچم «یک‌بار خوانده شد» ثبت و فایل‌ها از کش سرور حذف می‌شوند */
     if (!ibSeedState.partial) ibSeedMarkDone();
     ibSeedState.tried = true;
     return true;
   } catch (e) {
-    ibSeedState.error = String((e && e.message) || e || "");
+    const msg = String((e && e.message) || e || "");
+    if (upgrade) { ibSeedState.upgradeError = msg; ibSeedState.partial = true; }
+    else ibSeedState.error = msg;
     ibSeedState.tried = true;
     return false;
   } finally {
@@ -7338,7 +7391,8 @@ const ibSeedNoteHtml = () => {
       '؛ با دکمهٔ «طرح جدید» می‌توانید طرح را دستی ثبت کنید. <button type="button" class="secondary" id="planSeedBtn">تلاش دوباره</button></p>';
   }
   if (ibSeedState.partial) {
-    return '<p class="hub-note" id="planSeedNote">فقط خروجی عمومی سایت بارگذاری شد؛ جذب و سرمایه‌گذاران هر طرح از اکسل داخلی همین کامپیوتر می‌آید.</p>';
+    return '<p class="hub-note" id="planSeedNote">فقط خروجی عمومی سایت بارگذاری شده است؛ جذب، ظرفیت و سرمایه‌گذاران هر طرح از اکسل داخلی «ای بی کراد» می‌آید. با دکمهٔ «بارگذاری مجدد از اکسل» دادهٔ کامل (شرکت‌ها، مشتریان و سرمایه‌گذاری‌ها) روی همین کامپیوتر می‌نشیند' +
+      (ibSeedState.upgradeError ? " — " + escHtml(ibSeedState.upgradeError) : "") + '.</p>';
   }
   return "";
 };
@@ -7487,7 +7541,8 @@ function openIbPlansPage() {
     "<h3>طرح‌های آی بی کراد</h3>" +
     '<p class="hub-note">فهرست طرح‌های آی بی کراد: دادهٔ اولیه فقط یک‌بار از دو فایل اکسل پروژه خوانده و روی همین کامپیوتر ذخیره می‌شود؛ از آن پس همهٔ طرح‌ها، سرمایه‌گذاران و مشتریان در انتظار فقط روی همین کامپیوتر می‌مانند. با «طرح جدید» طرح تازه در وضعیت «در حال جمع‌آوری» ثبت می‌شود و «تکمیل طرح» آن را به طرح‌های جمع‌آوری‌شده منتقل می‌کند.</p>' +
     '<div class="plan-list-actions"><button type="button" id="planNewBtn"><svg class="ic" aria-hidden="true"><use href="#i-new"/></svg>طرح جدید</button>' +
-    '<button type="button" class="secondary" id="planExportBtn" title="خروجی اکسل طرح‌ها و سرمایه‌گذاران"><svg class="ic" aria-hidden="true"><use href="#i-xlsx"/></svg>خروجی اکسل</button></div>' +
+    '<button type="button" class="secondary" id="planExportBtn" title="خروجی اکسل طرح‌ها و سرمایه‌گذاران"><svg class="ic" aria-hidden="true"><use href="#i-xlsx"/></svg>خروجی اکسل</button>' +
+    '<button type="button" class="secondary" id="planReseedBtn" title="خواندن دوبارهٔ دو فایل اکسل اولیه و یک‌کردن داده با همین کامپیوتر؛ طرح‌های دستی و ثبت‌های شما حذف نمی‌شود"><svg class="ic" aria-hidden="true"><use href="#i-new"/></svg>بارگذاری مجدد از اکسل</button></div>' +
     ibPlanActionCardHtml() +
     ibPlansToolbarHtml() +
     '<div id="planListMsg" class="feedback" role="status">' + escHtml(ibPlansFlash) + "</div>" +
@@ -7540,6 +7595,15 @@ function openIbPlansPage() {
     renderLists();
   };
   $("planNewBtn").onclick = () => openIbPlanForm(null);
+  $("planReseedBtn").onclick = () => {
+    if (!window.confirm("دو فایل اکسل اولیه دوباره خوانده می‌شود و دادهٔ کامل طرح‌ها، سرمایه‌گذاران و مشتریان با دادهٔ همین کامپیوتر یک می‌شود؛ طرح‌های دستی و ثبت‌های شما حذف نمی‌شود. ادامه می‌دهید؟")) return;
+    showListMsg("در حال خواندن دوبارهٔ فایل‌های اکسل…");
+    ibSeedLoad(true).then(ok => {
+      if (!stillHere()) return;
+      if (ok) { ibPlansFlash = "دادهٔ کامل طرح‌ها، سرمایه‌گذاران و مشتریان از فایل‌های اکسل با دادهٔ همین کامپیوتر یک شد."; openIbPlansPage(); }
+      else showListMsg("خواندن دوبارهٔ فایل‌های اکسل ممکن نشد" + (ibSeedState.upgradeError ? ": " + ibSeedState.upgradeError : "."), true);
+    });
+  };
   $("planExportBtn").onclick = () => {
     try {
       ibPlansExportXlsx();
@@ -7596,6 +7660,15 @@ function openIbPlansPage() {
       pending.then(ok => {
         if (!stillHere()) return;
         if (ok) { ibPlansFlash = "دادهٔ اولیه از دو فایل اکسل بارگذاری شد و روی همین کامپیوتر ذخیره شد."; openIbPlansPage(); }
+        else renderLists();
+      });
+    } else if (ibPlanReadAll().length && !ibSeedState.tried && !ibSeedLoadedBefore() && !ibSeedState.loading) {
+      /* بارگذاری پیشین ناقص بوده (فقط خروجی سایت): اکسل داخلی دوباره خوانده و دادهٔ کامل با همین کامپیوتر یک می‌شود */
+      const pending = ibSeedLoad(true);
+      renderLists();
+      pending.then(ok => {
+        if (!stillHere()) return;
+        if (ok) { ibPlansFlash = "دادهٔ کامل شرکت‌ها، مشتریان و سرمایه‌گذاری‌ها از اکسل داخلی بارگذاری و با دادهٔ همین کامپیوتر یک شد."; openIbPlansPage(); }
         else renderLists();
       });
     }
@@ -8059,7 +8132,7 @@ $("planPrintGo").onclick = () => {
   try { window.print(); } catch (e) { restore(); }
 };
 $("hubPlans").onclick = () => openIbPlansPage();
-if (window.App) Object.assign(window.App, { IB_PLANS_STORE_KEY, IB_PLAN_RAISING, ibPlanReadAll, ibPlanWriteAll, ibPlanValidate, ibPlanSave, ibPlanDateOk, openIbPlansPage, openIbPlanForm, IB_PLAN_NEAR_DAYS, IB_PLAN_SHARE_CAP_PERCENT, ibPlanProgressNum, ibPlanShareCap, ibPlanDaysLeft, ibPlanAlerts, ibPlanAlertsAll, ibPlanActionCardHtml, ibPlanProgressHtml, ibInvestPreview, ibInvestWarnings, ibInvestValidate, ibInvestAdd, ibPlanInvestorsHtml, openIbPlanPage, IB_PLAN_DONE, IB_PLAN_SETTLE_OPTIONS, ibPlanIsDone, ibPlanReadyToComplete, ibPlanFundingSummary, ibPlanGapText, ibPlanComplete, ibPlanReopen, ibPlanSetSettlement, ibPlansDoneHtml, IB_SEED_FILES, IB_SEED_TOMAN, ibSeedNorm, ibSeedBuildPlans, ibSeedLoad, ibPlansFilter, ibPlanFilterMatch, ibPlansListHtml, ibPlansSync, ibPlansExportSheets, ibPlanPrintHtml, openPlanPrint, closePlanPrint, ibSeedLoadedBefore, ibSeedPlansFromSite });
+if (window.App) Object.assign(window.App, { IB_PLANS_STORE_KEY, IB_PLAN_RAISING, ibPlanReadAll, ibPlanWriteAll, ibPlanValidate, ibPlanSave, ibPlanDateOk, openIbPlansPage, openIbPlanForm, IB_PLAN_NEAR_DAYS, IB_PLAN_SHARE_CAP_PERCENT, ibPlanProgressNum, ibPlanShareCap, ibPlanDaysLeft, ibPlanAlerts, ibPlanAlertsAll, ibPlanActionCardHtml, ibPlanProgressHtml, ibInvestPreview, ibInvestWarnings, ibInvestValidate, ibInvestAdd, ibPlanInvestorsHtml, openIbPlanPage, IB_PLAN_DONE, IB_PLAN_SETTLE_OPTIONS, ibPlanIsDone, ibPlanReadyToComplete, ibPlanFundingSummary, ibPlanGapText, ibPlanComplete, ibPlanReopen, ibPlanSetSettlement, ibPlansDoneHtml, IB_SEED_FILES, IB_SEED_TOMAN, ibSeedNorm, ibSeedBuildPlans, ibSeedLoad, ibPlansFilter, ibPlanFilterMatch, ibPlansListHtml, ibPlansSync, ibPlansExportSheets, ibPlanPrintHtml, openPlanPrint, closePlanPrint, ibSeedLoadedBefore, ibSeedPlansFromSite, ibSeedMergePlans });
 </script>
 </body>
 </html>

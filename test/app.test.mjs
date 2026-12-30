@@ -1668,6 +1668,7 @@ eq($("planList").textContent.includes("یخچال"), true, "the collecting plan 
 eq($("planList").textContent.includes("3 ماهه") || $("planList").textContent.includes("1403/07/15"), true, "the list shows the plan dates");
 eq($("planDoneList").textContent.includes("آبسردکن"), true, "the completed plan sits in the collected section");
 eq($("planCount").textContent.includes("۲"), true, "the counter shows how many plans are shown");
+eq(!!$("planReseedBtn"), true, "the plans page offers reloading the seed excel files");
 App.ibPlansFilter.q = "آبسردکن";
 eq(App.ibPlansListHtml().includes("یخچال"), false, "search narrows the collecting list by name");
 eq(App.ibPlansDoneHtml().includes("آبسردکن"), true, "search matches the completed list too");
@@ -1734,6 +1735,37 @@ eq($("hubView").textContent.includes("بارگذاری نشد"), true, "missing 
 eq(!!$("planSeedBtn"), true, "the note offers loading the seed again");
 delete window.fetch;
 window.localStorage.removeItem("gozareshgiri-ibcrowd-seeded");
+
+/* بارگذاری مجدد از اکسل: دادهٔ کامل با دادهٔ همین کامپیوتر یک می‌شود؛ طرح‌های دستی و ثبت‌های کاربر حفظ می‌شوند */
+const siteOnly = App.ibSeedPlansFromSite(seedSite);
+const rebuiltSeed = App.ibSeedBuildPlans(seedInternal, seedSite, seedInvestors);
+const manualPlan = { id: "manual-1", name: "طرح دستی نمونه", source: "user", investors: [], status: "در حال جمع‌آوری", raised: 0, createdAt: "2025-01-01T00:00:00.000Z" };
+const mergedSeed = App.ibSeedMergePlans(rebuiltSeed, siteOnly.concat([manualPlan]));
+eq(mergedSeed.length, 3, "merging keeps the manual plan and every rebuilt plan");
+const mergedPlan = mergedSeed.find(p => p.name === seedPlan.name);
+eq(mergedPlan.id, "ibcrowd-site-1", "the merged plan keeps the id the waiting list already knows");
+eq(mergedPlan.required, 500000000000, "the merge fills the empty required amount from the excel");
+eq(mergedPlan.capacity, 1200 * App.IB_SEED_TOMAN, "the merge fills the empty capacity from the excel");
+eq(mergedPlan.investors.length, 1, "the merge brings the excel investors into the half-loaded plan");
+eq(mergedPlan.source, "seed", "the merged plan counts as fully seeded");
+eq(!!mergedSeed.find(p => p.id === "manual-1"), true, "the manually created plan survives the merge");
+const mergedTwice = App.ibSeedMergePlans(rebuiltSeed, mergedSeed.filter(p => p.source !== "user"));
+eq(mergedTwice.find(p => p.name === seedPlan.name).investors.length, 1, "merging twice does not duplicate the investors");
+const userEdited = Object.assign({}, mergedPlan, { raised: 123, investors: mergedPlan.investors.concat([{ name: "ثبت دستی", nid: "0999999999", amount: 123 }]) });
+const mergedKept = App.ibSeedMergePlans(rebuiltSeed, [userEdited]);
+const keptPlan = mergedKept.find(p => p.name === seedPlan.name);
+eq(keptPlan.raised, 123, "the user's own raised amount survives the merge");
+eq(keptPlan.investors.length, 2, "the user's own investment entry survives the merge");
+/* بارگذاری مجدد بدون فایل داخلی، دادهٔ روی کامپیوتر را دست نمی‌زند */
+App.ibPlanWriteAll(siteOnly);
+const siteOnlySnapshot = JSON.stringify(siteOnly);
+seedFetches = 0;
+window.fetch = async () => { seedFetches++; return { ok: false, status: 404 }; };
+eq(await App.ibSeedLoad(true), false, "reloading without the excel files fails clearly");
+eq(JSON.stringify(App.ibPlanReadAll()), siteOnlySnapshot, "a failed reload changes no plan data");
+eq(seedFetches > 0, true, "the reload actually tried the server");
+delete window.fetch;
+window.localStorage.removeItem("gozareshgiri-ibcrowd-plans");
 
 /* خروجی اکسل و چاپ سرمایه‌گذاران طرح: دو شیت «طرح‌ها» و «سرمایه‌گذاران»، سند چاپی با سرصفحه، و بی‌طرفی خروجی */
 window.localStorage.removeItem("gozareshgiri-ibcrowd-plans");
