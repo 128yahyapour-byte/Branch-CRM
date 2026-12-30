@@ -5622,16 +5622,28 @@ async function openSettingsPanel() {
   if (canAI) { try { const a = await desktop.settingsGetAi(); aiSaved = !!a.saved; aiMask = a.mask || ""; aiSource = a.source || (a.saved ? "settings" : "none"); } catch { /* نسخه‌های قدیمی */ } }
   const aiSourceLabel = { settings: "از تنظیمات (نسخهٔ قدیمی پوسته — همچنان معتبر)", env: "متغیر محیطی FREEMODEL_API_KEY", userdata: "فایل freemodel.key در پوشهٔ دادهٔ نرم‌افزار", documents: "فایل freemodel.key در پوشهٔ Documents", none: "تنظیم نشده — دستیار با پشتیبان گیت‌هاب پاسخ می‌دهد" }[aiSource] || "نامشخص";
   const lanOk = lanInfo && Array.isArray(lanInfo.urls) && lanInfo.urls.length;
+  const canAutostart = typeof desktop?.autostartGet === "function";
+  let autostart = null;
+  if (canAutostart) { try { autostart = await desktop.autostartGet(); } catch { autostart = null; } }
+  const autostartState = !canAutostart ? "نیازمند نسخهٔ تازهٔ پوسته"
+    : !autostart.enabled ? "خاموش — با دکمهٔ پایین روشن کنید"
+    : autostart.registered ? "فعال — با روشن شدن ویندوز، برنامه خودش باز می‌شود و کنار ساعت می‌نشیند"
+    : "فعال شد؛ در اجرای بعدی ویندوز اعمال می‌شود";
   /* تنظیمات فوراً و با نرخ‌های همین دستگاه باز می‌شود؛ شبکه نباید باز شدن آن را معطل کند */
   const fundRates = readFundRates();
   const lanClient = SHARED.kind === "lan" && !desktop;
   $("hubView").innerHTML =
     "<h3>تنظیمات</h3>" + table(["بخش", "وضعیت"], [
       ["به‌روزرسانی گزارش", "خودکار — در باز شدن برنامه از سایت بررسی و نصب می‌شود"],
+      ["به‌روزرسانی خود پوسته", "خودکار — نسخهٔ تازه دانلود و با بستن برنامه نصب می‌شود؛ نیازی به دانلود نصاب نیست"],
+      ["اجرای خودکار با ویندوز", autostartState],
       ["حالت آفلاین", "گزارش بدون اینترنت از حافظه خود برنامه باز می‌شود"],
       ["آرشیو", "ذخیره خودکار گزارش‌ها روی رایانهٔ اصلی شعبه؛ همهٔ سیستم‌های شبکه همان آرشیو، یادداشت‌ها و نرخ‌ها را می‌بینند"],
       ["دسترسی شبکه", lanClient ? "این سیستم از طریق شبکهٔ شعبه به سرور رایانهٔ اصلی وصل است" : (lanOk ? "فعال — نشانی‌ها در پایین همین صفحه" : (typeof desktop?.lanGet === "function" ? "در انتظار اتصال شبکه" : "نیازمند نصاب تازه پوسته"))]
     ]) +
+    (canAutostart ?
+      '<div class="actions"><button type="button" id="autostartBtn" class="secondary">' + (autostart && autostart.enabled ? "خاموش کردن اجرای خودکار" : "روشن کردن اجرای خودکار با ویندوز") + "</button></div>" +
+      '<div id="autostartMsg" class="feedback" aria-live="polite"></div>' : "") +
     "<h3>سود صندوق‌ها و ای بی کراد (نرخ سالانه)</h3>" +
     '<p class="hub-note">نرخ سود سالانهٔ هر صندوق و ای بی کراد را همین‌جا به درصد وارد و ذخیره کنید؛ ماشین حساب با همین عددها حساب می‌کند و خانهٔ خالی به نرخ پیش‌فرض برنامه برمی‌گردد. نرخ‌ها روی رایانهٔ اصلی شعبه ذخیره و از نشانی شبکه به رایانه‌های دیگر هم داده می‌شود.</p>' +
     '<div class="scope-fields">' +
@@ -5680,8 +5692,19 @@ async function openSettingsPanel() {
     '<p class="hub-note">' + (aiSaved ? "موتور اصلی دستیار روی این رایانه فعال است؛ روی سایر سیستم‌های شعبه نیازی به کلید نیست. " : "برای موتور اصلی، در رایانهٔ اصلی شعبه فایل متنی «freemodel.key» حاوی کلید را در پوشهٔ دادهٔ نرم‌افزار یا پوشهٔ Documents بگذارید — بدون هیچ فیلدی برای کاربر. ") + "کلیدها هرگز در تنظیمات قابل مشاهده یا ویرایش نیستند و فقط از همین مسیرها خوانده می‌شوند.</p>" +
     "</div>" +
     '<p class="hub-note">آرشیو فقط اضافه می‌شود؛ هیچ گزارش و داده‌ای پاک نمی‌شود.</p>';
-  $("saveFundRates").onclick = async () => {
-    /* فقط نرخ‌هایی که کاربر خودش وارد کرده ذخیره می‌شود؛ خانهٔ خالی یعنی نرخ پیش‌فرض برنامه */
+  if (canAutostart) {
+    $("autostartBtn").onclick = async () => {
+      try {
+        const r = await desktop.autostartSet(!(autostart && autostart.enabled));
+        autostart = Object.assign({}, autostart, r);
+        $("autostartBtn").textContent = r.enabled ? "خاموش کردن اجرای خودکار" : "روشن کردن اجرای خودکار با ویندوز";
+        feedback("autostartMsg", r.enabled
+          ? (r.registered ? "اجرای خودکار با روشن شدن ویندوز فعال شد؛ برنامه در کنار ساعت می‌نشیند." : "فعال ثبت شد؛ در اجرای بعدی ویندوز اعمال می‌شود.")
+          : "اجرای خودکار خاموش شد؛ از آیکن کنار ساعت می‌توانید بازش کنید.", false);
+      } catch (e) { feedback("autostartMsg", "تغییر اجرای خودکار ممکن نشد: " + (e && e.message ? e.message : e), true); }
+    };
+  }
+  $("saveFundRates").onclick = async () => {    /* فقط نرخ‌هایی که کاربر خودش وارد کرده ذخیره می‌شود؛ خانهٔ خالی یعنی نرخ پیش‌فرض برنامه */
     const map = cleanFundRates(readStoredRates());
     let n = 0, bad = 0;
     for (const f of CALC_RATE_ITEMS) {
@@ -6307,7 +6330,8 @@ $("hubWait").onclick = () => {
     note: $("waitNote").value.trim(),
     status: editing ? editing.status : "waiting",
     planName: editing ? editing.planName : "",
-    transferredAt: editing ? editing.transferredAt : ""
+    transferredAt: editing ? editing.transferredAt : "",
+    source: editing && editing.source ? editing.source : "user"
   });
   const resetForm = () => {
     editing = null;
@@ -7439,47 +7463,46 @@ function ibSeedPlansFromSite(siteRows) {
   });
   return out;
 }
-/* مشتریان در انتظار از شیت «آزاد هر ماه» اکسل داخلی: نام، کدملی، طرح موردنظر و مبلغ آزاد (ریال).
-   شماره همراه از شیت سرمایه‌گذاران همان کدملی خوانده می‌شود */
-function ibSeedBuildWaiting(rows, phoneMap) {
-  const list = Array.isArray(rows) ? rows : [];
-  const text = v => String(v == null ? "" : v).trim();
-  const num = v => { const n = Number(text(v).replace(/[,٬\s]/g, "")); return Number.isFinite(n) ? n : 0; };
-  const month = (() => {
-    for (const r of list.slice(0, 5)) for (const c of (r || [])) {
-      const m = text(c).match(/^(\d{4})(\d{2})$/);
-      if (m) return m[1] + "/" + m[2];
+/* مشتریان در انتظار: هر مشتری که در شیت «سرمایه گذاران» ردیفی بدون طرح دارد (جلوی مشخصاتش طرحی
+   مشخص نشده) در انتظار است — مبلغش جمع ردیف‌های بدون طرح خودش، تاریخش جدیدترین تاریخ آن ردیف‌ها
+   و صندوق/حسابش از همان ردیف آخر؛ ممکن است در طرح‌های قبلی هم سرمایه‌گذاری کرده باشد */
+function ibSeedBuildWaiting(investorRows, phoneMap) {
+  const num = v => { const n = Number(String(v == null ? "" : v).replace(/[,٬\s]/g, "")); return Number.isFinite(n) ? n : 0; };
+  const map = new Map();
+  for (const r of (Array.isArray(investorRows) ? investorRows : [])) {
+    if (!r) continue;
+    const name = String(r[1] || "").trim();
+    const amount = num(r[4]);
+    if (!name || !(amount > 0)) continue;
+    const rawPlan = String(r[6] || "").trim();
+    if (rawPlan && rawPlan !== "0") continue;
+    const nid = digits(r[2] || "");
+    const k = nidKey(nid) || "n:" + softKey(name);
+    if (!map.has(k)) map.set(k, { key: k, name, nid, mobile: "", amount: 0, date: "", fund: "", note: "" });
+    const c = map.get(k);
+    if (!c.nid && nid) c.nid = nid;
+    const mob = ibFixMobile(r[3] || "");
+    if (!c.mobile && mob) c.mobile = mob;
+    if (!c.mobile && phoneMap) c.mobile = phoneMap.get(k) || "";
+    c.amount += Math.round(amount * IB_SEED_TOMAN);
+    const date = ibSeedDateText(r[0]);
+    const normDate = ibPlanDateOk(date) || date;
+    const fund = String(r[5] || "").trim();
+    const note = String(r[7] || "").trim();
+    if (normDate && normDate >= c.date) {
+      c.date = normDate;
+      if (fund) c.fund = fund;
+      if (note) c.note = note;
+    } else if (!c.fund && fund) {
+      c.fund = fund;
     }
-    return "";
-  })();
-  const hIdx = list.findIndex(r => {
-    const cells = (r || []).map(text);
-    return cells.some(c => /نام و نام خانوادگی/.test(c)) && cells.some(c => /مبلغ آزاد/.test(c));
-  });
-  if (hIdx < 0) return [];
-  const head = list[hIdx].map(text);
-  const col = re => head.findIndex(c => re.test(c));
-  const cName = col(/نام و نام خانوادگی/), cNid = col(/کدملی|کد ملی/), cPlan = col(/نام طرح/), cAmt = col(/مبلغ آزاد/);
-  if (cName < 0 || cNid < 0 || cAmt < 0) return [];
-  const out = [], seen = new Set();
-  list.slice(hIdx + 1).forEach(r => {
-    if (!r) return;
-    const name = text(r[cName]), nid = digits(r[cNid]), amount = num(r[cAmt]);
-    const rawPlan = cPlan >= 0 ? text(r[cPlan]) : "";
-    const target = /^0+$/.test(rawPlan) ? "" : rawPlan;
-    if (!name || nid.length !== 10 || !(amount > 0)) return;
-    const key = nid + "|" + softKey(target);
-    if (seen.has(key)) return;
-    seen.add(key);
-    out.push({
-      id: "wait-seed-" + String(out.length + 1),
-      name, nid, mobile: (phoneMap && phoneMap.get(nidKey(nid))) || "", amount, target,
-      note: month ? "مبلغ آزاد " + month.replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]) : "",
-      date: month ? month + "/01" : "",
-      status: "waiting", planName: "", transferredAt: "", source: "seed"
-    });
-  });
-  return out;
+  }
+  return [...map.values()].map(c => ({
+    id: "wait-seed-" + (c.nid || String(map.size && [...map.keys()].indexOf(c.key) + 1)),
+    name: c.name, nid: c.nid, mobile: c.mobile || (phoneMap && phoneMap.get(c.key)) || "",
+    amount: c.amount, target: "", note: c.note || "", fund: c.fund || "",
+    date: c.date || "", status: "waiting", planName: "", transferredAt: "", source: "seed"
+  }));
 }
 /* فهرست کامل سرمایه‌گذاران از شیت «سرمایه گذاران» اکسل داخلی (همهٔ ردیف‌ها، با یا بدون طرح) */
 function ibSeedBuildInvestors(investorRows, plans) {
@@ -7644,29 +7667,21 @@ async function ibSeedLoad(force) {
           if (k && m && !phoneMap.has(k)) phoneMap.set(k, m);
         }
       }
-      const waitSheet = allSheets.find(s => /آزاد/.test(String(s.name || "")));
-      const waitSeed = waitSheet ? ibSeedBuildWaiting(waitSheet.rows, phoneMap) : [];
+      /* مشتریان در انتظار: هر مشتری شیت سرمایه‌گذاران که ردیفی بدون طرح دارد؛ رکوردهای دستی کاربر دست‌نخورده می‌مانند */
+      const waitSeed = invListSheet ? ibSeedBuildWaiting(invListSheet.rows, phoneMap) : [];
       if (waitSeed.length) {
-        const curWait = readWaitList().map(r => Object.assign({}, r));
-        const keyOf = r => nidKey(r && r.nid) + "|" + softKey(r && r.target);
-        const have = new Map(curWait.map(r => [keyOf(r), r]));
-        let changedWait = false;
-        for (const s of waitSeed) {
-          const ex = have.get(keyOf(s));
-          if (ex) {
-            /* رکوردهای قدیمیِ همین داده: مبلغ و همراه و تاریخ درست از اکسل روی همان رکورد می‌نشیند */
-            if (String(ex.source || "seed") !== "user") {
-              if (Number(ex.amount) !== Number(s.amount)) { ex.amount = s.amount; changedWait = true; }
-              if (!ibFixMobile(ex.mobile) && ibFixMobile(s.mobile)) { ex.mobile = s.mobile; changedWait = true; }
-              if (!String(ex.date || "").trim() && s.date) { ex.date = s.date; changedWait = true; }
-            }
-            continue;
-          }
-          curWait.push(s);
-          have.set(keyOf(s), s);
-          changedWait = true;
-        }
-        if (changedWait) writeWaitList(curWait);
+        const isSeedRec = r => r && (r.source === "seed" || String(r.id || "").startsWith("wait-seed"));
+        const nk = r => nidKey(r && r.nid) || "n:" + softKey(r && r.name);
+        const curWait = readWaitList();
+        const keep = curWait.filter(r => !isSeedRec(r));
+        const userKeys = new Set(keep.map(nk));
+        const oldSeed = new Map(curWait.filter(isSeedRec).map(r => [nk(r), r]));
+        const rebuilt = waitSeed.filter(s => !userKeys.has(nk(s))).map(s => {
+          const old = oldSeed.get(nk(s));
+          return old ? Object.assign({}, s, { id: old.id || s.id }) : s;
+        });
+        const nextWait = keep.concat(rebuilt);
+        if (JSON.stringify(nextWait) !== JSON.stringify(curWait)) writeWaitList(nextWait);
       }
       /* فهرست کامل سرمایه‌گذاران (همهٔ ردیف‌های شیت «سرمایه گذاران»، با یا بدون طرح) */
       if (invListSheet) {

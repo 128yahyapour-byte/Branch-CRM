@@ -139,11 +139,24 @@ function setupTray() {
   } catch (e) { console.log("tray unavailable:", e.message); }
 }
 
-function enableAutoStart() {
+/* ---------- اجرای خودکار با روشن شدن ویندوز: پیش‌فرض روشن است و در هر اجرا برقرار می‌ماند؛
+   اگر کاربر در تنظیمات خاموشش کند، در فایل تنظیم می‌ماند و دیگر خودبه‌خود روشن نمی‌شود ---------- */
+const autostartPrefFile = () => path.join(app.getPath("userData"), "autostart.json");
+const readAutostartPref = async () => {
+  const j = await readJSON(autostartPrefFile(), {});
+  return j && typeof j.enabled === "boolean" ? j.enabled : true;
+};
+async function enableAutoStart() {
   if (!app.isPackaged) return;
   try {
+    if (!(await readAutostartPref())) return;
     app.setLoginItemSettings({ openAtLogin: true, path: process.execPath, args: ["--tray"] });
   } catch (e) { console.log("autostart skipped:", e.message); }
+}
+function readAutostartState() {
+  let registered = false;
+  try { registered = app.getLoginItemSettings().openAtLogin; } catch { /* نسخه‌های قدیمی ویندوز */ }
+  return { registered };
 }
 
 /* ---------- یادآورها (الارم‌ها): ذخیره در AppData و اعلان ویندوز ---------- */
@@ -318,6 +331,13 @@ app.whenReady().then(async () => {
   /* آرشیو گزارش‌ها: در پوشه داده خود نرم‌افزار (AppData) نگه‌داری می‌شود؛ فقط اضافه می‌شود و حذف ندارد */
   ipcMain.handle("archive:list", async () => (await readJSON(archiveFile(), { items: [] })).items || []);
   ipcMain.handle("app:version", () => app.getVersion());
+  ipcMain.handle("autostart:get", async () => Object.assign({ enabled: await readAutostartPref(), supported: app.isPackaged }, readAutostartState()));
+  ipcMain.handle("autostart:set", async (e, on) => {
+    const enabled = Boolean(on);
+    try { await fsp.writeFile(autostartPrefFile(), JSON.stringify({ enabled, at: new Date().toISOString() })); } catch { /* نادیده گرفته می‌شود */ }
+    try { app.setLoginItemSettings({ openAtLogin: enabled, path: process.execPath, args: enabled ? ["--tray"] : [] }); } catch (err) { console.log("autostart set skipped:", err && err.message); }
+    return Object.assign({ enabled }, readAutostartState());
+  });
   ipcMain.handle("update:install", () => {
     try { if (shellUpdater) shellUpdater.quitAndInstall(); } catch { /* بستن دستی هم نصب می‌کند */ }
   });

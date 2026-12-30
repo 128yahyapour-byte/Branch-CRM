@@ -29,5 +29,7 @@ contextBridge.exposeInMainWorld("desktop", {
   showMainWindow: () => ipcRenderer.invoke("window:show-main"),
   hideCalendar: () => ipcRenderer.invoke("calendar:hide"),
   onUpdateStatus: cb => ipcRenderer.on("update:status", (e, s) => { try { if (typeof cb === "function") cb(s); } catch { /* نادیده گرفته می‌شود */ } }),
-  updateInstallNow: () => ipcRenderer.invoke("update:install")
+  updateInstallNow: () => ipcRenderer.invoke("update:install"),
+  autostartGet: () => ipcRenderer.invoke("autostart:get"),
+  autostartSet: on => ipcRenderer.invoke("autostart:set", on)
 });
