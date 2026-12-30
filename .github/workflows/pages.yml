@@ -18,23 +18,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Fetch iBCrowd seed workbooks (private repo — first-load seed bundled with the site)
-        env:
-          KB_SOURCE_TOKEN: ${{ secrets.KB_SOURCE_TOKEN }}
-        run: |
-          if [ -z "$KB_SOURCE_TOKEN" ]; then
-            echo "KB_SOURCE_TOKEN تنظیم نشده است؛ فایل‌های اکسل اولیه همراه سایت منتشر نمی‌شوند."
-            exit 0
-          fi
-          for f in ibcrowd-site.xlsx ibcrowd-internal.xlsx; do
-            if curl -fsSL -H "Authorization: Bearer $KB_SOURCE_TOKEN" \
-              "https://raw.githubusercontent.com/128yahyapour-byte/excel-analysis/main/seed/$f" -o "$f"; then
-              echo "fetched $f"
-            else
-              echo "WARN: $f دریافت نشد"
-              rm -f "$f"
-            fi
-          done
       - name: Install build dependencies
         run: npm install --no-audit --no-fund
       - name: Build site (obfuscated app bundle, no entry gate)
