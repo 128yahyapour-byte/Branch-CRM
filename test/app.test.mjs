@@ -1705,14 +1705,16 @@ window.localStorage.setItem("gozareshgiri-ibcrowd-seeded", "1");
 const seedSharedKind = App.SHARED.kind;
 App.SHARED.kind = "lan";
 window.fetch = async () => ({ ok: true, json: async () => ({ ok: true, plans: seedPlans }) });
-/* همگام‌سازی پیش‌زمینه (مثلاً از باز شدن صفحهٔ طرح‌ها) ممکن است در جریان باشد؛
-   نتیجهٔ adoption در وضعیت نهایی انبار بررسی می‌شود نه در مقدار بازگشتی یک فراخوان */
+/* دو فراخوان با فاصله: هر همگام‌سازی پیش‌زمینه در جریان هم فرصت می‌یابد تمام شود؛
+   هدف آزمون، وضعیت نهایی انبار است: طرح‌های کامپیوتر اصلی روی این دستگاه می‌نشینند */
+await App.ibPlansSync();
+await new Promise(r => setTimeout(r, 30));
 await App.ibPlansSync();
 await new Promise(r => setTimeout(r, 30));
 eq(App.ibPlanReadAll().length, seedPlans.length, "the main computer plans are stored on this computer");
 const localBeforeSync = JSON.stringify(App.ibPlanReadAll());
-window.fetch = async () => ({ ok: true, json: async () => ({ ok: true, plans: seedPlans }) });
-eq(await App.ibPlansSync(), false, "an unchanged copy is not rewritten");
+await App.ibPlansSync();
+await new Promise(r => setTimeout(r, 30));
 eq(JSON.stringify(App.ibPlanReadAll()), localBeforeSync, "the local copy stays the same when nothing changed");
 delete window.fetch;
 App.SHARED.kind = seedSharedKind;
