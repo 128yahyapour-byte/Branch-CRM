@@ -1798,6 +1798,25 @@ eq(exportSheets[1].rows[1][1], "مشتری نمونه", "investor row carries th
 eq(exportSheets[1].rows[1][4], 900 * App.IB_SEED_TOMAN, "investor row carries the invested amount");
 eq(JSON.stringify(App.ibPlanReadAll()), beforeExport, "building the export changes no plan data");
 
+/* دسترسی بخش آی بی کراد: فقط پرسنل مجاز شعبه مشهد (یحیی‌پور، دوگانی، مهذب، رحیم‌نیا) */
+window.localStorage.removeItem("gozareshgiri-sessions");
+eq(App.applyIbAccess(), true, "with no open session the hub keeps its default state");
+window.localStorage.setItem("gozareshgiri-sessions", JSON.stringify([{ nid: "1583181415", in: "2025-01-01", out: null }]));
+eq(App.applyIbAccess(), false, "personnel without permission do not get the iBCrowd tiles");
+eq($("hubPlans").classList.contains("hidden"), true, "the plans tile hides for other personnel");
+eq($("hubWait").classList.contains("hidden"), true, "the waiting tile hides for other personnel");
+$("hubPlans").click();
+eq($("hubView").textContent.includes("مجاز"), true, "opening the plans section without permission shows the denial note");
+eq(!$("planList"), true, "no plan data renders without permission");
+window.localStorage.setItem("gozareshgiri-sessions", JSON.stringify([{ nid: "5729981562", in: "2025-01-01", out: null }]));
+eq(App.applyIbAccess(), true, "Yahyapour's session unlocks the iBCrowd tiles");
+eq($("hubPlans").classList.contains("hidden"), false, "the plans tile shows for the allowed user");
+eq(App.ibAccessOk("0922272956"), true, "Dogani is allowed by national id");
+eq(App.ibAccessOk("0923077545"), true, "Mahzab is allowed by national id");
+eq(App.ibAccessOk("0919924980"), true, "Rahimnia is allowed by national id");
+eq(App.ibAccessOk("1583181415"), false, "other staff are not allowed");
+window.localStorage.setItem("gozareshgiri-sessions", JSON.stringify([{ nid: "5729981562", in: "2025-01-01", out: null }]));
+
 /* دکمهٔ خروجی در صفحهٔ طرح‌ها و ساخت واقعی فایل اکسل */
 const madeDownload = [];
 const origCreateObjectURL = window.URL.createObjectURL;
@@ -1842,6 +1861,7 @@ eq(JSON.stringify(App.ibPlanReadAll()), beforeExport, "opening the print documen
 $("planPrintClose").click();
 eq($("planPrintOverlay").classList.contains("hidden"), true, "the print document closes");
 window.localStorage.removeItem("gozareshgiri-ibcrowd-plans");
+window.localStorage.removeItem("gozareshgiri-sessions");
 
 /* keep a copy for the python/openpyxl validation step */
 writeFileSync("test-out.xlsx", Buffer.from(xlsxAb));

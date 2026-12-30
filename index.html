@@ -5291,6 +5291,30 @@ $("checklistSave").onclick = () => {
 const SESSION_KEY = "gozareshgiri-sessions";
 const readSessions = () => { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "[]"); } catch { return []; } };
 const writeSessions = list => { try { localStorage.setItem(SESSION_KEY, JSON.stringify(list)); } catch { /* محدودیت حافظه نادیده گرفته می‌شود */ } };
+/* ---------- دسترسی بخش آی بی کراد: فقط پرسنل مجاز شعبه مشهد (یحیی‌پور، دوگانی، مهذب، رحیم‌نیا) ---------- */
+const IB_ACCESS_NIDS = ["5729981562", "0922272956", "0923077545", "0919924980"];
+const ibAccessOk = nid => {
+  const k = nidKey(nid);
+  if (!k) return false;
+  if (IB_ACCESS_NIDS.some(x => nidKey(x) === k)) return true;
+  const name = expertName(nid);
+  return Boolean(name) && ["یحیی پور", "دوگانی", "مهذب", "رحیم نیا"].some(s => softKey(name).includes(softKey(s)));
+};
+/* کاربر در حال کارِ همین دستگاه: آخرین ورودی که هنوز خارج نشده است.
+   کاشی‌های آی بی کراد فقط برای کاربر مجاز دیده می‌شوند؛ وقتی جلسه‌ای باز نیست، منو اصلاً نمایش داده نمی‌شود
+   پس حالت پیش‌فرض دست‌نخورده می‌ماند */
+const ibAccessOpenNid = () => { const open = readSessions().find(s => !s.out); return open && open.nid ? open.nid : ""; };
+const applyIbAccess = () => {
+  const nid = ibAccessOpenNid();
+  const ok = !nid || ibAccessOk(nid);
+  ["hubPlans", "hubWait"].forEach(id => { const el = $(id); if (el) el.classList.toggle("hidden", !ok); });
+  return ok;
+};
+const openIbDenied = () => {
+  $("hubView").classList.remove("hidden");
+  $("hubView").innerHTML = "<h3>طرح‌های آی بی کراد</h3>" +
+    '<p class="hub-note">این بخش فقط برای پرسنل مجاز شعبه مشهد (یحیی‌پور، دوگانی، مهذب و رحیم‌نیا) نمایش داده می‌شود. با کد ملی یکی از افراد مجاز وارد شوید.</p>';
+};
 function startHub() {
   $("wizard").classList.add("hidden");
   $("reportView").classList.add("hidden");
@@ -5299,6 +5323,7 @@ function startHub() {
   $("hubLogin").classList.remove("hidden");
   $("hubView").classList.add("hidden");
   $("hubNid").value = "";
+  applyIbAccess();
   $("hubNid").focus();
 }
 const endHubSession = () => {
@@ -5315,6 +5340,7 @@ $("hubLoginForm").addEventListener("submit", e => {
   list.unshift({ nid, name, in: new Date().toISOString(), out: null });
   writeSessions(list);
   $("hubName").textContent = name;
+  applyIbAccess();
   $("hubLogin").classList.add("hidden");
   $("hubMenu").classList.remove("hidden");
   $("hubView").classList.add("hidden");
@@ -6191,6 +6217,7 @@ function crowdTransferApply(plans, planId, rec, day) {
   return { ok: true, investor, raised: newRaised, remaining: crowdRemaining({ capacity: t.capacity, required: t.required, raised: newRaised }), planName: t.name };
 }
 $("hubWait").onclick = () => {
+  if (!applyIbAccess()) { openIbDenied(); return; }
   $("hubView").classList.remove("hidden");
   let editing = null;      /* رکورد در حال ویرایش */
   let transferFor = null;  /* رکورد در حال انتقال به طرح */
@@ -8131,8 +8158,8 @@ $("planPrintGo").onclick = () => {
   window.addEventListener("afterprint", restore);
   try { window.print(); } catch (e) { restore(); }
 };
-$("hubPlans").onclick = () => openIbPlansPage();
-if (window.App) Object.assign(window.App, { IB_PLANS_STORE_KEY, IB_PLAN_RAISING, ibPlanReadAll, ibPlanWriteAll, ibPlanValidate, ibPlanSave, ibPlanDateOk, openIbPlansPage, openIbPlanForm, IB_PLAN_NEAR_DAYS, IB_PLAN_SHARE_CAP_PERCENT, ibPlanProgressNum, ibPlanShareCap, ibPlanDaysLeft, ibPlanAlerts, ibPlanAlertsAll, ibPlanActionCardHtml, ibPlanProgressHtml, ibInvestPreview, ibInvestWarnings, ibInvestValidate, ibInvestAdd, ibPlanInvestorsHtml, openIbPlanPage, IB_PLAN_DONE, IB_PLAN_SETTLE_OPTIONS, ibPlanIsDone, ibPlanReadyToComplete, ibPlanFundingSummary, ibPlanGapText, ibPlanComplete, ibPlanReopen, ibPlanSetSettlement, ibPlansDoneHtml, IB_SEED_FILES, IB_SEED_TOMAN, ibSeedNorm, ibSeedBuildPlans, ibSeedLoad, ibPlansFilter, ibPlanFilterMatch, ibPlansListHtml, ibPlansSync, ibPlansExportSheets, ibPlanPrintHtml, openPlanPrint, closePlanPrint, ibSeedLoadedBefore, ibSeedPlansFromSite, ibSeedMergePlans });
+$("hubPlans").onclick = () => { if (!applyIbAccess()) { openIbDenied(); return; } openIbPlansPage(); };
+if (window.App) Object.assign(window.App, { IB_PLANS_STORE_KEY, IB_PLAN_RAISING, ibPlanReadAll, ibPlanWriteAll, ibPlanValidate, ibPlanSave, ibPlanDateOk, openIbPlansPage, openIbPlanForm, IB_PLAN_NEAR_DAYS, IB_PLAN_SHARE_CAP_PERCENT, ibPlanProgressNum, ibPlanShareCap, ibPlanDaysLeft, ibPlanAlerts, ibPlanAlertsAll, ibPlanActionCardHtml, ibPlanProgressHtml, ibInvestPreview, ibInvestWarnings, ibInvestValidate, ibInvestAdd, ibPlanInvestorsHtml, openIbPlanPage, IB_PLAN_DONE, IB_PLAN_SETTLE_OPTIONS, ibPlanIsDone, ibPlanReadyToComplete, ibPlanFundingSummary, ibPlanGapText, ibPlanComplete, ibPlanReopen, ibPlanSetSettlement, ibPlansDoneHtml, IB_SEED_FILES, IB_SEED_TOMAN, ibSeedNorm, ibSeedBuildPlans, ibSeedLoad, ibPlansFilter, ibPlanFilterMatch, ibPlansListHtml, ibPlansSync, ibPlansExportSheets, ibPlanPrintHtml, openPlanPrint, closePlanPrint, ibSeedLoadedBefore, ibSeedPlansFromSite, ibSeedMergePlans, ibAccessOk, applyIbAccess });
 </script>
 </body>
 </html>
