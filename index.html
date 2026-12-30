@@ -7175,8 +7175,9 @@ const IB_SEED_TOMAN = 10000000; /* ستون‌های مبلغ اکسل داخل�
 /* نمایش مبالغ ماژول آی بی کراد: یک میلیارد تومان و بیشتر با «میلیارد»، کمتر از آن با «میلیون» (هر میلیارد تومان = ۱۰ میلیارد ریال) */
 const ibTomanNum = rial => {
   const r = Number(rial) || 0;
-  if (Math.abs(r) >= 10 * IB_SEED_TOMAN) {
-    const v = Math.round((r / (10 * IB_SEED_TOMAN)) * 100) / 100;
+  const billion = 1000 * IB_SEED_TOMAN;
+  if (Math.abs(r) >= billion) {
+    const v = Math.round((r / billion) * 100) / 100;
     return v.toLocaleString("en-US", { maximumFractionDigits: 2 }) + " میلیارد";
   }
   const v = Math.round((r / IB_SEED_TOMAN) * 100) / 100;
