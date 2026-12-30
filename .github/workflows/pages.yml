@@ -20,18 +20,6 @@ jobs:
           node-version: 22
       - name: Install build dependencies
         run: npm install --no-audit --no-fund
-      - name: Fetch public site-export workbook (private seed repo)
-        env:
-          KB_SOURCE_TOKEN: ${{ secrets.KB_SOURCE_TOKEN }}
-        run: |
-          if [ -z "$KB_SOURCE_TOKEN" ]; then
-            echo "KB_SOURCE_TOKEN تنظیم نشده است؛ اکسل خروجی سایت منتشر نمی‌شود و دادهٔ اولیهٔ طرح‌ها از نصاب پوسته می‌آید."
-            exit 0
-          fi
-          curl -fsSL -H "Authorization: Bearer $KB_SOURCE_TOKEN" \
-            "https://raw.githubusercontent.com/128yahyapour-byte/excel-analysis/main/seed/ibcrowd-site.xlsx" \
-            -o ibcrowd-site.xlsx \
-          || echo "WARN: خواندن اکسل خروجی سایت از مخزن خصوصی ممکن نشد؛ انتشار بدون آن ادامه می‌یابد."
       - name: Build site (obfuscated app bundle, no entry gate)
         run: node tools/build-site.mjs _site
       - name: Smoke-test built bundle

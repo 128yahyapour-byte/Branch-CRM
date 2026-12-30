@@ -1699,24 +1699,36 @@ eq($("planInvestors").textContent.includes("0123456789"), true, "the investor na
 eq($("planInvestors").textContent.includes("گنجینه زرین شهر"), true, "the investor fund shows in the investors table");
 eq($("planInvestors").textContent.includes("جمع"), true, "the investors table carries a total row");
 
-/* مسیر مشترک شبکهٔ شعبه: اگر روی این دستگاه طرحی نیست، طرح‌های سرور شعبه خوانده می‌شوند */
-const seedLocalBackup = window.localStorage.getItem("gozareshgiri-ibcrowd-plans");
+/* دادهٔ آی بی کراد روی کامپیوتر: طرح‌ها، سرمایه‌گذاران و مشتریان در انتظار از رایانهٔ اصلی شعبه (نه اینترنت) می‌آیند */
 window.localStorage.removeItem("gozareshgiri-ibcrowd-plans");
+window.localStorage.setItem("gozareshgiri-ibcrowd-seeded", "1");
 const seedSharedKind = App.SHARED.kind;
 App.SHARED.kind = "lan";
 window.fetch = async () => ({ ok: true, json: async () => ({ ok: true, plans: seedPlans }) });
-eq(await App.ibPlansSync(), true, "plans kept on the branch server are adopted when this device has none");
-eq(App.ibPlanReadAll().length, seedPlans.length, "the server plans are written into this device storage");
+eq(await App.ibPlansSync(), true, "plans kept on the branch main computer are adopted");
+eq(App.ibPlanReadAll().length, seedPlans.length, "the main computer plans are stored on this computer");
+const localBeforeSync = JSON.stringify(App.ibPlanReadAll());
+window.fetch = async () => ({ ok: true, json: async () => ({ ok: true, plans: seedPlans }) });
+eq(await App.ibPlansSync(), false, "an unchanged copy is not rewritten");
+eq(JSON.stringify(App.ibPlanReadAll()), localBeforeSync, "the local copy stays the same when nothing changed");
 delete window.fetch;
 App.SHARED.kind = seedSharedKind;
 
-/* نبود دادهٔ اولیه: پیام روشن و امکان تلاش دوباره */
+/* دادهٔ اولیه فقط یک‌بار خوانده می‌شود؛ پس از آن دیگر از سرور خوانده نمی‌شود */
+window.localStorage.removeItem("gozareshgiri-ibcrowd-plans");
+let seedFetches = 0;
+window.fetch = async () => { seedFetches++; return { ok: false, status: 404 }; };
+window.localStorage.setItem("gozareshgiri-ibcrowd-seeded", "1");
+eq(await App.ibSeedLoad(), false, "the seed is never read again after its first load");
+eq(seedFetches, 0, "no server request is made for the seed once it is marked loaded");
+window.localStorage.removeItem("gozareshgiri-ibcrowd-seeded");
 window.localStorage.removeItem("gozareshgiri-ibcrowd-plans");
 eq(await App.ibSeedLoad(), false, "reading seed files without fetch fails clearly");
 $("hubPlans").click();
 eq($("hubView").textContent.includes("بارگذاری نشد"), true, "missing seed files give a clear note on the plans page");
 eq(!!$("planSeedBtn"), true, "the note offers loading the seed again");
-if (seedLocalBackup) window.localStorage.setItem("gozareshgiri-ibcrowd-plans", seedLocalBackup);
+delete window.fetch;
+window.localStorage.removeItem("gozareshgiri-ibcrowd-seeded");
 
 /* خروجی اکسل و چاپ سرمایه‌گذاران طرح: دو شیت «طرح‌ها» و «سرمایه‌گذاران»، سند چاپی با سرصفحه، و بی‌طرفی خروجی */
 window.localStorage.removeItem("gozareshgiri-ibcrowd-plans");

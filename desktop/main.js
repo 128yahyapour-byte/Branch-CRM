@@ -22,6 +22,12 @@ const alarmsFile = () => path.join(app.getPath("userData"), "alarms.json");
 const readJSON = async (file, fallback) => {
   try { return JSON.parse(await fsp.readFile(file, "utf8")); } catch { return fallback; }
 };
+/* دادهٔ اولیهٔ طرح‌های آی بی کراد فقط یک بار از سرور خوانده می‌شود و بعد از آن روی همین کامپیوتر می‌ماند */
+const ibSeedFile = () => path.join(app.getPath("userData"), "ibcrowd-seeded.json");
+const readIbSeedFlag = async () => {
+  const j = await readJSON(ibSeedFile(), {});
+  return Boolean(j && j.seeded);
+};
 
 const gotSingleInstance = app.requestSingleInstanceLock();
 if (!gotSingleInstance) app.quit();
@@ -169,18 +175,25 @@ async function checkAlarms() {
 }
 
 /* اگر هنوز هیچ نسخه‌ای کش نشده، نسخه داخل نصاب به‌عنوان پشتیبان کپی می‌شود؛
-   اکسل‌های دادهٔ اولیهٔ طرح‌ها هم هر بار اگر در کش نباشند از نصاب کپی می‌شوند */
+   اکسل‌های دادهٔ اولیهٔ طرح‌ها فقط تا پیش از نخستین بارگذاری از نصاب کپی می‌شوند و پس از آن
+   از کش (که روی شبکه سرو می‌شود) حذف می‌مانند؛ همهٔ داده‌های آی بی کراد روی کامپیوتر نگه داشته می‌شود */
 async function ensureCache() {
   const dir = cacheDir();
   const bundled = path.join(process.resourcesPath || __dirname, "site");
-  if (!fs.existsSync(bundled)) return;
+  const seeded = await readIbSeedFlag();
   await fsp.mkdir(dir, { recursive: true });
+  if (seeded) {
+    for (const f of ["ibcrowd-internal.xlsx", "ibcrowd-site.xlsx"]) {
+      try { await fsp.rm(path.join(dir, f), { force: true }); } catch { /* فایلی نبود */ }
+    }
+  }
+  if (!fs.existsSync(bundled)) return;
   const hasApp = fs.existsSync(path.join(dir, "index.html"));
   for (const f of fs.readdirSync(bundled)) {
     const dst = path.join(dir, f);
-    /* اکسل دادهٔ اولیه هرگز از وب نمی‌آید؛ همیشه از خود نصاب، در صورت نبودن در کش */
+    /* اکسل دادهٔ اولیه هرگز از وب نمی‌آید؛ فقط بار اول از خود نصاب کپی می‌شود */
     if (/\.xlsx$/i.test(f)) {
-      if (!fs.existsSync(dst)) await fsp.copyFile(path.join(bundled, f), dst);
+      if (!seeded && !fs.existsSync(dst)) await fsp.copyFile(path.join(bundled, f), dst);
       continue;
     }
     if (hasApp) continue;
@@ -196,10 +209,16 @@ async function updateFromWeb() {
   const dir = cacheDir();
   const current = await readJSON(path.join(dir, "manifest.json"), null);
   if (current && current.files && current.files.app === manifest.files.app && current.files.gate === manifest.files.gate) return false;
-  for (const f of ["index.html", manifest.files.gate, manifest.files.app, manifest.files.icon, manifest.files.touchIcon, manifest.files.font, manifest.files.internal, manifest.files.site].filter(Boolean)) {
+  /* اکسل‌های دادهٔ اولیه دیگر از سرور گرفته نمی‌شوند؛ دادهٔ آی بی کراد روی خود کامپیوتر است */
+  for (const f of ["index.html", manifest.files.gate, manifest.files.app, manifest.files.icon, manifest.files.touchIcon, manifest.files.font].filter(Boolean)) {
     const r = await net.fetch(SOURCE + f + "?t=" + Date.now(), { cache: "no-store" });
     if (!r.ok) throw new Error(f + " HTTP " + r.status);
     await fsp.writeFile(path.join(dir, f), Buffer.from(await r.arrayBuffer()));
+  }
+  if (await readIbSeedFlag()) {
+    for (const f of ["ibcrowd-internal.xlsx", "ibcrowd-site.xlsx"]) {
+      try { await fsp.rm(path.join(dir, f), { force: true }); } catch { /* فایلی نبود */ }
+    }
   }
   await fsp.writeFile(path.join(dir, "manifest.json"), JSON.stringify(manifest, null, 2));
   return true;
@@ -315,21 +334,38 @@ app.whenReady().then(async () => {
   };
   ipcMain.handle("notes:get", async () => readDiscNotes());
   ipcMain.handle("notes:set", async (e, key, text) => setDiscNote(key, text));
-  /* طرح‌های آی بی کراد: فهرست طرح‌ها و سرمایه‌گذاران روی رایانهٔ اصلی شعبه نگه داشته می‌شود
-     و از شبکه به سایر سیستم‌ها هم داده می‌شود */
+  /* آی بی کراد (طرح‌ها، سرمایه‌گذاران، مشتریان در انتظار) روی همین کامپیوتر (رایانهٔ اصلی شعبه) نگه داشته می‌شود
+     و از شبکه به سایر سیستم‌های شعبه هم داده می‌شود؛ هیچ داده‌ای به اینترنت نمی‌رود */
   const ibPlansFile = () => path.join(app.getPath("userData"), "ibcrowd-plans.json");
-  const cleanIbPlans = list => (Array.isArray(list) ? list : []).filter(p => p && typeof p === "object").slice(0, 5000);
+  const cleanIbList = list => (Array.isArray(list) ? list : []).filter(p => p && typeof p === "object").slice(0, 5000);
   const readIbPlans = async () => {
-    const raw = await readJSON(ibPlansFile(), { plans: [] });
-    return cleanIbPlans(Array.isArray(raw) ? raw : (raw && raw.plans));
+    const raw = await readJSON(ibPlansFile(), { plans: [], waiting: [] });
+    const plans = Array.isArray(raw) ? raw : (raw && raw.plans);
+    const waiting = raw && !Array.isArray(raw) && Array.isArray(raw.waiting) ? raw.waiting : [];
+    return { plans: cleanIbList(plans), waiting: cleanIbList(waiting) };
   };
-  const writeIbPlans = async plans => {
-    const list = cleanIbPlans(plans);
-    await fsp.writeFile(ibPlansFile(), JSON.stringify({ plans: list }));
-    return list;
+  const writeIbPlans = async body => {
+    const prev = await readIbPlans();
+    const plans = cleanIbList(Array.isArray(body) ? body : (body && body.plans));
+    const waiting = body && !Array.isArray(body) && Array.isArray(body.waiting) ? cleanIbList(body.waiting) : prev.waiting;
+    await fsp.writeFile(ibPlansFile(), JSON.stringify({ plans, waiting }));
+    return { plans, waiting };
   };
-  ipcMain.handle("ibcrowd:plans-get", async () => ({ plans: await readIbPlans() }));
-  ipcMain.handle("ibcrowd:plans-set", async (e, plans) => ({ ok: true, count: (await writeIbPlans(plans)).length }));
+  ipcMain.handle("ibcrowd:plans-get", async () => readIbPlans());
+  ipcMain.handle("ibcrowd:plans-set", async (e, body) => {
+    const saved = await writeIbPlans(body);
+    return { ok: true, count: saved.plans.length, waiting: saved.waiting.length };
+  });
+  /* پرچم «دادهٔ اولیه یک‌بار خوانده شد»: از آن پس فایل‌های اکسل اولیه از کش حذف می‌مانند و دیگر روی شبکه سرو نمی‌شوند */
+  ipcMain.handle("ibcrowd:seed-done", async () => {
+    try {
+      await fsp.writeFile(ibSeedFile(), JSON.stringify({ seeded: true, at: new Date().toISOString() }));
+      for (const f of ["ibcrowd-internal.xlsx", "ibcrowd-site.xlsx"]) {
+        try { await fsp.rm(path.join(cacheDir(), f), { force: true }); } catch { /* فایلی نبود */ }
+      }
+      return true;
+    } catch { return false; }
+  });
 
   /* تنظیمات: پوشه ذخیره گزارش‌ها روی دیسک کاربر (ساختار: گزارشات روزانه/شعبه/سال/ماه/روز/ساعت و شماره گزارش) */
   const settingsFile = () => path.join(app.getPath("userData"), "settings.json");
@@ -748,12 +784,12 @@ app.whenReady().then(async () => {
             if (req.method === "POST") {
               readBody(req, 8 * 1024 * 1024).then(async raw => {
                 const body = JSON.parse(raw || "{}");
-                const list = await writeIbPlans(body && (body.plans || body));
-                sendJson(res, 200, { ok: true, count: list.length });
+                const saved = await writeIbPlans(body);
+                sendJson(res, 200, { ok: true, count: saved.plans.length, waiting: saved.waiting.length });
               }).catch(() => { try { sendJson(res, 400, { ok: false }); } catch { /* پاسخ بسته شده */ } });
               return;
             }
-            readIbPlans().then(plans => sendJson(res, 200, { ok: true, plans })).catch(() => sendJson(res, 500, { ok: false, plans: [] }));
+            readIbPlans().then(d => sendJson(res, 200, { ok: true, plans: d.plans, waiting: d.waiting })).catch(() => sendJson(res, 500, { ok: false, plans: [], waiting: [] }));
             return;
           }
           /* API تبدیل و دستیار برای سایر سیستم‌های شعبه (همان مبدأ، بدون CORS) */

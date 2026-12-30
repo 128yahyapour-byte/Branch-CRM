@@ -92,13 +92,9 @@ writeFileSync(path.join(outDir, gateFile), gateJs);
 writeFileSync(path.join(outDir, "index.html"), indexPage);
 for (const icon of ICONS) if (existsSync(icon)) copyFileSync(icon, path.join(outDir, icon));
 
-/* دادهٔ اولیهٔ طرح‌های آی بی کراد: فقط خروجی سایت (دادهٔ عمومی فرصت‌های سرمایه‌گذاری) کنار صفحه منتشر می‌شود.
-   اکسل داخلی دادهٔ سرمایه‌گذاران (شخصی) را ندارد و در نصاب پوسته می‌رود؛ هرگز روی سایت عمومی منتشر نشود. */
+/* دادهٔ اولیهٔ طرح‌های آی بی کراد در نسخهٔ عمومی سایت منتشر نمی‌شود؛ دادهٔ آی بی کراد
+   همه روی کامپیوتر ذخیره می‌شود و فقط بار اول از نصاب پوسته خوانده می‌شود. */
 const dataFiles = {};
-if (existsSync("ibcrowd-site.xlsx")) {
-  copyFileSync("ibcrowd-site.xlsx", path.join(outDir, "ibcrowd-site.xlsx"));
-  dataFiles.site = "ibcrowd-site.xlsx";
-}
 
 /* مستقیم با node اجرا می‌شود (اسپاون npx.cmd در ویندوز بدون shell ممنوع است) */
 execFileSync(process.execPath, [require.resolve("javascript-obfuscator/bin/javascript-obfuscator"), appFile, gateFile, "--output", ".",
