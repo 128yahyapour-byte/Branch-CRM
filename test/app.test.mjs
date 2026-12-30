@@ -1660,26 +1660,25 @@ eq(seedPlan.investors[0].date, "1403/07/14", "investor dates in day/month/year b
 eq(seedPlan.investors[0].fund, "گنجینه زرین شهر", "the fund or bank of the investor is kept");
 eq(seedPlan.investors[0].note, "یادداشت نمونه", "the investor note is kept");
 eq(seedDonePlan.investors.length, 0, "a plan without investors stays empty");
-/* مشتریان در انتظار از شیت «آزاد هر ماه» اکسل داخلی */
-const seedFree = [
-  ["", "", "", "", "", "", "", "", "", "", ""],
-  ["", "تاریخ بدون اعشار وارد شود", "", "", "", "", "", "", "", "", ""],
-  ["", "140408", "", "", "", "", "", "", "", "", ""],
-  ["", "", "", "نام و نام خانوادگی ", "کدملی", "نام طرح", "مبلغ آزاد(ریال)", "", "", "", ""],
-  ["", "", "", "زهرا نمونه", "0940355043", "تکران مبرد 2", "5000000000", "", "", "", ""],
-  ["", "", "", "بدون مبلغ", "0938693921", "تکران مبرد 2", "", "", "", "", ""],
-  ["", "", "", "زهرا نمونه", "0940355043", "تکران مبرد 2", "5000000000", "", "", "", ""]
+/* مشتریان در انتظار: هر مشتری شیت سرمایه‌گذاران که ردیفی بدون طرح دارد، حتی اگر در طرح‌های قبلی سرمایه‌گذاری کرده باشد */
+const seedWaitRows = [
+  ["تاریخ جذب", "نام و نام خانوادگی ", "کدملی", "شماره همراه", "مبلغ", "حساب بانکی/ مبدا صندوق ", "", "ملاحضات", "مبلغ آزاد جذب شده (ریال)", "تعدادواحد", "Column1"],
+  ["14/07/1403", "مشتری منتظر", "0123456789", "", "100", "گنجینه - ملت", "", "یادداشت انتظار", "", ""],
+  ["15/07/1403", "مشتری منتظر", "0123456789", "09123456789", "50", "شهر", "", "", "", ""],
+  ["14/07/1403", "مشتری دارای طرح", "0987654321", "09121111111", "200", "ملت", "تکران مبرد 2", "", "", ""],
+  ["14/07/1403", "مشتری بی‌مبلغ", "0111111111", "09120000000", "", "شهر", "", "", "", ""]
 ];
-const seedWaiting = App.ibSeedBuildWaiting(seedFree);
-eq(seedWaiting.length, 1, "the free-amount sheet becomes the waiting customers list once");
-eq(seedWaiting[0].name, "زهرا نمونه", "the waiting customer name comes from the excel");
-eq(seedWaiting[0].nid, "0940355043", "the waiting customer national ID is kept");
-eq(seedWaiting[0].amount, 5000000000, "the waiting amount is kept in rial");
-eq(seedWaiting[0].target, "تکران مبرد 2", "the waiting customer carries the plan they want");
+const seedWaiting = App.ibSeedBuildWaiting(seedWaitRows, new Map([["123456789", "09123456789"]]));
+eq(seedWaiting.length, 1, "every customer with a no-plan row is one waiting customer");
+eq(seedWaiting[0].name, "مشتری منتظر", "the waiting customer name comes from the excel");
+eq(seedWaiting[0].nid, "0123456789", "the waiting customer national ID is kept");
+eq(seedWaiting[0].amount, 150 * App.IB_SEED_TOMAN, "the waiting amount sums every no-plan row of the customer");
+eq(seedWaiting[0].date, "1403/07/15", "the latest no-plan date becomes the waiting date");
+eq(seedWaiting[0].fund, "شهر", "the fund of the latest no-plan row comes with the waiting customer");
+eq(seedWaiting[0].mobile, "09123456789", "the waiting customer mobile comes from the investors sheet");
+eq(seedWaiting[0].note, "یادداشت انتظار", "the note of the no-plan rows is kept");
 eq(seedWaiting[0].status, "waiting", "a seeded waiting customer starts in waiting state");
-eq(App.ibSeedBuildWaiting([["بدون سرستون"]]).length, 0, "a sheet without the waiting header gives no waiting records");
-const seedWaitingPhone = App.ibSeedBuildWaiting(seedFree, new Map([["940355043", "09123456789"]]));
-eq(seedWaitingPhone[0].mobile, "09123456789", "the waiting customer mobile comes from the investors sheet");
+eq(App.ibSeedBuildWaiting([["بدون سرستون"]]).length, 0, "rows without a customer or amount give no waiting records");
 eq(App.ibFixMobile("9156255302"), "09156255302", "a 10-digit mobile gets its leading zero");
 /* فهرست کامل سرمایه‌گذاران و فهرست هوشمند مشتریان: هر مشتری یک سطر با طرح‌ها، مبلغ آزاد، در انتظار و صندوق/حساب */
 const seedInvList = App.ibSeedBuildInvestors(seedInvestors, seedPlans);
