@@ -1863,6 +1863,18 @@ eq($("planPrintOverlay").classList.contains("hidden"), true, "the print document
 window.localStorage.removeItem("gozareshgiri-ibcrowd-plans");
 window.localStorage.removeItem("gozareshgiri-sessions");
 
+/* به‌روزرسانی خود پوستهٔ ویندوزی: نوار «نسخهٔ تازه آماده است» و دکمهٔ نصب بی‌درنگ */
+window.desktop = { updateInstallNow: () => { updateInstallClicked++; } };
+let updateInstallClicked = 0;
+App.applyDesktopUpdateStatus({ state: "downloaded", version: "1.17.0" });
+eq(!!$("updateBar"), true, "the shell update banner appears when a new shell version is downloaded");
+eq($("updateBar").textContent.includes("1.17.0"), true, "the update banner names the new version");
+$("updateNowBtn").click();
+eq(updateInstallClicked, 1, "the install-now button asks the shell to install and relaunch");
+App.applyDesktopUpdateStatus({ state: "error" });
+eq(!$("updateBar"), true, "the update banner goes away when there is no pending update");
+delete window.desktop;
+
 /* keep a copy for the python/openpyxl validation step */
 writeFileSync("test-out.xlsx", Buffer.from(xlsxAb));
 console.log(failed === 0 ? "ALL TESTS PASSED" : failed + " FAILURES");

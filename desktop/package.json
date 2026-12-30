@@ -7,6 +7,9 @@
   "scripts": {
     "dist": "electron-builder --win nsis --publish never"
   },
+  "dependencies": {
+    "electron-updater": "6.6.2"
+  },
   "devDependencies": {
     "electron": "33.2.0",
     "electron-builder": "25.1.8"
@@ -15,6 +18,13 @@
     "appId": "ir.128y.report.desktop",
     "productName": "IB Daily Report",
     "directories": { "output": "dist" },
+    "files": ["main.js", "preload.js", "calendar.html", "occasions.js"],
+    "publish": {
+      "provider": "github",
+      "owner": "128yahyapour-byte",
+      "repo": "Branch-CRM",
+      "releaseType": "release"
+    },
     "files": ["main.js", "preload.js", "calendar.html", "occasions.js"],
     "extraResources": [
       { "from": "resources/site", "to": "site" },

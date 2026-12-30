@@ -29,6 +29,28 @@ const readIbSeedFlag = async () => {
   return Boolean(j && j.seeded);
 };
 
+/* ---------- به‌روزرسانی کامل خود پوسته: بعد از اولین نصب، هر نسخهٔ تازه از Releases گیت‌هاب
+   دانلود و در بستن برنامه بی‌سروصدا نصب می‌شود؛ دیگر نیازی به دانلود نصاب نیست ---------- */
+let shellUpdater = null;
+try { shellUpdater = require("electron-updater").autoUpdater; } catch (e) { console.log("shell updater unavailable:", e.message); }
+function setupShellUpdate() {
+  if (!shellUpdater) return;
+  try {
+    shellUpdater.autoDownload = true;
+    shellUpdater.autoInstallOnAppQuit = true;
+    shellUpdater.logger = console;
+    const tell = state => {
+      try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("update:status", state); } catch { /* پنجره بسته است */ }
+    };
+    shellUpdater.on("download-progress", p => tell({ state: "downloading", percent: Math.round((p && p.percent) || 0) }));
+    shellUpdater.on("update-downloaded", i => tell({ state: "downloaded", version: (i && i.version) || "" }));
+    shellUpdater.on("error", e => { console.log("shell update skipped:", e && e.message); tell({ state: "error" }); });
+    shellUpdater.checkForUpdates().catch(e => console.log("shell update skipped:", e && e.message));
+    const timer = setInterval(() => { shellUpdater.checkForUpdates().catch(() => {}); }, 3 * 60 * 60 * 1000);
+    if (typeof timer.unref === "function") timer.unref();
+  } catch (e) { console.log("shell update skipped:", e && e.message); }
+}
+
 const gotSingleInstance = app.requestSingleInstanceLock();
 if (!gotSingleInstance) app.quit();
 
@@ -288,6 +310,9 @@ app.whenReady().then(async () => {
   /* آرشیو گزارش‌ها: در پوشه داده خود نرم‌افزار (AppData) نگه‌داری می‌شود؛ فقط اضافه می‌شود و حذف ندارد */
   ipcMain.handle("archive:list", async () => (await readJSON(archiveFile(), { items: [] })).items || []);
   ipcMain.handle("app:version", () => app.getVersion());
+  ipcMain.handle("update:install", () => {
+    try { if (shellUpdater) shellUpdater.quitAndInstall(); } catch { /* بستن دستی هم نصب می‌کند */ }
+  });
   /* درخواست به سرویس‌های آی‌بی‌شاپ برای «تغییر رمز مشتری»: از خود برنامه فرستاده می‌شود تا محدودیت CORS مرورگر پیش نیاید.
      همان تابع برای سیستم‌های شبکهٔ شعبه هم از مسیر /api/ibshop استفاده می‌شود. */
   const ibshopRelay = async req => {
@@ -1002,6 +1027,7 @@ app.whenReady().then(async () => {
   startLanServer();
   setupTray();
   enableAutoStart();
+  setupShellUpdate();
   setInterval(checkAlarms, 15000);
   checkAlarms();
   app.on("activate", () => { showMainWindow(); });
