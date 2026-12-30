@@ -1745,7 +1745,7 @@ eq(exportSheets[0].rows.length, 1 + seedPlans.length, "plans sheet has one row p
 const exportedPlan = exportSheets[0].rows.find(r => r[0] === seedPlan.name);
 eq(exportedPlan[20], seedPlan.raised, "exported plan carries the raised amount");
 eq(exportedPlan[21], App.ibPlanProgressNum(seedPlan).pct, "exported plan carries the progress percentage");
-eq(exportedPlan[22], "بدون کسری و مازاد", "exported plan carries the deficit or surplus text");
+eq(exportedPlan[22], "کسری: " + (seedPlan.required - seedPlan.raised).toLocaleString("en-US") + " ریال", "exported plan carries the deficit or surplus text");
 eq(exportedPlan[23], "در حال جمع‌آوری", "exported plan carries its status");
 eq(exportedPlan[27], 1, "exported plan counts its investors");
 const exportSurplus = App.ibPlansExportSheets([Object.assign({}, doneBase, { raised: 1200000000 })])[0].rows[1][22];
