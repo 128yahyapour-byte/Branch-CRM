@@ -1961,11 +1961,17 @@
     .plan-wide { grid-column: 1 / -1; }
     .plan-list-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .plan-list-actions button { display: inline-flex; align-items: center; gap: 6px; }
-    /* جدول طرح‌ها: نام کامل چندخطی و با پهنای مشخص می‌نشیند تا ستون چسبان بقیهٔ ستون‌ها را نپوشاند */
-    .plan-list .wrap table th:first-child, .plan-list .wrap table td:first-child { width: 250px; min-width: 250px; max-width: 250px; white-space: normal; }
-    .plan-list .wrap table td:first-child { overflow-wrap: anywhere; }
+    /* جدول‌ها داخل کادر جا می‌شوند: متن ستون‌ها می‌شکند و پیمایش چپ‌وراست لازم نیست */
+    .wrap { overflow-x: hidden; }
+    .wrap table { width: 100%; }
+    .wrap table th, .wrap table td { white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
+    /* جدول طرح‌ها: ستون نام کوتاه و دکمه‌های عملیات */
+    .plan-list .wrap table th:first-child, .plan-list .wrap table td:first-child { width: 150px; min-width: 130px; max-width: 170px; }
     .plan-list .wrap button.plan-name-btn { display: block; width: 100%; white-space: normal; text-align: right; line-height: 1.8; }
     .plan-action-card ul.plan-action-list { max-height: 260px; overflow-y: auto; }
+    .plan-action-card li { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .plan-dismiss-btn { flex: none; min-height: 28px; padding: 2px 10px; font-size: 11.5px; border-radius: 999px; border: 1px solid #e0c68e; background: #fff; color: #77500a; font: inherit; font-weight: 700; cursor: pointer; }
+    .plan-dismiss-btn:hover { background: #fff6e3; }
     .plan-status { display: inline-block; border-radius: 999px; padding: 3px 10px; font-size: 11.5px; font-weight: 700; background: var(--gold-soft); color: var(--warn); border: 1px solid #ead9b5; }
     .plan-edit-btn { min-height: 34px; padding: 5px 12px; font-size: 12px; }
     .plan-row-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -7615,12 +7621,12 @@ function ibPlansListHtml() {
   const openAll = all.filter(p => !ibPlanIsDone(p));
   if (!openAll.length) return '<div class="none-ok">همهٔ طرح‌ها تکمیل شده‌اند؛ طرحی در حال جمع‌آوری نیست.</div>';
   const plans = openAll.filter(ibPlanFilterMatch).slice()
-    .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "fa"));
+    .sort((a, b) => String(a.shortName || a.name || "").localeCompare(String(b.shortName || b.name || ""), "fa"));
   if (!plans.length) return '<div class="none-ok">با این جست‌وجو یا صافی، طرحی در حال جمع‌آوری پیدا نشد.</div>';
   const rows = plans.map(p => {
     const s = ibPlanProgressNum(p);
     return [
-      '<button type="button" class="plan-name-btn" data-plan-open="' + escAttr(p.id) + '">' + escHtml(p.name || "—") + "</button>",
+      '<button type="button" class="plan-name-btn" data-plan-open="' + escAttr(p.id) + '" title="' + escAttr(p.name || "") + '">' + escHtml(p.shortName || p.name || "—") + "</button>",
       escHtml(p.symbol || "—"), escHtml(p.applicant || "—"), escHtml(p.category || "—"),
       money(Number(p.required) || 0), Number(p.minCapital) > 0 ? money(Number(p.minCapital)) : "—",
       Number(p.capacity) > 0 ? money(Number(p.capacity)) : "—",
@@ -7634,7 +7640,7 @@ function ibPlansListHtml() {
           : "") + "</div>"
     ];
   });
-  return table(["نام کامل", "نماد", "متقاضی", "دسته", "مبلغ مورد نیاز شعبه", "حداقل سرمایه", "ظرفیت", "جذب", "پیشرفت", "وضعیت", "شروع", "سررسید", "عملیات"], rows, [4, 5, 6, 7, 8]);
+  return table(["نام طرح", "نماد", "متقاضی", "دسته", "مبلغ مورد نیاز شعبه", "حداقل سرمایه", "ظرفیت", "جذب", "پیشرفت", "وضعیت", "شروع", "سررسید", "عملیات"], rows, [4, 5, 6, 7, 8]);
 }
 const ibPlanSettleCellHtml = p => {
   const options = IB_PLAN_SETTLE_OPTIONS.slice();
@@ -7650,10 +7656,10 @@ function ibPlansDoneHtml() {
   const allDone = ibPlanReadAll().filter(ibPlanIsDone);
   if (!allDone.length) return '<div class="none-ok">هنوز طرحی تکمیل نشده است.</div>';
   const done = allDone.filter(ibPlanFilterMatch).slice()
-    .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "fa"));
+    .sort((a, b) => String(a.shortName || a.name || "").localeCompare(String(b.shortName || b.name || ""), "fa"));
   if (!done.length) return '<div class="none-ok">با این جست‌وجو یا صافی، طرح تکمیل‌شده‌ای پیدا نشد.</div>';
   const rows = done.map(p => [
-    escHtml(p.name || "—"),
+    '<span title="' + escAttr(p.name || "") + '">' + escHtml(p.shortName || p.name || "—") + "</span>",
     money(ibPlanRaisedOf(p)),
     ibPlanGapText(p),
     escHtml(String(p.completedAt || "—").replace(/\d/g, n => "۰۱۲۳۴۵۶۷۸۹"[n])),
@@ -7733,6 +7739,24 @@ function openIbPlansPage() {
     bindSeedBtn();
   };
   bindSeedBtn();
+  /* دکمهٔ «رسیدگی شد» روی هر سطر کارت «نیاز به اقدام»: همان سطر دیگر نشان داده نمی‌شود */
+  const bindActionCard = () => {
+    const card = $("planActionCard");
+    if (!card) return;
+    card.onclick = e => {
+      const btn = e.target && e.target.closest ? e.target.closest("[data-alert-dismiss]") : null;
+      if (!btn) return;
+      ibPlanDismiss(btn.getAttribute("data-alert-dismiss"));
+      const holder = document.createElement("div");
+      holder.innerHTML = ibPlanActionCardHtml();
+      const next = holder.firstElementChild;
+      const old = $("planActionCard");
+      if (!next || !old) return;
+      old.replaceWith(next);
+      bindActionCard();
+    };
+  };
+  bindActionCard();
   $("planSearch").oninput = e => { ibPlansFilter.q = e.target.value || ""; renderLists(); };
   $("planStatusFilter").onchange = e => { ibPlansFilter.status = e.target.value || ""; renderLists(); };
   $("planCatFilter").onchange = e => { ibPlansFilter.category = e.target.value || ""; renderLists(); };
@@ -7942,16 +7966,27 @@ function ibPlanAlertsAll(plans) {
   const list = Array.isArray(plans) ? plans : ibPlanReadAll();
   return list.reduce((all, p) => all.concat(ibPlanAlerts(p)), []);
 }
+/* «رسیدگی شد»: اخطاری که کاربر رسیدگی کرده دیگر در کارت «نیاز به اقدام» نشان داده نمی‌شود */
+const IB_DISMISS_KEY = "gozareshgiri-ibcrowd-dismissed";
+const ibPlanDismissedList = () => { try { const v = JSON.parse(localStorage.getItem(IB_DISMISS_KEY) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
+const ibPlanDismiss = key => {
+  if (!key) return;
+  const list = ibPlanDismissedList();
+  if (list.includes(key)) return;
+  list.unshift(key);
+  try { localStorage.setItem(IB_DISMISS_KEY, JSON.stringify(list.slice(0, 1000))); } catch { /* محدودیت حافظه */ }
+};
 /* کارت «نیاز به اقدام» بالای فهرست طرح‌ها: اخطارها به‌ازای هر طرح یک‌جا و خلاصه می‌شوند
    (به‌جای یک سطر برای هر سرمایه‌گذار) تا فهرست طرح‌ها زیر صدها سطر گم نشود */
 function ibPlanActionCardHtml(plans) {
   /* فقط طرح‌های در حال جمع‌آوری نیاز به اقدام دارند؛ طرح‌های تکمیل‌شده در بخش خودشان‌اند */
   const source = Array.isArray(plans) ? plans : ibPlanReadAll().filter(p => p && !ibPlanIsDone(p));
+  const dismissed = new Set(ibPlanDismissedList());
   const alerts = ibPlanAlertsAll(source);
   const groups = new Map();
   for (const a of alerts) {
     const key = String(a.planId || a.planName || "");
-    if (!groups.has(key)) groups.set(key, { name: a.planName, surplus: null, deficit: null, below: 0, above: 0 });
+    if (!groups.has(key)) groups.set(key, { planId: String(a.planId || ""), name: a.planName, surplus: null, deficit: null, below: 0, above: 0 });
     const g = groups.get(key);
     if (a.kind === "surplus") g.surplus = a;
     else if (a.kind === "deficit") g.deficit = a;
@@ -7968,7 +8003,11 @@ function ibPlanActionCardHtml(plans) {
     if (g.deficit) { parts.push(escHtml(g.deficit.text)); kind = kind || "deficit"; }
     if (g.below) { parts.push("سهم " + fa(g.below) + " سرمایه‌گذار کمتر از حداقل سرمایه است."); kind = kind || "share"; }
     if (g.above) { parts.push("سهم " + fa(g.above) + " سرمایه‌گذار بیشتر از سقف مجاز است."); kind = kind || "share"; }
-    rows.push('<li data-alert-kind="' + escAttr(kind) + '"><b>' + escHtml(g.name) + ":</b> " + parts.join(" ") + "</li>");
+    /* کلید رسیدگی با تغییر اخطار عوض می‌شود تا اخطار تازه دوباره دیده شود */
+    const sig = [g.planId || g.name, g.surplus ? Number(g.surplus.amount) || 0 : "", g.deficit ? Number(g.deficit.amount) || 0 : "", g.below, g.above].join("|");
+    if (dismissed.has(sig)) continue;
+    rows.push('<li data-alert-kind="' + escAttr(kind) + '"><span class="pa-text"><b>' + escHtml(g.name) + ":</b> " + parts.join(" ") + "</span>" +
+      '<button type="button" class="plan-dismiss-btn" data-alert-dismiss="' + escAttr(sig) + '" title="این اخطار دیگر در این فهرست نشان داده نمی‌شود">رسیدگی شد</button></li>');
   }
   return '<section class="plan-action-card" id="planActionCard" aria-live="polite">' +
     '<h4><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>نیاز به اقدام</h4>' +
