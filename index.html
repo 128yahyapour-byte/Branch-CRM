@@ -6333,8 +6333,10 @@ $("hubWait").onclick = () => {
     const rows = hits.map(r => {
       const done = r.status === "transferred";
       const mobile = ibFixMobile(r.mobile) || phoneMap.get(nidKey(r.nid)) || "";
+      const dateMatch = String(r.date || "").match(/(1[2345]\d{2}\/\d{2})/);
+      const dateText = r.date || (dateMatch ? dateMatch[1] + "/01" : "");
       return [
-        escHtml(r.date ? pDigits(r.date) : "—"),
+        escHtml(dateText ? pDigits(dateText) : "—"),
         escHtml(r.name), nidCell(r.nid), escHtml(mobile || "—"), fmtRec(r),
         escHtml(r.target || "—"),
         escHtml(r.note || "—"),
@@ -6468,9 +6470,7 @@ $("hubWait").onclick = () => {
   ibPlansSync().then(() => {
     if (!$("waitList")) return;
     render();
-    if ((readWaitList().length && ibInvestorsReadAll().length) || ibSeedState.tried || ibSeedState.loading) return;
-    if (ibSeedAutoUpgradeTried && ibSeedLoadedBefore()) return;
-    ibSeedAutoUpgradeTried = true;
+    if ((readWaitList().length && ibInvestorsReadAll().length) || ibSeedState.loading) return;
     ibSeedLoad(ibPlanReadAll().length > 0).then(() => { if ($("waitList")) render(); });
   });
 };
@@ -7170,6 +7170,8 @@ const IB_SEED_FILES = { internal: "ibcrowd-internal.xlsx", site: "ibcrowd-site.x
 /* پشتیبان ابری برای مرورگرهای شبکه و سایت: همان دو فایل با همان بایت‌ها در KV ابر خود برنامه،
    با مسیر تصادفی و تأیید هش محتوا؛ فقط خواندنی */
 const IB_SEED_CLOUD = "https://gozareshgiri-seed.nova-999fce.workers.dev/k7f3a9c1e5b2d8406a19c3e7f2b5d814/";
+/* همان دو فایل اکسل که همراه خود سایت منتشر می‌شوند؛ پوستهٔ نصب‌شده که فایل را در کش محلی ندارد از همین‌جا می‌گیرد */
+const IB_SEED_WEB = "https://128yahyapour-byte.github.io/Branch-CRM/";
 const IB_SEED_DONE_KEY = "gozareshgiri-ibcrowd-seeded";
 const IB_SEED_TOMAN = 10000000; /* ستون‌های مبلغ اکسل داخلی به میلیون تومان‌اند؛ ضرب در این عدد ریال می‌شود */
 /* نمایش مبالغ ماژول آی بی کراد: یک میلیارد تومان و بیشتر با «میلیارد»، کمتر از آن با «میلیون» (هر میلیارد تومان = ۱۰ میلیارد ریال) */
@@ -7597,8 +7599,8 @@ async function ibSeedLoad(force) {
       }
       return null;
     };
-    const siteWb = await read([IB_SEED_FILES.site, IB_SEED_CLOUD + IB_SEED_FILES.site]);
-    const internalWb = await read([IB_SEED_FILES.internal, IB_SEED_CLOUD + IB_SEED_FILES.internal]);
+    const siteWb = await read([IB_SEED_FILES.site, IB_SEED_WEB + IB_SEED_FILES.site, IB_SEED_CLOUD + IB_SEED_FILES.site]);
+    const internalWb = await read([IB_SEED_FILES.internal, IB_SEED_WEB + IB_SEED_FILES.internal, IB_SEED_CLOUD + IB_SEED_FILES.internal]);
     const siteSheet = ((siteWb && siteWb.sheets) || [])[0];
     if (!siteSheet) throw new Error("خروجی سایت (" + IB_SEED_FILES.site + ") در دسترس نیست");
     let plans = [];
@@ -8012,7 +8014,7 @@ function openIbPlansPage() {
     if (!stillHere()) return;
     if (changed) { openIbPlansPage(); return; }
     /* اگر هنوز طرحی روی این کامپیوتر نیست، دادهٔ اولیه فقط یک‌بار از دو فایل اکسل خوانده می‌شود */
-    if (!ibPlanReadAll().length && !ibSeedState.tried && !ibSeedLoadedBefore()) {
+    if (!ibPlanReadAll().length && !ibSeedLoadedBefore() && !ibSeedState.loading) {
       const pending = ibSeedLoad();
       renderLists();
       pending.then(ok => {
@@ -8029,7 +8031,7 @@ function openIbPlansPage() {
       const staleAmounts = current.some(p => p && (p.source === "site" || p.source === "seed") && !p.planTotal);
       const noInvestorsList = !ibInvestorsReadAll().length;
       /* بارگذاری پیشین ناقص بوده (فقط خروجی سایت یا بدون سرمایه‌گذار یا مبالغ کهنه): اکسل داخلی دوباره خوانده و با همین کامپیوتر یک می‌شود */
-      const needsUpgrade = current.length && !ibSeedState.tried && !ibSeedState.loading && !ibSeedAutoUpgradeTried &&
+      const needsUpgrade = current.length && !ibSeedState.loading &&
         (!seededDone || ((!hasInvestors || staleAmounts || noInvestorsList) && seededPlans));
       if (needsUpgrade) {
         ibSeedAutoUpgradeTried = true;
@@ -8656,9 +8658,7 @@ function openIbInvestorsPage() {
   ibPlansSync().then(() => {
     if (!$("custList")) return;
     pageHtml();
-    if (ibInvestorsReadAll().length || ibSeedState.tried || ibSeedState.loading) return;
-    if (ibSeedAutoUpgradeTried && ibSeedLoadedBefore()) return;
-    ibSeedAutoUpgradeTried = true;
+    if (ibInvestorsReadAll().length || ibSeedState.loading) return;
     ibSeedLoad(ibPlanReadAll().length > 0).then(() => { if ($("custList")) pageHtml(); });
   });
 }
