@@ -7791,7 +7791,7 @@ function ibPlansListHtml() {
   const rows = plans.map(p => {
     const s = ibPlanProgressNum(p);
     return [
-      escHtml(p.startDate || "—"),
+      escHtml(p.startDate ? pDigits(p.startDate) : "—"),
       '<button type="button" class="plan-name-btn" data-plan-open="' + escAttr(p.id) + '" title="' + escAttr(p.name || "") + '">' + escHtml(p.shortName || p.name || "—") + "</button>",
       escHtml(p.symbol || "—"), escHtml(p.applicant || "—"), escHtml(p.category || "—"),
       ibTomanNum(p.required), Number(p.minCapital) > 0 ? ibTomanNum(p.minCapital) : "—",
@@ -7799,7 +7799,7 @@ function ibPlansListHtml() {
       ibTomanNum(s.raised),
       fa(s.pct) + "٪",
       '<span class="plan-status">' + escHtml(p.status || IB_PLAN_RAISING) + "</span>",
-      escHtml(p.endDate || "—"),
+      escHtml(p.endDate ? pDigits(p.endDate) : "—"),
       '<div class="plan-row-actions"><button type="button" class="secondary plan-edit-btn" data-plan-edit="' + escAttr(p.id) + '">ویرایش</button>' +
         (ibPlanReadyToComplete(p)
           ? '<button type="button" class="plan-complete-btn" data-plan-complete="' + escAttr(p.id) + '" title="ثبت تاریخ تکمیل و انتقال به طرح‌های جمع‌آوری‌شده"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>تکمیل طرح</button>'
@@ -7824,7 +7824,7 @@ function ibPlansDoneHtml() {
   const done = allDone.filter(ibDoneFilterMatch).slice().sort(ibPlanStartSort);
   if (!done.length) return '<div class="none-ok">با این جست‌وجو، طرح تکمیل‌شده‌ای پیدا نشد.</div>';
   const rows = done.map(p => [
-    escHtml(p.startDate || "—"),
+    escHtml(p.startDate ? pDigits(p.startDate) : "—"),
     '<button type="button" class="plan-name-btn" data-plan-open="' + escAttr(p.id) + '" title="' + escAttr(p.name || "") + '">' + escHtml(p.shortName || p.name || "—") + "</button>",
     ibTomanNum(ibPlanRaisedOf(p)),
     ibPlanGapText(p),
