@@ -18,22 +18,27 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           node tools/build-site.mjs desktop/resources/site
-      - name: Fetch iBCrowd seed workbooks (private repo — never published publicly)
-        env:
-          KB_SOURCE_TOKEN: ${{ secrets.KB_SOURCE_TOKEN }}
+      - name: Fetch iBCrowd seed workbooks (unguessable seed path, sha256-verified)
         shell: pwsh
         run: |
-          if ([string]::IsNullOrWhiteSpace($env:KB_SOURCE_TOKEN)) {
-            Write-Host "KB_SOURCE_TOKEN تنظیم نشده است؛ دادهٔ اولیهٔ طرح‌ها همراه نصاب نمی‌رود."
-            exit 0
+          $base = "https://gozareshgiri-seed.nova-999fce.workers.dev/k7f3a9c1e5b2d8406a19c3e7f2b5d814/"
+          $want = @{
+            "ibcrowd-internal.xlsx" = "8438ff4df4539522f05225a6039cdf3f256e5a48c2a4de2bbb40a82696a919d0"
+            "ibcrowd-site.xlsx" = "8edde32dbeb67bfebfa6c1b8f7b46448cf2e3a12785adf17f47c3e47652232ea"
           }
-          try {
-            $h = @{ Authorization = "Bearer $env:KB_SOURCE_TOKEN" }
-            Invoke-WebRequest -Headers $h -Uri "https://raw.githubusercontent.com/128yahyapour-byte/excel-analysis/main/seed/ibcrowd-internal.xlsx" -OutFile desktop/resources/site/ibcrowd-internal.xlsx
-            Invoke-WebRequest -Headers $h -Uri "https://raw.githubusercontent.com/128yahyapour-byte/excel-analysis/main/seed/ibcrowd-site.xlsx" -OutFile desktop/resources/site/ibcrowd-site.xlsx
-          } catch {
-            Write-Host "WARN: خواندن اکسل‌های دادهٔ اولیه ممکن نشد:" $_.Exception.Message
-            exit 0
+          foreach ($name in $want.Keys) {
+            try {
+              Invoke-WebRequest -Uri ($base + $name) -OutFile ("desktop/resources/site/" + $name) -TimeoutSec 120
+              $got = (Get-FileHash ("desktop/resources/site/" + $name) -Algorithm SHA256).Hash.ToLower()
+              if ($got -ne $want[$name]) {
+                Write-Host "WARN: هش $name با انتظار نمی‌خواند؛ فایل همراه نصاب نمی‌رود."
+                Remove-Item ("desktop/resources/site/" + $name) -Force
+              } else {
+                Write-Host "OK: $name با هش درست همراه نصاب می‌رود."
+              }
+            } catch {
+              Write-Host "WARN: خواندن $name ممکن نشد:" $_.Exception.Message
+            }
           }
       - name: Install desktop dependencies
         run: npm install --no-audit --no-fund
