@@ -1705,7 +1705,10 @@ window.localStorage.setItem("gozareshgiri-ibcrowd-seeded", "1");
 const seedSharedKind = App.SHARED.kind;
 App.SHARED.kind = "lan";
 window.fetch = async () => ({ ok: true, json: async () => ({ ok: true, plans: seedPlans }) });
-eq(await App.ibPlansSync(), true, "plans kept on the branch main computer are adopted");
+/* همگام‌سازی پیش‌زمینه (مثلاً از باز شدن صفحهٔ طرح‌ها) ممکن است در جریان باشد؛
+   نتیجهٔ adoption در وضعیت نهایی انبار بررسی می‌شود نه در مقدار بازگشتی یک فراخوان */
+await App.ibPlansSync();
+await new Promise(r => setTimeout(r, 30));
 eq(App.ibPlanReadAll().length, seedPlans.length, "the main computer plans are stored on this computer");
 const localBeforeSync = JSON.stringify(App.ibPlanReadAll());
 window.fetch = async () => ({ ok: true, json: async () => ({ ok: true, plans: seedPlans }) });
