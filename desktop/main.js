@@ -372,22 +372,24 @@ app.whenReady().then(async () => {
   const ibPlansFile = () => path.join(app.getPath("userData"), "ibcrowd-plans.json");
   const cleanIbList = list => (Array.isArray(list) ? list : []).filter(p => p && typeof p === "object").slice(0, 5000);
   const readIbPlans = async () => {
-    const raw = await readJSON(ibPlansFile(), { plans: [], waiting: [] });
+    const raw = await readJSON(ibPlansFile(), { plans: [], waiting: [], investors: [] });
     const plans = Array.isArray(raw) ? raw : (raw && raw.plans);
     const waiting = raw && !Array.isArray(raw) && Array.isArray(raw.waiting) ? raw.waiting : [];
-    return { plans: cleanIbList(plans), waiting: cleanIbList(waiting) };
+    const investors = raw && !Array.isArray(raw) && Array.isArray(raw.investors) ? raw.investors : [];
+    return { plans: cleanIbList(plans), waiting: cleanIbList(waiting), investors: cleanIbList(investors) };
   };
   const writeIbPlans = async body => {
     const prev = await readIbPlans();
     const plans = cleanIbList(Array.isArray(body) ? body : (body && body.plans));
     const waiting = body && !Array.isArray(body) && Array.isArray(body.waiting) ? cleanIbList(body.waiting) : prev.waiting;
-    await fsp.writeFile(ibPlansFile(), JSON.stringify({ plans, waiting }));
-    return { plans, waiting };
+    const investors = body && !Array.isArray(body) && Array.isArray(body.investors) && body.investors.length ? cleanIbList(body.investors) : prev.investors;
+    await fsp.writeFile(ibPlansFile(), JSON.stringify({ plans, waiting, investors }));
+    return { plans, waiting, investors };
   };
   ipcMain.handle("ibcrowd:plans-get", async () => readIbPlans());
   ipcMain.handle("ibcrowd:plans-set", async (e, body) => {
     const saved = await writeIbPlans(body);
-    return { ok: true, count: saved.plans.length, waiting: saved.waiting.length };
+    return { ok: true, count: saved.plans.length, waiting: saved.waiting.length, investors: saved.investors.length };
   });
   /* پرچم «دادهٔ اولیه یک‌بار خوانده شد»: از آن پس فایل‌های اکسل اولیه از کش حذف می‌مانند و دیگر روی شبکه سرو نمی‌شوند */
   ipcMain.handle("ibcrowd:seed-done", async () => {
@@ -818,11 +820,11 @@ app.whenReady().then(async () => {
               readBody(req, 8 * 1024 * 1024).then(async raw => {
                 const body = JSON.parse(raw || "{}");
                 const saved = await writeIbPlans(body);
-                sendJson(res, 200, { ok: true, count: saved.plans.length, waiting: saved.waiting.length });
+                sendJson(res, 200, { ok: true, count: saved.plans.length, waiting: saved.waiting.length, investors: saved.investors.length });
               }).catch(() => { try { sendJson(res, 400, { ok: false }); } catch { /* پاسخ بسته شده */ } });
               return;
             }
-            readIbPlans().then(d => sendJson(res, 200, { ok: true, plans: d.plans, waiting: d.waiting })).catch(() => sendJson(res, 500, { ok: false, plans: [], waiting: [] }));
+            readIbPlans().then(d => sendJson(res, 200, { ok: true, plans: d.plans, waiting: d.waiting, investors: d.investors })).catch(() => sendJson(res, 500, { ok: false, plans: [], waiting: [], investors: [] }));
             return;
           }
           /* API تبدیل و دستیار برای سایر سیستم‌های شعبه (همان مبدأ، بدون CORS) */

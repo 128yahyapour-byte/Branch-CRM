@@ -1525,7 +1525,7 @@ eq(["invName", "invNid", "invMobile", "invAmount", "invDate", "invFund", "invNot
 $("invName").value = "مشتری دوم";
 $("invNid").value = "0987654321";
 $("invMobile").value = "09351234567";
-$("invAmount").value = "200,000,000";
+$("invAmount").value = "20";
 $("invDate").value = todayJ;
 $("invFund").value = "صندوق تداوم";
 $("invNote").value = "چک رمزدار";
@@ -1542,7 +1542,7 @@ $("planInvestBtn").click();
 $("invName").value = "مشتری مازاد";
 $("invNid").value = "0987654322";
 $("invMobile").value = "09351234568";
-$("invAmount").value = "100,000,000";
+$("invAmount").value = "10";
 $("invDate").value = todayJ;
 submit("ibInvestForm");
 eq($("invConfirmBox").classList.contains("hidden"), false, "surplus over the capacity asks for confirmation");
@@ -1575,10 +1575,11 @@ const planDoneRows = [...window.document.querySelectorAll("#planDoneList tbody t
 eq(planDoneRows.length, 1, "the completed plan moves to the collected section");
 const planDoneCells = [...planDoneRows[0].querySelectorAll("td")].map(td => td.textContent.trim());
 eq(planDoneCells[0], "طرح تکمیل آزمایشی", "the collected row names the completed plan");
-eq(planDoneCells[1], "1,000,000,000 ریال", "the collected row shows the raised summary");
+eq(planDoneCells[1], "100", "the collected row shows the raised summary in million toman");
 eq(planDoneCells[2], "بدون کسری و مازاد", "the collected row shows no deficit or surplus for an exact fill");
 eq(planDoneCells[3], App.todayJalaliKey().replace(/\d/g, n => "۰۱۲۳۴۵۶۷۸۹"[n]), "the collected row shows the completion date");
 eq(planDoneCells[4], "۲", "the collected row shows the number of investors");
+eq(!!window.document.querySelector('#planDoneList [data-plan-open="cp1"]'), true, "the completed plan name opens its plan page with the investors");
 eq(window.document.querySelector('#planDoneList [data-settle-plan="cp1"]') !== null, true, "the completed row has a settlement status control");
 eq((window.document.querySelector('#planDoneList [data-settle-note="cp1"]') || {}).value, "", "the settlement note starts empty");
 /* ثبت وضعیت تسویه و یادداشت بعد از تکمیل */
@@ -1680,6 +1681,49 @@ eq(seedWaiting[0].amount, 5000000000, "the waiting amount is kept in rial");
 eq(seedWaiting[0].target, "تکران مبرد 2", "the waiting customer carries the plan they want");
 eq(seedWaiting[0].status, "waiting", "a seeded waiting customer starts in waiting state");
 eq(App.ibSeedBuildWaiting([["بدون سرستون"]]).length, 0, "a sheet without the waiting header gives no waiting records");
+/* فهرست کامل سرمایه‌گذاران و فهرست هوشمند مشتریان: هر مشتری یک سطر با طرح‌ها، مبلغ آزاد، در انتظار و صندوق/حساب */
+const seedInvList = App.ibSeedBuildInvestors(seedInvestors, seedPlans);
+eq(seedInvList.length, 1, "every investor row of the excel becomes a customer record");
+eq(seedInvList[0].freeAmount, 9000000000, "the free amount column is kept in rial");
+eq(seedInvList[0].planId, seedPlan.id, "the investor row links to its plan by excel plan name");
+eq(seedInvList[0].note, "یادداشت نمونه", "the excel note is kept as the investor description");
+const fb1 = App.ibFundBankSplit("گنجینه - ملت");
+eq(fb1.fund, "گنجینه", "the source fund is read before the dash");
+eq(fb1.bank, "ملت", "the payout bank is read after the dash");
+const fb2 = App.ibFundBankSplit("آزادشهر");
+eq(fb2.fund, "آزاد", "a free amount keeps its fund marker");
+eq(fb2.bank, "شهر", "the bank after the fund marker is the payout account");
+const fb3 = App.ibFundBankSplit("ملی");
+eq(fb3.bank, "ملی", "a single bank name is the payout account");
+window.localStorage.removeItem("gozareshgiri-ibcrowd-plans");
+window.localStorage.removeItem("gozareshgiri-ibcrowd-investors");
+window.localStorage.removeItem("gozareshgiri-ibcrowd-waiting");
+App.ibPlanWriteAll([Object.assign({}, seedPlan, { id: "c1", investors: [] }), Object.assign({}, seedPlan, { id: "c2", shortName: "طرح دوم", investors: [] })]);
+window.localStorage.setItem("gozareshgiri-ibcrowd-investors", JSON.stringify([
+  { name: "مشتری یکتا", nid: "0012345678", mobile: "09120000000", amount: 200000000, freeAmount: 50000000, date: "1404/01/01", fund: "گنجینه - ملت", plan: "طرح یک", planId: "c1" },
+  { name: "مشتری یکتا", nid: "0012345678", mobile: "09120000000", amount: 300000000, freeAmount: 0, date: "1404/02/01", fund: "گنجینه - ملت", plan: "طرح دوم", planId: "c2" }
+]));
+window.localStorage.setItem("gozareshgiri-ibcrowd-waiting", JSON.stringify([{ id: "w1", name: "مشتری یکتا", nid: "0012345678", mobile: "09120000000", amount: 100000000, target: "طرح بعدی", date: "1404/03/01", status: "waiting" }]));
+const cust = App.ibCustomersList();
+eq(cust.length, 1, "a customer with several investments and a waiting amount is one row");
+eq(cust[0].total, 500000000, "the customer row sums every investment");
+eq(cust[0].free, 50000000, "the customer row sums the free amounts");
+eq(cust[0].waiting, 100000000, "the customer row shows the waiting amount");
+eq(cust[0].plans.size, 2, "the customer row lists every plan they invested in");
+eq(cust[0].funds.join(","), "گنجینه", "the current fund is shown for the customer");
+eq(cust[0].banks.join(","), "ملت", "the payout bank is shown for the customer");
+$("hubInvestors").click();
+eq($("custList").textContent.includes("مشتری یکتا"), true, "the investors page lists the customer once");
+const custPlanCells = [...window.document.querySelectorAll("#custList .cust-plan")].map(el => el.textContent.trim());
+eq(custPlanCells.length, 2, "the customer row lists both plans once");
+eq(custPlanCells.some(t => t.includes("طرح یک") && t.includes("20")), true, "the first plan shows its amount in million toman");
+eq(custPlanCells.some(t => t.includes("طرح دوم") && t.includes("30")), true, "the second plan shows its amount in million toman");
+eq($("custSummary").textContent.includes("50 میلیون تومان"), true, "the summary totals the investments in million toman");
+eq($("custList").textContent.includes("10") && $("custList").textContent.includes("طرح بعدی"), true, "the row shows the waiting amount and the plan they wait for");
+eq($("custList").textContent.includes("ملت"), true, "the row shows where the amount is paid");
+window.localStorage.removeItem("gozareshgiri-ibcrowd-investors");
+window.localStorage.removeItem("gozareshgiri-ibcrowd-waiting");
+window.localStorage.removeItem("gozareshgiri-ibcrowd-plans");
 const seededShape = App.ibPlanValidate({
   name: seedPlan.name, required: seedPlan.required, minCapital: seedPlan.minCapital,
   startDate: seedPlan.startDate, endDate: seedPlan.endDate
@@ -1888,7 +1932,7 @@ eq($("planPrintOverlay").classList.contains("hidden"), false, "the print documen
 const printText = $("planPrintBody").textContent;
 eq(printText.includes(seedPlan.name), true, "the print document names the plan in its header");
 eq(printText.includes("تاریخ چاپ"), true, "the print document carries the print date");
-eq(printText.includes("جمع مبالغ") && printText.includes(App.money(900 * App.IB_SEED_TOMAN)), true, "the print document carries the total amount");
+eq(printText.includes("جمع مبالغ") && printText.includes("900 میلیون تومان"), true, "the print document carries the total amount in million toman");
 eq(printText.includes("مشتری نمونه") && printText.includes("تاریخ جذب") === false, true, "the print document lists the plan investors");
 eq($("planPrintBody").querySelectorAll("tbody tr").length, 2, "the print document has one row per investor plus the total row");
 eq(JSON.stringify(App.ibPlanReadAll()), beforeExport, "opening the print document changes no plan data");
