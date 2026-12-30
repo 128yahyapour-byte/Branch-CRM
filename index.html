@@ -8134,18 +8134,14 @@ function ibPlanAlerts(plan) {
       text: (days < 0 ? "مهلت گذشته" : "تا پایان مهلت " + fa(days) + " روز مانده") + " و جذب کمتر از حداقل سرمایه (" + ibTomanText(s.minCapital) + ") است؛ کسری: " + ibTomanText(short) + "."
     });
   }
-  const cap = ibPlanShareCap(p);
   for (const it of Array.isArray(p.investors) ? p.investors : []) {
     const amt = Number(it && it.amount) || 0;
     if (amt <= 0) continue;
     const who = String((it && it.name) || "—");
+    /* اخطار سقف مجاز سهم هر مشتری فعلاً برای همهٔ طرح‌ها خاموش است */
     if (s.minCapital > 0 && amt < s.minCapital) alerts.push({
       kind: "share", planId: id, planName: name, investor: who, amount: amt,
       text: "سهم «" + who + "» (" + ibTomanText(amt) + ") کمتر از حداقل سرمایه (" + ibTomanText(s.minCapital) + ") است."
-    });
-    else if (cap > 0 && amt > cap) alerts.push({
-      kind: "share", planId: id, planName: name, investor: who, amount: amt,
-      text: "سهم «" + who + "» (" + ibTomanText(amt) + ") بیشتر از سقف مجاز (" + ibTomanText(cap) + ") است."
     });
   }
   return alerts;
@@ -8190,7 +8186,6 @@ function ibPlanActionCardHtml(plans) {
     if (g.surplus) { parts.push(escHtml(g.surplus.text)); kind = "surplus"; }
     if (g.deficit) { parts.push(escHtml(g.deficit.text)); kind = kind || "deficit"; }
     if (g.below) { parts.push("سهم " + fa(g.below) + " سرمایه‌گذار کمتر از حداقل سرمایه است."); kind = kind || "share"; }
-    if (g.above) { parts.push("سهم " + fa(g.above) + " سرمایه‌گذار بیشتر از سقف مجاز است."); kind = kind || "share"; }
     /* کلید رسیدگی با تغییر اخطار عوض می‌شود تا اخطار تازه دوباره دیده شود */
     const sig = [g.planId || g.name, g.surplus ? Number(g.surplus.amount) || 0 : "", g.deficit ? Number(g.deficit.amount) || 0 : "", g.below, g.above].join("|");
     if (dismissed.has(sig)) continue;
@@ -8231,13 +8226,12 @@ function ibInvestPreview(plan, amount) {
     remaining: s.capacity > 0 ? Math.max(0, s.capacity - raised) : null
   };
 }
-/* اخطار سهم همین مشتری: کمتر از حداقل سرمایه یا بیشتر از سقف مجاز */
+/* اخطار سهم همین مشتری: کمتر از حداقل سرمایه (اخطار سقف مجاز فعلاً خاموش است) */
 function ibInvestWarnings(plan, amount) {
   const p = plan || {}, amt = Number(amount) || 0, out = [];
   if (!(amt > 0)) return out;
-  const min = Number(p.minCapital) || 0, cap = ibPlanShareCap(p);
+  const min = Number(p.minCapital) || 0;
   if (min > 0 && amt < min) out.push("مبلغ سهم این مشتری (" + ibTomanText(amt) + ") کمتر از حداقل سرمایهٔ طرح (" + ibTomanText(min) + ") است.");
-  if (cap > 0 && amt > cap) out.push("مبلغ سهم این مشتری (" + ibTomanText(amt) + ") بیشتر از سقف مجاز (" + ibTomanText(cap) + ") است.");
   return out;
 }
 /* اعتبارسنجی فرم ثبت سرمایه‌گذاری: نام، کدملی، همراه، مبلغ مثبت و تاریخ معتبر */
@@ -8350,7 +8344,6 @@ function renderIbPlanPage(planId) {
     ["ضمانت", plan.guarantee || "—"],
     ["ظرفیت", Number(plan.capacity) > 0 ? ibTomanText(Number(plan.capacity)) : "—"],
     ["مازاد", Number(plan.excess) > 0 ? ibTomanText(Number(plan.excess)) : "—"],
-    ["سقف مجاز سهم هر مشتری", ibTomanText(ibPlanShareCap(plan))],
     ["جذب", ibTomanText(ibPlanRaisedOf(plan))],
     ["درصد پیشرفت", fa(ibPlanProgressNum(plan).pct) + "٪"],
     ["تعداد سرمایه‌گذاران", fa(Array.isArray(plan.investors) ? plan.investors.length : 0)],

@@ -1453,17 +1453,17 @@ eq(App.ibPlanAlerts(Object.assign({}, invBase, { id: "ip4", raised: 40000000, en
 eq(App.ibPlanAlerts(Object.assign({}, invBase, { id: "ip5", raised: 40000000, endDate: endFar })).some(a => a.kind === "deficit"), false, "deficit far from the deadline is not flagged");
 eq(App.ibPlanAlerts(Object.assign({}, invBase, { id: "ip6", raised: 100000000, endDate: endNear })).some(a => a.kind === "deficit"), false, "no deficit once raised reaches the minimum capital");
 
-/* سهم هر مشتری: کمتر از حداقل سرمایه یا بیشتر از سقف مجاز */
+/* سهم هر مشتری: کمتر از حداقل سرمایه؛ اخطار سقف مجاز فعلاً خاموش است */
 const sharePlan = Object.assign({}, invBase, { id: "ip7", investors: [
   { name: "مشتری کم", amount: 50000000 }, { name: "مشتری مجاز", amount: 200000000 }, { name: "مشتری زیاد", amount: 600000000 }
 ] });
 const shareAlerts = App.ibPlanAlerts(sharePlan).filter(a => a.kind === "share");
-eq(shareAlerts.length, 2, "below-minimum and above-cap shares are flagged and nothing else");
+eq(shareAlerts.length, 1, "only a share below the minimum is flagged while the cap alert is off");
 eq(shareAlerts.some(a => a.investor === "مشتری کم" && a.text.includes("کمتر از حداقل سرمایه")), true, "share below the minimum capital is flagged");
-eq(shareAlerts.some(a => a.investor === "مشتری زیاد" && a.text.includes("بیشتر از سقف مجاز")), true, "share above the allowed cap is flagged");
+eq(shareAlerts.some(a => a.investor === "مشتری زیاد"), false, "the cap alert is off for every plan");
 eq(shareAlerts.some(a => a.investor === "مشتری مجاز"), false, "a share inside the allowed range is not flagged");
 eq(App.ibInvestWarnings(invBase, 50000000).length, 1, "form warns about a share under the minimum");
-eq(App.ibInvestWarnings(invBase, 600000000).length, 1, "form warns about a share over the cap");
+eq(App.ibInvestWarnings(invBase, 600000000).length, 0, "form stays quiet about the share cap");
 eq(App.ibInvestWarnings(invBase, 200000000).length, 0, "form stays quiet for an allowed share");
 
 /* اعتبارسنجی و ثبت سرمایه‌گذاری */
