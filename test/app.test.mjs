@@ -1043,8 +1043,9 @@ eq(waitLook2.name, "مشتری منتظر", "lookup finds a customer already in 
 eq(waitLook2.waiting && waitLook2.waiting.id, "w-old", "lookup returns the waiting record of the same national ID");
 eq(App.ibWaitLookup("0000000000"), null, "an unknown national ID returns nothing");
 $("hubWait").click();
-eq($("waitDate").readOnly, true, "the entry date is automatic and not typed");
-eq(/^[۰-۹]{4}\/[۰-۹]{2}\/[۰-۹]{2}$/.test($("waitDate").value), true, "the entry date defaults to today in Persian digits");
+eq(!$("waitDate"), true, "the entry date is not asked from the customer anymore");
+eq(!$("waitTarget"), true, "the category or target plan field is removed from the form");
+eq(!!$("waitFund") && !!$("waitBank") && !!$("waitNid") && !!$("waitNote"), true, "the form keeps the money source, bank account, national ID and note");
 const waitFundOpts = [...$("waitFund").options].map(o => o.textContent);
 eq(waitFundOpts.includes("پول آزاد"), true, "the money source dropdown has «پول آزاد»");
 eq(waitFundOpts.includes("صندوق گنجینه زرین شهر") && waitFundOpts.includes("صندوق تداوم اطمینان تمدن"), true, "the money source dropdown lists the fund names");
@@ -1074,6 +1075,8 @@ eq(waitAfter[0].bank, "بانک شهر", "the bank account is saved with the rec
 eq(waitAfter[0].date, "1404/05/01", "the original entry date is kept when the record is updated");
 eq($("waitFormMsg").textContent.includes("بروز شد"), true, "the message says the waiting record was updated with the new information");
 eq($("waitList").textContent.includes("مبدأ پول") && $("waitList").textContent.includes("حساب بانکی"), true, "the waiting table shows the money source and bank account columns");
+eq($("waitList").textContent.includes("دسته یا طرح موردنظر"), false, "the waiting table no longer has the category or target plan column");
+eq($("waitList").textContent.includes("تاریخ ثبت"), true, "the waiting table still shows the automatic entry date");
 eq($("waitList").textContent.includes("صندوق تداوم اطمینان تمدن") && $("waitList").textContent.includes("بانک شهر"), true, "the row shows the full fund name and the bank account");
 $("waitNid").value = "0099999999";
 $("waitNid").dispatchEvent(new window.Event("input"));
@@ -1085,9 +1088,8 @@ $("waitBank").value = "بانک ملی";
 $("waitSave").click();
 const waitNew = JSON.parse(window.localStorage.getItem("gozareshgiri-ibcrowd-waiting") || "[]").find(r => r.nid === "0099999999");
 eq(!!waitNew, true, "a new waiting customer is saved");
-const todayShown = $("waitDate").value.replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
-eq(/^1\d{3}\/\d{2}\/\d{2}$/.test(todayShown), true, "the automatic date is a valid Jalali date in Persian digits");
-eq(waitNew && waitNew.date, todayShown, "the new record gets today's date automatically");
+eq(waitNew && waitNew.date, App.todayJalaliKey(), "the new record gets today's date automatically");
+eq(waitNew && waitNew.target, "", "the new record has no target plan since the customer is not asked for it");
 eq(waitNew && waitNew.fund, "پول آزاد", "the new record keeps the selected money source");
 eq(waitNew && waitNew.bank, "بانک ملی", "the new record keeps the bank account");
 for (const k of waitKeys) {
