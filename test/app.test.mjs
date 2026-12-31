@@ -1803,7 +1803,7 @@ eq(custPlanCells.length, 2, "the customer row lists both plans once");
 eq(custPlanCells.some(t => t.includes("طرح یک") && t.includes("20")), true, "the first plan shows its amount in million toman");
 eq(custPlanCells.some(t => t.includes("طرح دوم") && t.includes("30")), true, "the second plan shows its amount in million toman");
 eq($("custSummary").textContent.includes("50 میلیون تومان"), true, "the summary totals the investments in million toman");
-eq($("custList").textContent.includes("10") && $("custList").textContent.includes("طرح بعدی"), true, "the row shows the waiting amount and the plan they wait for");
+eq($("custList").textContent.includes("10") && !$("custList").textContent.includes("طرح بعدی"), true, "the row shows the waiting amount without a target plan line");
 eq($("custList").textContent.includes("ملت"), true, "the row shows where the amount is paid");
 window.localStorage.removeItem("gozareshgiri-ibcrowd-investors");
 window.localStorage.removeItem("gozareshgiri-ibcrowd-waiting");
