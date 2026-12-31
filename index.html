@@ -9171,6 +9171,17 @@ $("planPrintGo").onclick = () => {
    شکستن حروف؛ اگر جدول در کادر جا نشد ستون‌های متنی کوتاه می‌شوند و بقیه با پیمایش افقی می‌مانند؛
    با تغییر اندازهٔ پنجره، فول‌اسکرین یا بازشدن هر بخش، جدول‌ها دوباره resize می‌شوند ---------- */
 const TABLE_FIT_FLEX_CHARS = 28;
+/* محاسبهٔ پهنای ستون‌ها: اگر جدول در کادر جا شود، فضای اضافه بین همهٔ ستون‌ها به نسبت پهنای
+   طبیعی‌شان تقسیم می‌شود؛ اگر جا نشود، فقط ستون‌های متن‌بلند برای چندخطی‌شدن آزاد می‌مانند */
+function fitColumnWidths(nat, avail, flex) {
+  const total = nat.reduce((a, b) => a + b, 0);
+  if (total <= avail) {
+    const extra = Math.max(0, avail - total);
+    const widths = nat.map(w => (total > 0 ? Math.round((w + (extra * w) / total) * 100) / 100 : w));
+    return { fits: true, widths, keep: nat.map(() => true) };
+  }
+  return { fits: false, widths: nat.slice(), keep: nat.map((w, j) => !(flex && flex[j])) };
+}
 function fitTableColumns(tbl) {
   if (!tbl || !tbl.isConnected || !tbl.rows || !tbl.rows.length) return;
   const wrap = tbl.closest ? tbl.closest(".wrap") : null;
@@ -9213,13 +9224,12 @@ function fitTableColumns(tbl) {
   }
   tbl.classList.remove("tfit-measure");
   if (!nat.some(w => w > 0)) return;
-  const avail = Math.max(0, wrap.clientWidth - 2);
-  const totalNat = nat.reduce((a, b) => a + b, 0);
-  const fits = totalNat <= avail;
+  const avail = Math.max(0, wrap.clientWidth);
+  const layout = fitColumnWidths(nat, avail, flex);
   for (let j = 0; j < nCols; j++) {
     const col = cols.children[j];
-    const keep = fits || !flex[j];
-    col.style.width = keep ? nat[j] + "px" : "";
+    const keep = layout.keep[j];
+    col.style.width = keep ? layout.widths[j] + "px" : "";
     for (const r of rows) {
       const cell = r.cells[j];
       if (!cell) continue;
@@ -9228,7 +9238,7 @@ function fitTableColumns(tbl) {
     }
   }
   tbl.style.tableLayout = "auto";
-  tbl.style.width = fits ? totalNat + "px" : "100%";
+  tbl.style.width = "100%";
   tbl.classList.add("tfit-done");
 }
 const tableFitState = { ro: null, mo: null, queue: new Set(), timer: 0 };
@@ -9296,7 +9306,7 @@ function initTableFitter() {
 if (typeof document !== "undefined" && typeof window !== "undefined" && document.body) initTableFitter();
 $("hubPlans").onclick = () => { if (!applyIbAccess()) { openIbDenied(); return; } openIbPlansPage(); };
 $("hubInvestors").onclick = () => { if (!applyIbAccess()) { openIbDenied(); return; } openIbInvestorsPage(); };
-if (window.App) Object.assign(window.App, { IB_PLANS_STORE_KEY, IB_PLAN_RAISING, ibPlanReadAll, ibPlanWriteAll, ibPlanValidate, ibPlanSave, ibPlanDateOk, openIbPlansPage, openIbPlanForm, IB_PLAN_NEAR_DAYS, IB_PLAN_SHARE_CAP_PERCENT, ibPlanProgressNum, ibPlanShareCap, ibPlanDaysLeft, ibPlanAlerts, ibPlanAlertsAll, ibPlanActionCardHtml, ibPlanProgressHtml, ibInvestPreview, ibInvestWarnings, ibInvestValidate, ibInvestAdd, ibPlanInvestorsHtml, openIbPlanPage, IB_PLAN_DONE, IB_PLAN_SETTLE_OPTIONS, ibPlanIsDone, ibPlanReadyToComplete, ibPlanFundingSummary, ibPlanGapText, ibPlanComplete, ibPlanClose, ibPlanReopen, ibPlanSetSettlement, ibPlansDoneHtml, IB_SEED_FILES, IB_SEED_TOMAN, ibSeedNorm, ibSeedBuildPlans, ibSeedLoad, ibPlansFilter, ibPlanFilterMatch, ibPlansListHtml, ibPlansSync, ibPlansExportSheets, ibPlanPrintHtml, openPlanPrint, closePlanPrint, ibSeedLoadedBefore, ibSeedPlansFromSite, ibSeedMergePlans, ibSeedBuildWaiting, ibSeedBuildInvestors, ibAllInvestors, ibCustomersList, ibFundBankSplit, ibFundBankText, ibFixMobile, ibAutoCompletePlan, ibInvestorsReadAll, ibInvestorsWriteAll, IB_INVESTORS_KEY, ibTomanNum, ibTomanText, openIbInvestorsPage, openIbDonePlansPage, IB_PAY_SOURCES, ibWaitFundBank, ibWaitFundRaw, ibWaitLookup, todayJalaliKey, ibFormatMobile, ibMobileStatus, faNumberWords, ibAmountWords, fitTableColumns, scheduleTableFit, initTableFitter, ibAccessOk, applyIbAccess });
+if (window.App) Object.assign(window.App, { IB_PLANS_STORE_KEY, IB_PLAN_RAISING, ibPlanReadAll, ibPlanWriteAll, ibPlanValidate, ibPlanSave, ibPlanDateOk, openIbPlansPage, openIbPlanForm, IB_PLAN_NEAR_DAYS, IB_PLAN_SHARE_CAP_PERCENT, ibPlanProgressNum, ibPlanShareCap, ibPlanDaysLeft, ibPlanAlerts, ibPlanAlertsAll, ibPlanActionCardHtml, ibPlanProgressHtml, ibInvestPreview, ibInvestWarnings, ibInvestValidate, ibInvestAdd, ibPlanInvestorsHtml, openIbPlanPage, IB_PLAN_DONE, IB_PLAN_SETTLE_OPTIONS, ibPlanIsDone, ibPlanReadyToComplete, ibPlanFundingSummary, ibPlanGapText, ibPlanComplete, ibPlanClose, ibPlanReopen, ibPlanSetSettlement, ibPlansDoneHtml, IB_SEED_FILES, IB_SEED_TOMAN, ibSeedNorm, ibSeedBuildPlans, ibSeedLoad, ibPlansFilter, ibPlanFilterMatch, ibPlansListHtml, ibPlansSync, ibPlansExportSheets, ibPlanPrintHtml, openPlanPrint, closePlanPrint, ibSeedLoadedBefore, ibSeedPlansFromSite, ibSeedMergePlans, ibSeedBuildWaiting, ibSeedBuildInvestors, ibAllInvestors, ibCustomersList, ibFundBankSplit, ibFundBankText, ibFixMobile, ibAutoCompletePlan, ibInvestorsReadAll, ibInvestorsWriteAll, IB_INVESTORS_KEY, ibTomanNum, ibTomanText, openIbInvestorsPage, openIbDonePlansPage, IB_PAY_SOURCES, ibWaitFundBank, ibWaitFundRaw, ibWaitLookup, todayJalaliKey, ibFormatMobile, ibMobileStatus, faNumberWords, ibAmountWords, fitTableColumns, fitColumnWidths, scheduleTableFit, initTableFitter, ibAccessOk, applyIbAccess });
 </script>
 </body>
 </html>

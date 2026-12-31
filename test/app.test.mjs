@@ -1078,6 +1078,17 @@ eq(html.includes(".wrap table.tfit-done .tfit-keep { white-space: nowrap !import
 eq(html.includes('window.addEventListener("resize", () => scheduleTableFit(null));') && html.includes('document.addEventListener("fullscreenchange", () => scheduleTableFit(null));'), true, "tables resize again when the window or fullscreen changes");
 eq((() => { try { const t = window.document.querySelector("#planList table") || window.document.createElement("table"); App.fitTableColumns(t); return true; } catch { return false; } })(), true, "fitting a table never throws");
 eq((() => { try { window.dispatchEvent(new window.Event("resize")); return true; } catch { return false; } })(), true, "a window resize schedules the tables again");
+/* فضای اضافهٔ حالت فول‌اسکرین بین ستون‌ها تقسیم می‌شود و هیچ ستونی از نیازش کوچک‌تر نمی‌ماند */
+const fitWide = App.fitColumnWidths([100, 200, 100], 800, [false, true, false]);
+eq(fitWide.fits, true, "when the table fits the container the extra space is distributed");
+eq(Math.round(fitWide.widths.reduce((a, b) => a + b, 0)), 800, "the distributed widths fill the whole container width");
+eq(fitWide.widths.every((w, i) => w > [100, 200, 100][i]), true, "every column grows with its share of the extra width");
+eq(fitWide.keep.every(Boolean), true, "fitted columns keep their text on one line");
+const fitNarrow = App.fitColumnWidths([100, 300, 100], 350, [false, true, false]);
+eq(fitNarrow.fits, false, "when the container is narrower than the natural table the layout shrinks");
+eq(fitNarrow.widths[0] === 100 && fitNarrow.widths[2] === 100, true, "short columns keep their natural width");
+eq(fitNarrow.keep[1], false, "only the long-text column is allowed to wrap and shrink");
+eq(fitNarrow.keep[0] && fitNarrow.keep[2], true, "short columns are never squeezed");
 $("waitAmount").value = "500";
 $("waitAmount").dispatchEvent(new window.Event("input"));
 eq($("waitAmountWords").textContent.includes("پانصد میلیون تومان"), true, "typing an amount shows its words underneath at once");
