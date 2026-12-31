@@ -1298,7 +1298,7 @@ const calcAmountField = window.document.querySelector("#calcAmount");
 calcAmountField.value = "100000000";
 calcAmountField.dispatchEvent(new window.Event("input"));
 eq(calcAmountField.value, "100,000,000", "amount input groups digits by three while typing");
-eq(window.document.querySelector("#calcWords").textContent, "یکصد میلیون ریال", "amount is written in words under the input");
+eq(window.document.querySelector("#calcWords").textContent, "یکصد میلیون تومان", "amount is written in words under the input");
 eq(App.faWords(2500000), "دو میلیون و پانصد هزار", "number to words helper reads millions and thousands");
 const calcTableEl = window.document.querySelector("#calcTable table");
 eq(!!calcTableEl, true, "entering the amount fills the profit table at once");
@@ -1313,11 +1313,11 @@ const calcDaily = App.calcProfit(100000000, 1, 30, true).profit;
 const calcYearly = App.calcProfit(100000000, 365, 30, true).profit;
 const calcCells = [...calcRows[0].querySelectorAll("td")].map(td => td.textContent);
 eq(calcCells[0].includes("گنجینه زرین شهر"), true, "first row is the first fund");
-eq(calcCells[1], App.money(Math.round(calcDaily)), "daily profit of the fund uses the rate entered in settings");
-eq(calcCells[2], App.money(Math.round(calcDaily * 30)), "monthly profit is thirty days of the daily profit");
-eq(calcCells[3], App.money(Math.round(calcYearly)), "one-year profit compounds daily at the entered rate");
+eq(calcCells[1], App.calcMoney(calcDaily * 10), "daily profit of the fund uses the rate entered in settings");
+eq(calcCells[2], App.calcMoney(calcDaily * 30 * 10), "monthly profit is thirty days of the daily profit");
+eq(calcCells[3], App.calcMoney(calcYearly * 10), "one-year profit compounds daily at the entered rate");
 eq(calcCells[4], (Math.round(((calcYearly / 100000000) * 100) * 100) / 100).toLocaleString("fa-IR") + "٪", "effective annual rate in its own column");
-eq(calcCells[5], App.money(Math.round(calcYearly)), "effective annual profit amount sits beside the effective rate");
+eq(calcCells[5], App.calcMoney(calcYearly * 10), "effective annual profit amount sits beside the effective rate");
 /* جدول جداگانهٔ ای بی کراد: سود یک ماه، سه ماه و یک سال */
 const crowdTable = window.document.querySelector("#crowdCalc table");
 eq(!!crowdTable, true, "iB Crowd has its own calculation table");
@@ -1325,16 +1325,16 @@ const crowdHead = [...crowdTable.querySelectorAll("thead th")].map(th => th.text
 eq(crowdHead, ["طرح", "سود یک ماه", "سود سه ماه", "سود یک سال"], "iB Crowd table has one month, three months and one year profit");
 const crowdCells = [...crowdTable.querySelectorAll("tbody td")].map(td => td.textContent);
 eq(crowdCells[0].includes("ای بی کراد"), true, "crowd table names iB Crowd");
-eq(crowdCells[1], App.money(Math.round(App.calcProfit(100000000, 30, 36, false).profit)), "crowd one-month profit uses the rate changed in settings");
-eq(crowdCells[2], App.money(Math.round(App.calcProfit(100000000, 30, 36, false).profit * 3)), "crowd three-month profit is one-month profit times three");
-eq(crowdCells[3], App.money(Math.round(App.calcProfit(100000000, 365, 36, false).profit)), "crowd one-year profit follows the same rate");
+eq(crowdCells[1], App.calcMoney(App.calcProfit(100000000, 30, 36, false).profit * 10), "crowd one-month profit uses the rate changed in settings");
+eq(crowdCells[2], App.calcMoney(App.calcProfit(100000000, 30, 36, false).profit * 3 * 10), "crowd three-month profit is one-month profit times three");
+eq(crowdCells[3], App.calcMoney(App.calcProfit(100000000, 365, 36, false).profit * 10), "crowd one-year profit follows the same rate");
 const calcTadavomCells = [...calcRows[1].querySelectorAll("td")].map(td => td.textContent);
 eq(calcTadavomCells[0].includes("تداوم اطمینان تمدن"), true, "second row is the second fund");
-eq(calcTadavomCells[1], App.money(Math.round(App.calcProfit(100000000, 1, 38.9, true).profit)), "second fund profit follows its own entered rate");
-eq([...window.document.querySelectorAll("#calcTable tbody tr")[2].querySelectorAll("td")][1].textContent, App.money(Math.round(App.calcProfit(100000000, 1, 29.1, true).profit)), "third fund profit follows the rate saved from settings");
+eq(calcTadavomCells[1], App.calcMoney(App.calcProfit(100000000, 1, 38.9, true).profit * 10), "second fund profit follows its own entered rate");
+eq([...window.document.querySelectorAll("#calcTable tbody tr")[2].querySelectorAll("td")][1].textContent, App.calcMoney(App.calcProfit(100000000, 1, 29.1, true).profit * 10), "third fund profit follows the rate saved from settings");
 const calcBankCells = [...calcRows[4].querySelectorAll("td")].map(td => td.textContent);
 eq(calcBankCells[0].includes("سپردهٔ بانکی"), true, "bank deposit row closes the list of funds");
-eq(calcBankCells[1], App.money(Math.round(App.calcProfit(100000000, 1, 20, true).profit)), "bank deposit daily profit uses its own rate");
+eq(calcBankCells[1], App.calcMoney(App.calcProfit(100000000, 1, 20, true).profit * 10), "bank deposit daily profit uses its own rate");
 /* کلیدهای مدت نگهداری کنار کادر مبلغ: با هر انتخاب، ستون سود دوره در جدول عوض می‌شود */
 const calcPeriodBtns = [...window.document.querySelectorAll("#calcPeriodChips button[data-calc-days]")];
 eq(calcPeriodBtns.map(b => b.textContent.trim()), ["۱ ماه", "۳ ماه", "۶ ماه", "۱ سال"], "holding period keys sit next to the amount");
@@ -1342,7 +1342,7 @@ window.document.querySelector('#calcPeriodChips button[data-calc-days="90"]').cl
 const calcHead90 = [...window.document.querySelector("#calcTable table").querySelectorAll("thead th")].map(th => th.textContent.trim());
 eq(calcHead90[3], "سود ۳ ماه", "choosing a period changes the profit column of the table");
 const calcRow90 = [...window.document.querySelectorAll("#calcTable table tbody tr")[0].querySelectorAll("td")].map(td => td.textContent);
-eq(calcRow90[3], App.money(Math.round(App.calcProfit(100000000, 90, 30, true).profit)), "the table profits follow the selected period");
+eq(calcRow90[3], App.calcMoney(App.calcProfit(100000000, 90, 30, true).profit * 10), "the table profits follow the selected period");
 eq(window.document.querySelectorAll("#calcTable table tbody tr").length, 5, "the bank deposit row stays after the period changes");
 window.document.querySelector('#calcPeriodChips button[data-calc-days="365"]').click();
 calcAmountField.value = "";
@@ -1357,7 +1357,7 @@ calcAmountFresh.value = "100000000";
 calcAmountFresh.dispatchEvent(new window.Event("input"));
 const defaultRows = [...window.document.querySelectorAll("#calcTable tbody tr")];
 eq(defaultRows.length, 5, "every fund row is filled from the built-in rates with no settings at all");
-eq([...defaultRows[0].querySelectorAll("td")].map(td => td.textContent)[1], App.money(Math.round(App.calcProfit(100000000, 1, 29, true).profit)), "ganjineh uses its built-in default rate (29%)");
+eq([...defaultRows[0].querySelectorAll("td")].map(td => td.textContent)[1], App.calcMoney(App.calcProfit(100000000, 1, 29, true).profit * 10), "ganjineh uses its built-in default rate (29%)");
 
 /* تغییر رمز مشتری: همان دو صفحهٔ آی‌بی‌شاپ داخل برنامه، با درخواست واقعی به سرویس‌های خودش */
 eq(App.resetPasswordOf("5729981562"), "Aa5729981562@", "reset password follows the agreed pattern");

@@ -7097,8 +7097,8 @@ function calcProfit(principal, days, annualRatePercent, compounding) {
   return { principal: p, days: d, finalValue, profit: finalValue - p, dailyProfit: p * r / 365 };
 }
 const calcPct = v => (Math.round(Number(v) * 100) / 100).toLocaleString("fa-IR") + "٪";
-/* مبلغ سود در جدول ماشین حساب: بدون اعشار — سود روزانه عدد کسری می‌شود و اعشار آن خواندن را خراب می‌کند */
-const calcMoney = v => money(Math.round(Number(v) || 0));
+/* مبلغ سود در جدول ماشین حساب: تومان و بدون اعشار — محاسبه داخلی ریال است و نمایش تومان */
+const calcMoney = v => Math.round((Number(v) || 0) / 10).toLocaleString("en-US") + " تومان";
 /* ---------- مبلغ به حروف و سه‌رقم‌سه‌رقم برای کادر مبلغ ماشین حساب ---------- */
 const FA_ONES = ["", "یک", "دو", "سه", "چهار", "پنج", "شش", "هفت", "هشت", "نه"];
 const FA_TEENS = ["ده", "یازده", "دوازده", "سیزده", "چهارده", "پانزده", "شانزده", "هفده", "هجده", "نوزده"];
@@ -7137,8 +7137,8 @@ function openFundCalc() {
   $("hubView").classList.remove("hidden");
   $("hubView").innerHTML =
     "<h3>ماشین حساب صندوق‌ها</h3>" +
-    '<p class="hub-note">مبلغ را به ریال وارد کنید و مدت نگهداری را از کلیدهای زیر انتخاب کنید؛ سود روزانه، سود ماهانه، سود همان مدت، نرخ مؤثر و مبلغ سود مؤثر همهٔ صندوق‌ها یک‌جا نشان داده می‌شود و سود ای بی کراد برای یک ماه، سه ماه و یک سال در جدولی جدا محاسبه می‌شود. نرخ‌های پیش‌فرض همراه برنامه است و اگر نرخی عوض شود در «تنظیمات» به‌روز می‌شود.</p>' +
-    '<label class="field" for="calcAmount">مبلغ (ریال)</label>' +
+    '<p class="hub-note">مبلغ را به تومان وارد کنید و مدت نگهداری را از کلیدهای زیر انتخاب کنید؛ سود روزانه، سود ماهانه، سود همان مدت، نرخ مؤثر و مبلغ سود مؤثر همهٔ صندوق‌ها یک‌جا و به تومان نشان داده می‌شود و سود ای بی کراد برای یک ماه، سه ماه و یک سال در جدولی جدا محاسبه می‌شود. نرخ‌های پیش‌فرض همراه برنامه است و اگر نرخی عوض شود در «تنظیمات» به‌روز می‌شود.</p>' +
+    '<label class="field" for="calcAmount">مبلغ (تومان)</label>' +
     '<input class="control num" id="calcAmount" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="مثلاً 100,000,000">' +
     '<div class="muted" id="calcWords" aria-live="polite"></div>' +
     '<div class="chips" id="calcPeriodChips" role="group" aria-label="مدت نگهداری"></div>' +
@@ -7149,11 +7149,12 @@ function openFundCalc() {
   let rates = readFundRates();
   const amountNum = () => Number(digits($("calcAmount").value)) || 0;
   const draw = () => {
-    const amount = amountNum();
+    const amount = amountNum() * 10; /* ورودی تومان است؛ محاسبه داخلی ریال */
+    const toman = amount / 10;
     const days = calcState.days;
     const period = CALC_PERIODS.find(p => p[1] === days) || CALC_PERIODS[CALC_PERIODS.length - 1];
     const entered = CALC_FUNDS.filter(f => Number(rates[f.id]) > 0).length;
-    $("calcWords").textContent = amount > 0 ? faWords(amount) + " ریال" : "";
+    $("calcWords").textContent = toman > 0 ? faWords(toman) + " تومان" : "";
     $("calcBasis").textContent = "سپردهٔ بانکی با نرخ " + calcPct(CALC_BANK_RATE) + " · برای تغییر نرخ صندوق‌ها «تنظیم نرخ سود صندوق‌ها» را بزنید" +
       (entered < CALC_FUNDS.length ? " — نرخ " + fa(CALC_FUNDS.length - entered) + " صندوق هنوز وارد نشده است" : "");
     $("calcPeriodChips").innerHTML = CALC_PERIODS.map(([label, d]) =>
