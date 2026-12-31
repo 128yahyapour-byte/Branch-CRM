@@ -2351,7 +2351,7 @@ delete window.fetch;
 /* صفحهٔ اول: کارت اصلی با تاریخ امروز و دسته‌بندی موضوعی منو */
 eq($("hubToday").textContent.includes("امروز"), true, "the hero card names today's Jalali date and weekday");
 eq($("hubMenu").querySelectorAll(".hub-group").length, 4, "the hub menu groups its tiles by topic");
-eq($("hubMenu").querySelectorAll(".hub-grid.g-reports .hub-tile, .hub-grid.g-funds .hub-tile, .hub-grid.g-tools .hub-tile, .hub-grid.g-misc .hub-tile").length, 10, "every tile sits inside one of the topic groups");
+eq($("hubMenu").querySelectorAll(".hub-grid.g-reports .hub-tile, .hub-grid.g-funds .hub-tile, .hub-grid.g-tools .hub-tile, .hub-grid.g-misc .hub-tile").length, 11, "every tile sits inside one of the topic groups");
 eq($("hubNew").classList.contains("hub-hero"), true, "registering today's report is the primary hero action");
 
 /* keep a copy for the python/openpyxl validation step */
