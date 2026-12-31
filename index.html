@@ -2071,6 +2071,38 @@
     padding: 4px 12px; cursor: pointer; font: inherit; font-size: .82rem;
   }
   .update-bar button:hover { background: #d5e8e2; }
+
+  /* ---------- پنجرهٔ نمایش اطلاعات فول‌اسکرین، فرم‌ها هم‌اندازه و جدول‌های آی بی کراد مرتب ---------- */
+  @media screen {
+    main { max-width: none; width: 100%; margin: -32px 0 24px; padding: 0 14px; }
+    #hub .hub-card { max-width: none; width: 100%; min-height: calc(100vh - 150px); margin: 0 0 20px; border-radius: 14px; padding: clamp(16px, 1.6vw, 24px); }
+    .masthead .inner, .secnav .in { max-width: none; }
+    .wizard { grid-template-columns: minmax(190px, 230px) minmax(0, 1fr); }
+    /* همهٔ کادرهای فرم‌ها هم‌اندازه و تمام‌عرض ستون خودشان */
+    .scope-fields .control, .scope-fields textarea.control { width: 100%; }
+    .scope-fields textarea.control { min-height: 96px; resize: vertical; line-height: 1.9; }
+    .plan-wide { grid-column: 1 / -1; }
+    /* جدول‌های آی بی کراد: فاصلهٔ بازتر، متن روان و خانه‌های کوتاه بدون شکستن حروف */
+    .plan-list .wrap th, .plan-list .wrap td, #planInvestors .wrap th, #planInvestors .wrap td,
+    #waitList .wrap th, #waitList .wrap td, #invList .wrap th, #invList .wrap td, #custList .wrap th, #custList .wrap td {
+      white-space: normal; overflow-wrap: normal; word-break: normal; vertical-align: middle; padding: 11px 12px;
+    }
+    #waitList .wrap table td:nth-child(1), #waitList .wrap table th:nth-child(1),
+    #waitList .wrap table td:nth-child(4), #waitList .wrap table th:nth-child(4),
+    #waitList .wrap table td:nth-child(5), #waitList .wrap table th:nth-child(5),
+    #waitList .wrap table td:nth-child(9), #waitList .wrap table th:nth-child(9),
+    #waitList .wrap table td:nth-child(10), #waitList .wrap table th:nth-child(10),
+    #custList .wrap table td:nth-child(1), #custList .wrap table th:nth-child(1),
+    #custList .wrap table td:nth-child(3), #custList .wrap table th:nth-child(3),
+    #planInvestors .wrap table td:nth-child(1), #planInvestors .wrap table th:nth-child(1),
+    #planInvestors .wrap table td:nth-child(4), #planInvestors .wrap table th:nth-child(4),
+    #planInvestors .wrap table td:nth-child(5), #planInvestors .wrap table th:nth-child(5) {
+      white-space: nowrap; overflow-wrap: normal;
+    }
+    #waitList .wrap table td:nth-child(2), #waitList .wrap table th:nth-child(2) { min-width: 130px; }
+    #waitList .wrap table td:nth-child(6), #waitList .wrap table td:nth-child(7),
+    #custList .wrap table td:nth-child(8) { min-width: 130px; }
+  }
 </style>
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -6542,7 +6574,7 @@ $("hubWait").onclick = () => {
     '<div><label class="field" for="waitAmount">مبلغ (میلیون تومان)</label><input class="control num" id="waitAmount" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="مثلاً 500"></div>' +
     '<div><label class="field" for="waitFund">مبدأ پول</label><select class="control" id="waitFund"><option value="">— انتخاب صندوق —</option>' + payOpts + "</select></div>" +
     '<div><label class="field" for="waitBank">حساب بانکی</label><input class="control" id="waitBank" type="text" autocomplete="off" spellcheck="false" placeholder="مثلاً بانک شهر / شماره حساب"></div>' +
-    '<div><label class="field" for="waitNote">یادداشت</label><input class="control" id="waitNote" type="text" autocomplete="off" spellcheck="false"></div>' +
+    '<div class="plan-wide"><label class="field" for="waitNote">یادداشت</label><textarea class="control" id="waitNote" rows="2" spellcheck="false"></textarea></div>' +
     "</div>" +
     '<div class="actions"><button type="button" id="waitSave">ثبت مشتری</button><button type="button" class="secondary hidden" id="waitCancelEdit">انصراف از ویرایش</button></div>' +
     '<div id="waitFormMsg" class="feedback" aria-live="polite"></div>' +
