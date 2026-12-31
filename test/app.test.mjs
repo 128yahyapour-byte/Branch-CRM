@@ -2346,7 +2346,7 @@ $("chatSide").querySelector('[data-chat-conv="all"]').click();
 window.localStorage.removeItem("gozareshgiri-chat-templates");
 const defaultQuick = App.chatLocalTemplatesRead();
 eq(defaultQuick.length === 3 && defaultQuick.some(t => t.text === "مشتری منتظر است"), true, "three default ready messages exist for a fresh branch");
-const quickSan = App.chatTemplatesSanitize([{ id: "a", text: "  سلام   دنیا " }, "خالی", { text: "" }, "x".repeat(400), { id: "a", text: "تکراری" }]);
+const quickSan = App.chatTemplatesSanitize([{ id: "a", text: "  سلام   دنیا " }, "", "   ", { text: "" }, "x".repeat(400), { id: "a", text: "سلام دنیا" }]);
 eq(quickSan.length === 2 && quickSan[0].text === "سلام دنیا" && quickSan[1].text.length === 300, true, "ready messages are trimmed, de-duplicated and capped in length");
 $("hubChat").click();
 await App.chatSync();
@@ -2386,6 +2386,73 @@ App.chatRefreshView();
 eq($("chatQuickList").textContent.includes("هنوز پیام آماده‌ای ثبت نشده"), true, "an empty ready-message list shows a helper text");
 eq($("chatQuickEditor").textContent.includes("فهرست پیام‌های آماده خالی است"), true, "the empty editor shows a helper text too");
 window.localStorage.removeItem("gozareshgiri-chat-templates");
+
+/* جست‌وجو در پیام‌ها: متن همهٔ گفت‌وگوها، بی‌حساسیت به فاصله و نیم‌فاصله و ی/ک عربی، فقط خواندنی */
+const chatSearchMe = { nid: "5729981562", name: "حسین" };
+const chatSearchSample = [
+  { id: "q1", from: { nid: "0923077545", name: "مهذب" }, to: "all", text: "پيگيري مغايرت صندوق گنجينه انجام شد", at: "2025-01-02T08:15:00.000Z" },
+  { id: "q2", from: { nid: "5729981562", name: "حسین" }, to: "0922272956", toName: "دوگانی", text: "سلام خصوصي دربارهٔ سود توقف", at: "2025-01-02T09:00:00.000Z" },
+  { id: "q3", from: { nid: "0923077545", name: "مهذب" }, to: "all", text: "پیام بی‌ربط", at: "2025-01-01T08:00:00.000Z" }
+];
+const chatSearchHits = App.chatSearchMessages("پیگیری مغایرت صندوق", chatSearchSample, chatSearchMe);
+eq(chatSearchHits.length, 1, "search finds a message regardless of Arabic yeh/kaf and spacing");
+eq(chatSearchHits[0].id, "q1", "the hit points at the matching message");
+eq(chatSearchHits[0].conv, "all", "the hit knows its conversation");
+eq(chatSearchHits[0].sender, "مهذب", "the hit names the sender");
+eq(chatSearchHits[0].at, "2025-01-02T08:15:00.000Z", "the hit keeps the message date and time");
+eq(chatSearchHits[0].snippet.includes("مغايرت"), true, "the hit carries a short excerpt of the text");
+eq(chatSearchHits[0].text.includes("مغايرت"), true, "the hit carries the full message text");
+eq(App.chatSearchMessages("مغايرت‌صندوق", chatSearchSample, chatSearchMe).length, 1, "a ZWNJ inside the query does not break the match");
+eq(App.chatSearchMessages("سود توقف", chatSearchSample, chatSearchMe)[0].conv, "0922272956", "search covers private conversations too");
+eq(App.chatSearchMessages("سود  توقف", chatSearchSample, chatSearchMe).length, 1, "extra spaces in the query are ignored");
+eq(App.chatSearchMessages("", chatSearchSample, chatSearchMe).length, 0, "an empty query returns nothing");
+eq(App.chatSearchMessages("چیزی که نیست", chatSearchSample, chatSearchMe).length, 0, "a missing phrase returns nothing");
+eq(App.chatSearchMessages("سود", chatSearchSample, null).length, 0, "searching needs a signed-in user");
+const chatBeforeSearch = JSON.stringify(chatSearchSample);
+App.chatSearchMessages("سود", chatSearchSample, chatSearchMe);
+eq(JSON.stringify(chatSearchSample) === chatBeforeSearch, true, "searching does not change any message");
+
+/* جست‌وجوی پیام‌ها در صفحهٔ گفت‌وگو: نتیجه‌ها، بازشدن همان گفت‌وگو و برجسته‌شدن پیام، پیام نبود نتیجه */
+if (!$("chatSearch")) App.openChatPage();
+eq(!!$("chatSearch"), true, "the chat page has a search box");
+const chatSearchAdded = [
+  { id: "q-all-1", from: { nid: "0923077545", name: "مهذب" }, to: "all", text: "پیام آزمایشی دربارهٔ سود توقف صندوق", alert: false, at: "2025-01-02T08:15:00.000Z" },
+  { id: "q-dm-1", from: { nid: "5729981562", name: "حسین" }, to: "0922272956", toName: "دوگانی", text: "پیام خصوصی آزمایشی", alert: false, at: "2025-01-02T09:00:00.000Z" }
+];
+App.CHAT.messages = App.CHAT.messages.concat(chatSearchAdded);
+App.CHAT.focusMsg = "";
+App.chatRefreshView();
+const chatSearchCountBefore = App.CHAT.messages.length;
+$("chatSearch").value = "سود توقف";
+$("chatSearch").dispatchEvent(new window.Event("input", { bubbles: true }));
+eq($("chatSearchPanel").classList.contains("hidden"), false, "search results open below the box");
+eq($("chatSearchPanel").textContent.includes("سود توقف"), true, "the result shows the message excerpt");
+eq($("chatSearchPanel").textContent.includes("مهذب"), true, "the result names the sender");
+eq($("chatSearchPanel").textContent.includes("همهٔ شعبه"), true, "the result names the conversation");
+const chatHitAll = $("chatSearchPanel").querySelector('[data-chat-hit="q-all-1"]');
+eq(!!chatHitAll, true, "each result can be chosen");
+chatHitAll.click();
+eq(App.CHAT.active, "all", "choosing a group result opens the group conversation");
+const chatFocusedAll = $("chatThread").querySelector('[data-chat-msg="q-all-1"]');
+eq(!!chatFocusedAll && chatFocusedAll.classList.contains("chat-focus"), true, "the found message is highlighted in the thread");
+$("chatSearch").value = "پیام خصوصی آزمایشی";
+$("chatSearch").dispatchEvent(new window.Event("input", { bubbles: true }));
+const chatHitDm = $("chatSearchPanel").querySelector('[data-chat-hit="q-dm-1"]');
+eq(!!chatHitDm, true, "a private message is found in search too");
+chatHitDm.click();
+eq(App.CHAT.active, "0922272956", "choosing a private result opens that colleague's conversation");
+eq(!!$("chatThread").querySelector('[data-chat-msg="q-dm-1"].chat-focus'), true, "the private message is highlighted in its conversation");
+$("chatSearch").value = "۹۹۹۹نبود";
+$("chatSearch").dispatchEvent(new window.Event("input", { bubbles: true }));
+eq($("chatSearchPanel").textContent.includes("موردی یافت نشد"), true, "no result shows the clear not-found message");
+eq($("chatSearchClear").classList.contains("hidden"), false, "the clear button shows while a search is typed");
+$("chatSearchClear").click();
+eq($("chatSearch").value === "" && $("chatSearchPanel").classList.contains("hidden"), true, "clearing the search closes the results");
+eq(App.CHAT.messages.length, chatSearchCountBefore, "searching changes nothing in the message list");
+$("chatSide").querySelector('[data-chat-conv="all"]').click();
+eq(App.CHAT.focusMsg === "", true, "picking another conversation drops the old highlight");
+App.CHAT.messages = App.CHAT.messages.filter(m => !chatSearchAdded.some(x => x.id === m.id));
+App.chatRefreshView();
 
 /* بدون سرور شعبه، پیام‌ها محلی می‌مانند */
 window.localStorage.removeItem("gozareshgiri-chat-local");
