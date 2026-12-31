@@ -6259,17 +6259,57 @@ const ibInvestorsWriteAll = list => {
   return true;
 };
 const readPlansRaw = () => { try { return JSON.parse(localStorage.getItem(PLANS_KEY) || "null"); } catch { return null; } };
+/* مبدأ پول در فرم در انتظار: صندوق‌های رسمی و پول آزاد */
+const IB_PAY_SOURCES = ["صندوق گنجینه زرین شهر", "صندوق تداوم اطمینان تمدن", "صندوق اندوخته توسعه صادرات آرمانی", "صندوق پاداش اعتماد تمدن", "پول آزاد"];
+/* صندوق و حساب بانکی یک رکورد در انتظار: رکوردهای دستی هر دو را جدا دارند و رکوردهای اکسل
+   رشتهٔ ترکیبی «صندوق - بانک» در فیلد fund دارند */
+function ibWaitFundBank(rec) {
+  const r = rec || {};
+  const bankOwn = String(r.bank || "").trim();
+  const fb = ibFundBankSplit(r.fund);
+  if (bankOwn) return { fund: ibFundLabel(r.fund), bank: ibBankLabel(bankOwn) };
+  return { fund: fb.fund, bank: fb.bank };
+}
+/* رشتهٔ «صندوق یا حساب» یک رکورد در انتظار برای رفتن به فهرست سرمایه‌گذاران طرح */
+function ibWaitFundRaw(rec) {
+  const fb = ibWaitFundBank(rec);
+  if (fb.fund && fb.bank) return fb.fund + " - " + fb.bank;
+  return fb.fund || fb.bank || String((rec && rec.fund) || "").trim();
+}
+/* اطلاعات مشتری از سوابق برنامه بر اساس کد ملی: نام، همراه، مبدأ پول و حساب آخرین رکورد،
+   به‌همراه رکورد در انتظار همین مشتری (اگر در لیست انتظار باشد) */
+function ibWaitLookup(nid) {
+  const k = nidKey(nid);
+  if (!k) return null;
+  const pool = [];
+  const waiting = readWaitList().filter(w => w && nidKey(w.nid) === k);
+  for (const w of waiting) pool.push({ date: String(w.date || ""), rec: w });
+  for (const r of ibAllInvestors()) {
+    if (r && nidKey(r.nid) === k) pool.push({ date: String(r.date || ""), rec: r });
+  }
+  const out = { name: "", mobile: "", fund: "", bank: "", waiting: waiting.find(w => w.status !== "transferred") || null };
+  pool.sort((a, b) => b.date.localeCompare(a.date));
+  for (const item of pool) {
+    const rec = item.rec || {};
+    if (!out.name && rec.name) out.name = String(rec.name).trim();
+    if (!out.mobile) out.mobile = ibFixMobile(rec.mobile) || "";
+    const fb = ibWaitFundBank(rec);
+    if (!out.fund && fb.fund) out.fund = fb.fund;
+    if (!out.bank && fb.bank) out.bank = fb.bank;
+  }
+  return (out.name || out.mobile || out.fund || out.bank || out.waiting) ? out : null;
+}
 /* اعتبارسنجی رکورد متقاضی: نام، کدملی ۱۰ رقمی یکتا، همراه و مبلغ مثبت */
 function crowdWaitValidate(rec, list) {
   const errors = [];
   if (!String(rec.name || "").trim()) errors.push("نام مشتری را وارد کنید.");
   const nid = digits(rec.nid);
   if (!/^\d{10}$/.test(nid)) errors.push("کد ملی باید ۱۰ رقم باشد.");
-  else if (Array.isArray(list) && list.some(x => x.id !== rec.id && nidKey(x.nid) === nidKey(nid))) errors.push("این کد ملی قبلاً ثبت شده است.");
+  else if (Array.isArray(list) && list.some(x => x.id !== rec.id && x.status !== "transferred" && nidKey(x.nid) === nidKey(nid))) errors.push("این کد ملی قبلاً ثبت شده است.");
   const mobile = digits(rec.mobile);
   if (mobile.length < 10 || mobile.length > 11) errors.push("شماره همراه را با ۱۰ یا ۱۱ رقم وارد کنید.");
   const amount = Number(rec.amount);
-  if (!Number.isFinite(amount) || amount <= 0) errors.push("مبلغ را به ریال و بیشتر از صفر وارد کنید.");
+  if (!Number.isFinite(amount) || amount <= 0) errors.push("مبلغ را به میلیون تومان و بیشتر از صفر وارد کنید.");
   return errors;
 }
 /* طرح‌های در حال جمع‌آوری از دادهٔ ماژول طرح‌ها؛ ساختارهای متعارف همان ماژول خوانده می‌شود */
@@ -6304,6 +6344,7 @@ function crowdTransferApply(plans, planId, rec, day) {
     mobile: digits(rec.mobile),
     amount: Number(rec.amount) || 0,
     date: day || (typeof todayJalaliKey === "function" ? todayJalaliKey() : ""),
+    fund: ibWaitFundRaw(rec),
     note: String(rec.note || "").trim(),
     source: "در انتظار طرح"
   };
@@ -6318,15 +6359,31 @@ $("hubWait").onclick = () => {
   if (!applyIbAccess()) { openIbDenied(); return; }
   $("hubView").classList.remove("hidden");
   let editing = null;      /* رکورد در حال ویرایش */
+  let autoEditId = null;   /* رکورد در انتظاری که با ورود کد ملی پیدا شد و با اطلاعات جدید بروز می‌شود */
   let transferFor = null;  /* رکورد در حال انتقال به طرح */
+  const setDateField = d => { $("waitDate").value = pDigits(ibPlanDateOk(d) || todayJalaliKey()); };
+  /* فهرست کشویی مبدأ پول: اگر مقدار رکورد در فهرست نبود، همان گزینه اضافه و انتخاب می‌شود */
+  const setFundField = v => {
+    const sel = $("waitFund");
+    if (!sel) return;
+    const val = String(v || "").trim();
+    if (val && ![...sel.options].some(o => o.value === val)) {
+      const o = document.createElement("option");
+      o.value = val; o.textContent = val;
+      sel.appendChild(o);
+    }
+    sel.value = val;
+  };
   const recFromForm = () => ({
     id: editing ? editing.id : "w" + Date.now() + Math.floor(Math.random() * 1e3),
     name: $("waitName").value.trim(),
     nid: digits($("waitNid").value),
     mobile: digits($("waitMobile").value),
     amount: Math.round((parseMoney($("waitAmount").value) || 0) * IB_SEED_TOMAN),
+    fund: ($("waitFund").value || "").trim(),
+    bank: $("waitBank").value.trim(),
     target: $("waitTarget").value.trim(),
-    date: ($("waitDate").value || "").trim(),
+    date: ibPlanDateOk($("waitDate").value) || ($("waitDate").value || "").trim(),
     note: $("waitNote").value.trim(),
     status: editing ? editing.status : "waiting",
     planName: editing ? editing.planName : "",
@@ -6335,9 +6392,13 @@ $("hubWait").onclick = () => {
   });
   const resetForm = () => {
     editing = null;
-    for (const id of ["waitName", "waitNid", "waitMobile", "waitAmount", "waitTarget", "waitNote"]) $(id).value = "";
-    $("waitDate").value = todayJalaliKey();
+    autoEditId = null;
+    for (const id of ["waitName", "waitNid", "waitMobile", "waitAmount", "waitTarget", "waitNote", "waitBank"]) $(id).value = "";
+    setFundField("");
+    setDateField(todayJalaliKey());
     $("waitSave").textContent = "ثبت مشتری";
+    const cancel = $("waitCancelEdit");
+    if (cancel) cancel.classList.add("hidden");
   };
   const fmtRec = r => ibTomanNum(r.amount);
   const render = () => {
@@ -6364,9 +6425,11 @@ $("hubWait").onclick = () => {
       const mobile = ibFixMobile(r.mobile) || phoneMap.get(nidKey(r.nid)) || "";
       const dateMatch = String(r.date || "").match(/(1[2345]\d{2}\/\d{2})/);
       const dateText = r.date || (dateMatch ? dateMatch[1] + "/01" : "");
+      const fb = ibWaitFundBank(r);
       return [
         escHtml(dateText ? pDigits(dateText) : "—"),
         escHtml(r.name), nidCell(r.nid), escHtml(mobile || "—"), fmtRec(r),
+        escHtml(fb.fund || "—"), escHtml(fb.bank || "—"),
         escHtml(r.target || "—"),
         escHtml(r.note || "—"),
         done ? '<span class="tag-ok">منتقل شد' + (r.planName ? " — " + escHtml(r.planName) : "") + (r.transferredAt ? " · " + escHtml(r.transferredAt) : "") + "</span>"
@@ -6379,7 +6442,7 @@ $("hubWait").onclick = () => {
       ].map(String);
     });
     $("waitList").innerHTML = table(
-      ["تاریخ ثبت", "نام", "کد ملی", "همراه", "مبلغ", "دسته یا طرح موردنظر", "یادداشت", "وضعیت", "عملیات"],
+      ["تاریخ ثبت", "نام", "کد ملی", "همراه", "مبلغ", "مبدأ پول", "حساب بانکی", "دسته یا طرح موردنظر", "یادداشت", "وضعیت", "عملیات"],
       rows, [4]);
     renderTransferPanel();
   };
@@ -6431,16 +6494,60 @@ $("hubWait").onclick = () => {
       render();
     };
   };
+  const waitNotice = (oldAmt, oldDate, updated) =>
+    "این مشتری با این مبلغ (" + ibTomanText(oldAmt) + ") در تاریخ " + pDigits(oldDate || "—") + " در لیست انتظار ثبت شده بود، " +
+    (updated ? "با اطلاعات ثبت شده جدید بروز شد." : "با ثبت اطلاعات جدید روی همان رکورد بروز می‌شود.");
+  /* به‌محض ورود کد ملی: اگر مشتری در سوابق برنامه باشد اطلاعاتش فوراً درج می‌شود و اگر در لیست انتظار باشد
+     همان رکورد برای بروزرسانی با اطلاعات تازه انتخاب می‌شود */
+  const applyWaitLookup = () => {
+    const nid = digits($("waitNid").value);
+    if (nid.length !== 10) return;
+    const hit = ibWaitLookup(nid);
+    if (!hit) return;
+    const waiting = hit.waiting && hit.waiting.status !== "transferred" ? hit.waiting : null;
+    if (waiting) {
+      editing = waiting;
+      autoEditId = waiting.id;
+      $("waitName").value = waiting.name || hit.name || "";
+      $("waitMobile").value = ibFixMobile(waiting.mobile) || hit.mobile || "";
+      const amt = Number(waiting.amount) || 0;
+      $("waitAmount").value = amt > 0 ? String(Math.round((amt / IB_SEED_TOMAN) * 100) / 100) : "";
+      const fb = ibWaitFundBank(waiting);
+      setFundField(fb.fund || hit.fund || "");
+      $("waitBank").value = fb.bank || hit.bank || "";
+      $("waitTarget").value = waiting.target || "";
+      $("waitNote").value = waiting.note || "";
+      setDateField(waiting.date || todayJalaliKey());
+      $("waitSave").textContent = "بروزرسانی مشتری";
+      feedback("waitFormMsg", waitNotice(amt, waiting.date, false));
+      return;
+    }
+    if (editing && editing.id === autoEditId) {
+      editing = null; autoEditId = null;
+      $("waitSave").textContent = "ثبت مشتری";
+    }
+    const fill = (id, v) => { if (v && !String($(id).value || "").trim()) $(id).value = v; };
+    const before = [$("waitName").value, $("waitMobile").value, $("waitFund").value, $("waitBank").value].join("|");
+    fill("waitName", hit.name);
+    fill("waitMobile", hit.mobile);
+    if (hit.fund && !String($("waitFund").value || "").trim()) setFundField(hit.fund);
+    fill("waitBank", hit.bank);
+    const after = [$("waitName").value, $("waitMobile").value, $("waitFund").value, $("waitBank").value].join("|");
+    if (after !== before) feedback("waitFormMsg", "اطلاعات این مشتری از سوابق برنامه درج شد؛ مبلغ را وارد کنید.");
+  };
+  const payOpts = IB_PAY_SOURCES.map(v => '<option value="' + escXml(v) + '">' + escHtml(v) + "</option>").join("");
   $("hubView").innerHTML =
     "<h3>مشتریان در انتظار طرح</h3>" +
-    '<p class="hub-note">مشتریِ متقاضی طرح‌های تازه را با نام، کدملی، همراه و مبلغ دلخواهش ثبت کنید؛ با انتخاب «انتقال به طرح»، مشتری به فهرست سرمایه‌گذاران طرح انتخابی اضافه می‌شود، مبلغش به جذب همان طرح اضافه می‌شود و وضعیتش «منتقل شد» می‌شود. تا پیش از انتقال، ویرایش و حذف ممکن است.</p>' +
+    '<p class="hub-note">مشتریِ متقاضی طرح‌های تازه را ثبت کنید: به‌محض ورود کد ملی، اگر این کد ملی قبلاً در برنامه باشد نام، شماره همراه، مبدأ پول و حساب بانکی‌اش فوراً درج می‌شود؛ اگر همین مشتری در لیست انتظار باشد، همان رکورد با اطلاعات جدید بروز می‌شود و پیامش نشان داده می‌شود. تاریخ ثبت خودکار امروز است. با «انتقال به طرح»، مشتری به فهرست سرمایه‌گذاران طرح انتخابی اضافه می‌شود و مبلغش به جذب همان طرح می‌آید.</p>' +
     '<div class="scope-fields">' +
-    '<div><label class="field" for="waitName">نام مشتری</label><input class="control" id="waitName" type="text" autocomplete="off" spellcheck="false"></div>' +
     '<div><label class="field" for="waitNid">کد ملی (۱۰ رقم)</label><input class="control num id-input" id="waitNid" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>' +
+    '<div><label class="field" for="waitName">نام مشتری</label><input class="control" id="waitName" type="text" autocomplete="off" spellcheck="false"></div>' +
     '<div><label class="field" for="waitMobile">شماره همراه</label><input class="control num" id="waitMobile" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>' +
-    '<div><label class="field" for="waitAmount">مبلغ دلخواه (میلیون تومان)</label><input class="control num" id="waitAmount" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="مثلاً 500"></div>' +
+    '<div><label class="field" for="waitAmount">مبلغ (میلیون تومان)</label><input class="control num" id="waitAmount" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="مثلاً 500"></div>' +
+    '<div><label class="field" for="waitFund">مبدأ پول</label><select class="control" id="waitFund"><option value="">— انتخاب صندوق —</option>' + payOpts + "</select></div>" +
+    '<div><label class="field" for="waitBank">حساب بانکی</label><input class="control" id="waitBank" type="text" autocomplete="off" spellcheck="false" placeholder="مثلاً بانک شهر / شماره حساب"></div>' +
+    '<div><label class="field" for="waitDate">تاریخ ثبت (خودکار امروز)</label><input class="control num" id="waitDate" type="text" readonly autocomplete="off" spellcheck="false"></div>' +
     '<div><label class="field" for="waitTarget">دسته یا طرح موردنظر</label><input class="control" id="waitTarget" type="text" autocomplete="off" spellcheck="false" placeholder="مثلاً تولیدی، پتروشیمی، هر طرح جدید…"></div>' +
-    '<div><label class="field" for="waitDate">تاریخ ثبت</label><input class="control" id="waitDate" type="text" autocomplete="off" spellcheck="false" placeholder="۱۴۰۵/۰۹/۱۹"></div>' +
     '<div><label class="field" for="waitNote">یادداشت</label><input class="control" id="waitNote" type="text" autocomplete="off" spellcheck="false"></div>' +
     "</div>" +
     '<div class="actions"><button type="button" id="waitSave">ثبت مشتری</button><button type="button" class="secondary hidden" id="waitCancelEdit">انصراف از ویرایش</button></div>' +
@@ -6450,7 +6557,27 @@ $("hubWait").onclick = () => {
     '<div class="kbox" id="waitSummary"></div>' +
     '<div class="ai-status hidden" id="waitTransferBox"></div>' +
     '<div id="waitList"></div>';
-  $("waitDate").value = todayJalaliKey();
+  setDateField(todayJalaliKey());
+  $("waitNid").oninput = () => {
+    const nid = digits($("waitNid").value);
+    if (autoEditId && editing && editing.id === autoEditId && nidKey(editing.nid) !== nidKey(nid)) {
+      /* کد ملی عوض شد: رکورد قبلی رها و فرم برای مشتری تازه خالی می‌شود */
+      editing = null; autoEditId = null;
+      for (const id of ["waitName", "waitMobile", "waitAmount", "waitBank", "waitTarget", "waitNote"]) $(id).value = "";
+      setFundField("");
+      setDateField(todayJalaliKey());
+      $("waitSave").textContent = "ثبت مشتری";
+      feedback("waitFormMsg");
+    }
+    if (nid.length === 10) applyWaitLookup();
+  };
+  for (const id of ["waitName", "waitMobile", "waitAmount", "waitFund", "waitBank", "waitTarget", "waitNote"]) {
+    const el = $(id);
+    if (el) el.addEventListener("input", () => {
+      if (!autoEditId || !editing || editing.id !== autoEditId) return;
+      feedback("waitFormMsg", waitNotice(editing.amount, editing.date, false));
+    });
+  }
   $("waitSave").onclick = () => {
     const rec = recFromForm();
     if (rec.date && !ibPlanDateOk(rec.date)) { feedback("waitFormMsg", "تاریخ ثبت معتبر نیست؛ نمونه: ۱۴۰۵/۰۹/۱۹.", true); return; }
@@ -6459,10 +6586,12 @@ $("hubWait").onclick = () => {
     if (errors.length) { feedback("waitFormMsg", errors.join(" "), true); return; }
     const list = readWaitList();
     const i = list.findIndex(r => r.id === rec.id);
+    const prev = i >= 0 ? list[i] : null;
     if (i >= 0) list[i] = Object.assign({}, list[i], rec);
     else list.unshift(rec);
     writeWaitList(list);
-    feedback("waitFormMsg", editing ? "مشتری ویرایش شد." : "مشتری ثبت شد و در انتظار طرح است.");
+    if (prev && prev.status !== "transferred") feedback("waitFormMsg", waitNotice(prev.amount, prev.date, true));
+    else feedback("waitFormMsg", editing ? "مشتری ویرایش شد." : "مشتری ثبت شد و در انتظار طرح است.");
     resetForm();
     render();
   };
@@ -6478,10 +6607,14 @@ $("hubWait").onclick = () => {
     if (b.dataset.transfer) { transferFor = id; renderTransferPanel(); }
     else if (b.dataset.edit) {
       editing = rec;
+      autoEditId = null;
       $("waitName").value = rec.name; $("waitNid").value = rec.nid;
       $("waitMobile").value = ibFixMobile(rec.mobile) || ibInvestorPhoneMap().get(nidKey(rec.nid)) || "";
       $("waitAmount").value = String(Math.round(((Number(rec.amount) || 0) / IB_SEED_TOMAN) * 100) / 100);
-      $("waitTarget").value = rec.target || ""; $("waitDate").value = rec.date || todayJalaliKey(); $("waitNote").value = rec.note || "";
+      const fb = ibWaitFundBank(rec);
+      setFundField(fb.fund || "");
+      $("waitBank").value = fb.bank || "";
+      $("waitTarget").value = rec.target || ""; setDateField(rec.date || todayJalaliKey()); $("waitNote").value = rec.note || "";
       $("waitSave").textContent = "ذخیرهٔ ویرایش";
       $("waitCancelEdit").classList.remove("hidden");
       feedback("waitFormMsg", "در حال ویرایش «" + rec.name + "»؛ پس از ذخیره به فهرست برمی‌گردد.");
@@ -8497,6 +8630,11 @@ const ibBankLabel = s => {
 function ibFundBankSplit(raw) {
   const s = String(raw == null ? "" : raw).trim().replace(/\s+/g, " ");
   if (!s) return { fund: "", bank: "" };
+  /* «پول آزاد» خودش صندوق نیست: پول از حساب بانکی خود مشتری آمده */
+  if (/^پول\s+آزاد/.test(s)) {
+    const rest = s.replace(/^پول\s+آزاد/, "").replace(/^[\s،,]+/, "").replace(/^و\s+/, "").trim();
+    return { fund: "پول آزاد", bank: ibBankLabel(rest) };
+  }
   const parts = s.split(/\s*[-–—]\s*/).map(x => x.trim()).filter(Boolean);
   if (parts.length >= 2) return { fund: ibFundLabel(parts[0]), bank: ibBankLabel(parts.slice(1).join(" - ")) };
   for (const [re, label] of IB_FUND_FULL) if (re.test(s)) return { fund: label, bank: "" };
@@ -8597,7 +8735,7 @@ function ibCustomersList() {
     if (!c.mobile && w.mobile) c.mobile = digits(w.mobile);
     c.waiting += Number(w.amount) || 0;
     addUniq(c.targets, w.target);
-    const fb = ibFundBankSplit(w.fund);
+    const fb = ibWaitFundBank(w);
     addUniq(c.funds, fb.fund);
     addUniq(c.banks, fb.bank);
   }
@@ -8805,7 +8943,7 @@ $("planPrintGo").onclick = () => {
 };
 $("hubPlans").onclick = () => { if (!applyIbAccess()) { openIbDenied(); return; } openIbPlansPage(); };
 $("hubInvestors").onclick = () => { if (!applyIbAccess()) { openIbDenied(); return; } openIbInvestorsPage(); };
-if (window.App) Object.assign(window.App, { IB_PLANS_STORE_KEY, IB_PLAN_RAISING, ibPlanReadAll, ibPlanWriteAll, ibPlanValidate, ibPlanSave, ibPlanDateOk, openIbPlansPage, openIbPlanForm, IB_PLAN_NEAR_DAYS, IB_PLAN_SHARE_CAP_PERCENT, ibPlanProgressNum, ibPlanShareCap, ibPlanDaysLeft, ibPlanAlerts, ibPlanAlertsAll, ibPlanActionCardHtml, ibPlanProgressHtml, ibInvestPreview, ibInvestWarnings, ibInvestValidate, ibInvestAdd, ibPlanInvestorsHtml, openIbPlanPage, IB_PLAN_DONE, IB_PLAN_SETTLE_OPTIONS, ibPlanIsDone, ibPlanReadyToComplete, ibPlanFundingSummary, ibPlanGapText, ibPlanComplete, ibPlanReopen, ibPlanSetSettlement, ibPlansDoneHtml, IB_SEED_FILES, IB_SEED_TOMAN, ibSeedNorm, ibSeedBuildPlans, ibSeedLoad, ibPlansFilter, ibPlanFilterMatch, ibPlansListHtml, ibPlansSync, ibPlansExportSheets, ibPlanPrintHtml, openPlanPrint, closePlanPrint, ibSeedLoadedBefore, ibSeedPlansFromSite, ibSeedMergePlans, ibSeedBuildWaiting, ibSeedBuildInvestors, ibAllInvestors, ibCustomersList, ibFundBankSplit, ibFundBankText, ibFixMobile, ibAutoCompletePlan, ibInvestorsReadAll, ibInvestorsWriteAll, IB_INVESTORS_KEY, ibTomanNum, ibTomanText, openIbInvestorsPage, openIbDonePlansPage, ibAccessOk, applyIbAccess });
+if (window.App) Object.assign(window.App, { IB_PLANS_STORE_KEY, IB_PLAN_RAISING, ibPlanReadAll, ibPlanWriteAll, ibPlanValidate, ibPlanSave, ibPlanDateOk, openIbPlansPage, openIbPlanForm, IB_PLAN_NEAR_DAYS, IB_PLAN_SHARE_CAP_PERCENT, ibPlanProgressNum, ibPlanShareCap, ibPlanDaysLeft, ibPlanAlerts, ibPlanAlertsAll, ibPlanActionCardHtml, ibPlanProgressHtml, ibInvestPreview, ibInvestWarnings, ibInvestValidate, ibInvestAdd, ibPlanInvestorsHtml, openIbPlanPage, IB_PLAN_DONE, IB_PLAN_SETTLE_OPTIONS, ibPlanIsDone, ibPlanReadyToComplete, ibPlanFundingSummary, ibPlanGapText, ibPlanComplete, ibPlanReopen, ibPlanSetSettlement, ibPlansDoneHtml, IB_SEED_FILES, IB_SEED_TOMAN, ibSeedNorm, ibSeedBuildPlans, ibSeedLoad, ibPlansFilter, ibPlanFilterMatch, ibPlansListHtml, ibPlansSync, ibPlansExportSheets, ibPlanPrintHtml, openPlanPrint, closePlanPrint, ibSeedLoadedBefore, ibSeedPlansFromSite, ibSeedMergePlans, ibSeedBuildWaiting, ibSeedBuildInvestors, ibAllInvestors, ibCustomersList, ibFundBankSplit, ibFundBankText, ibFixMobile, ibAutoCompletePlan, ibInvestorsReadAll, ibInvestorsWriteAll, IB_INVESTORS_KEY, ibTomanNum, ibTomanText, openIbInvestorsPage, openIbDonePlansPage, IB_PAY_SOURCES, ibWaitFundBank, ibWaitFundRaw, ibWaitLookup, ibAccessOk, applyIbAccess });
 </script>
 </body>
 </html>

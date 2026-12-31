@@ -1014,6 +1014,88 @@ eq(moved.ok && moved.planName === "طرح تولیدی", true, "transfer to the 
 const notFound = App.crowdTransferApply(crowdPlans, "p2", waitRec("w4", "مشتری چهارم", "0933333333", 1000), "");
 eq(notFound.ok, false, "a completed plan is not a transfer target");
 
+/* فرم مشتریان در انتظار: کد ملی ← درج خودکار از سوابق، مبدأ پول و حساب بانکی، تاریخ خودکار،
+   و بروزرسانی رکورد موجود در لیست انتظار با پیام */
+eq(App.ibFundBankSplit("پول آزاد").fund, "پول آزاد", "«پول آزاد» is kept as its own money source");
+eq(App.ibFundBankSplit("پول آزاد").bank, "", "«پول آزاد» has no bank account of its own");
+eq(App.ibFundBankSplit("ملی").bank, "بانک ملی", "a single bank name is the payout account");
+eq(App.ibWaitFundRaw({ fund: "پول آزاد", bank: "بانک ملی" }), "پول آزاد - بانک ملی", "money source and bank account are combined for the investor");
+eq(App.ibWaitFundBank({ fund: "گنجینه - شهر" }).bank, "بانک شهر", "a combined legacy cell splits into fund and bank");
+const waitKeys = ["gozareshgiri-ibcrowd-plans", "gozareshgiri-ibcrowd-waiting", "gozareshgiri-ibcrowd-investors", "gozareshgiri-ibcrowd-seeded", "gozareshgiri-ibcrowd-seed-ver"];
+const waitBackup = Object.fromEntries(waitKeys.map(k => [k, window.localStorage.getItem(k)]));
+window.localStorage.setItem("gozareshgiri-ibcrowd-plans", JSON.stringify([{ id: "c1", name: "طرح یک", status: "در حال جمع‌آوری", investors: [] }]));
+window.localStorage.setItem("gozareshgiri-ibcrowd-investors", JSON.stringify([
+  { name: "مشتری سابقه‌دار", nid: "0012345678", mobile: "09121112233", amount: 200000000, date: "1404/01/02", fund: "گنجینه - ملت", plan: "طرح یک", planId: "c1" }
+]));
+window.localStorage.setItem("gozareshgiri-ibcrowd-waiting", JSON.stringify([
+  { id: "w-old", name: "مشتری منتظر", nid: "0055555555", mobile: "09120000001", amount: 300000000, fund: "تداوم", bank: "بانک شهر", target: "تولیدی", date: "1404/05/01", status: "waiting", note: "" }
+]));
+window.localStorage.setItem("gozareshgiri-ibcrowd-seeded", "1");
+window.localStorage.setItem("gozareshgiri-ibcrowd-seed-ver", "2");
+const waitLook = App.ibWaitLookup("0012345678");
+eq(waitLook.name, "مشتری سابقه‌دار", "lookup by national ID finds the customer in the app history");
+eq(waitLook.mobile, "09121112233", "lookup gives the mobile number from history");
+eq(waitLook.fund, "صندوق گنجینه زرین شهر", "lookup gives the money source fund from history");
+eq(waitLook.bank, "بانک ملت", "lookup gives the bank account from history");
+eq(waitLook.waiting, null, "a customer not in the waiting list has no waiting record");
+const waitLook2 = App.ibWaitLookup("0055555555");
+eq(waitLook2.name, "مشتری منتظر", "lookup finds a customer already in the waiting list");
+eq(waitLook2.waiting && waitLook2.waiting.id, "w-old", "lookup returns the waiting record of the same national ID");
+eq(App.ibWaitLookup("0000000000"), null, "an unknown national ID returns nothing");
+$("hubWait").click();
+eq($("waitDate").readOnly, true, "the entry date is automatic and not typed");
+eq(/^[۰-۹]{4}\/[۰-۹]{2}\/[۰-۹]{2}$/.test($("waitDate").value), true, "the entry date defaults to today in Persian digits");
+const waitFundOpts = [...$("waitFund").options].map(o => o.textContent);
+eq(waitFundOpts.includes("پول آزاد"), true, "the money source dropdown has «پول آزاد»");
+eq(waitFundOpts.includes("صندوق گنجینه زرین شهر") && waitFundOpts.includes("صندوق تداوم اطمینان تمدن"), true, "the money source dropdown lists the fund names");
+$("waitNid").value = "0012345678";
+$("waitNid").dispatchEvent(new window.Event("input"));
+eq($("waitName").value, "مشتری سابقه‌دار", "typing a known national ID fills the name at once");
+eq($("waitMobile").value, "09121112233", "typing a known national ID fills the mobile at once");
+eq($("waitFund").value, "صندوق گنجینه زرین شهر", "typing a known national ID fills the money source fund");
+eq($("waitBank").value, "بانک ملت", "typing a known national ID fills the bank account");
+$("waitNid").value = "0055555555";
+$("waitNid").dispatchEvent(new window.Event("input"));
+eq($("waitName").value, "مشتری منتظر", "a customer already waiting is loaded with the stored name");
+eq($("waitAmount").value, "30", "the stored waiting amount comes back in million toman");
+eq($("waitFund").value, "صندوق تداوم اطمینان تمدن", "the stored money source fund is selected");
+eq($("waitBank").value, "بانک شهر", "the stored bank account is filled");
+eq($("waitFormMsg").textContent.includes("در لیست انتظار ثبت شده بود"), true, "the notice says the customer was already in the waiting list");
+eq($("waitFormMsg").textContent.includes("۱۴۰۴/۰۵/۰۱"), true, "the notice shows the date the customer was registered");
+$("waitAmount").value = "45";
+$("waitAmount").dispatchEvent(new window.Event("input"));
+eq($("waitFormMsg").textContent.includes("در لیست انتظار ثبت شده بود"), true, "the notice stays while new information is typed");
+$("waitSave").click();
+const waitAfter = JSON.parse(window.localStorage.getItem("gozareshgiri-ibcrowd-waiting") || "[]");
+eq(waitAfter.length, 1, "updating a waiting customer does not add a duplicate");
+eq(waitAfter[0].amount, 450000000, "the new amount replaces the old waiting amount");
+eq(waitAfter[0].fund, "صندوق تداوم اطمینان تمدن", "the money source fund is saved with the record");
+eq(waitAfter[0].bank, "بانک شهر", "the bank account is saved with the record");
+eq(waitAfter[0].date, "1404/05/01", "the original entry date is kept when the record is updated");
+eq($("waitFormMsg").textContent.includes("بروز شد"), true, "the message says the waiting record was updated with the new information");
+eq($("waitList").textContent.includes("مبدأ پول") && $("waitList").textContent.includes("حساب بانکی"), true, "the waiting table shows the money source and bank account columns");
+eq($("waitList").textContent.includes("صندوق تداوم اطمینان تمدن") && $("waitList").textContent.includes("بانک شهر"), true, "the row shows the full fund name and the bank account");
+$("waitNid").value = "0099999999";
+$("waitNid").dispatchEvent(new window.Event("input"));
+$("waitName").value = "مشتری تازه";
+$("waitMobile").value = "09120000002";
+$("waitAmount").value = "10";
+$("waitFund").value = "پول آزاد";
+$("waitBank").value = "بانک ملی";
+$("waitSave").click();
+const waitNew = JSON.parse(window.localStorage.getItem("gozareshgiri-ibcrowd-waiting") || "[]").find(r => r.nid === "0099999999");
+eq(!!waitNew, true, "a new waiting customer is saved");
+const todayShown = $("waitDate").value.replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
+eq(/^1\d{3}\/\d{2}\/\d{2}$/.test(todayShown), true, "the automatic date is a valid Jalali date in Persian digits");
+eq(waitNew && waitNew.date, todayShown, "the new record gets today's date automatically");
+eq(waitNew && waitNew.fund, "پول آزاد", "the new record keeps the selected money source");
+eq(waitNew && waitNew.bank, "بانک ملی", "the new record keeps the bank account");
+for (const k of waitKeys) {
+  if (waitBackup[k] == null) window.localStorage.removeItem(k);
+  else window.localStorage.setItem(k, waitBackup[k]);
+}
+
+
 /* آموزش: ستارهٔ علاقه‌مندی‌ها، دستهٔ «علاقه‌مندی‌ها» و چیپ‌های «پرپرسش‌ترین» */
 window.document.querySelector("#hubLearn").click();
 const learnCats = window.document.querySelector("#learnCats");
