@@ -1908,6 +1908,23 @@ eq(custPlanCells.some(t => t.includes("طرح دوم") && t.includes("30")), tru
 eq($("custSummary").textContent.includes("50 میلیون تومان"), true, "the summary totals the investments in million toman");
 eq($("custList").textContent.includes("10") && !$("custList").textContent.includes("طرح بعدی"), true, "the row shows the waiting amount without a target plan line");
 eq($("custList").textContent.includes("ملت"), true, "the row shows where the amount is paid");
+/* طرح‌های قبلی: آخرین ستون با تعداد و آیکن نمایش؛ مشتری بدون طرح «جدید» */
+eq($("custList").textContent.includes("طرح‌های قبلی") && !$("custList").textContent.includes("طرح‌ها و مبالغ"), true, "plans and amounts moved to the last column named طرح‌های قبلی");
+const custHeads = [...window.document.querySelectorAll("#custList thead th")].map(t => t.textContent.trim());
+eq(custHeads[custHeads.length - 1], "طرح‌های قبلی", "the last column header is طرح‌های قبلی");
+eq(window.document.querySelector("#custList .cust-prev-num").textContent.includes("۲"), true, "the number of previous plans is written");
+const prevBox = window.document.querySelector("#custList .cust-prev-box");
+eq(prevBox.classList.contains("hidden"), true, "previous plans are hidden behind the icon at first");
+window.document.querySelector("#custList [data-cust-prev]").click();
+eq(prevBox.classList.contains("hidden"), false, "clicking the icon shows the previous plans");
+window.localStorage.setItem("gozareshgiri-ibcrowd-waiting", JSON.stringify([
+  { id: "w1", name: "مشتری یکتا", nid: "0012345678", mobile: "09120000000", amount: 100000000, target: "طرح بعدی", date: "1404/03/01", status: "waiting" },
+  { id: "w2", name: "مشتری جدید", nid: "0099999999", mobile: "09120000009", amount: 50000000, date: "1404/04/01", status: "waiting", fund: "گنجینه", bank: "شهر" }
+]));
+$("hubInvestors").click();
+const newCustRow = [...window.document.querySelectorAll("#custList tbody tr")].find(tr => tr.textContent.includes("مشتری جدید"));
+eq(!!newCustRow && newCustRow.textContent.includes("جدید"), true, "a customer with no previous plan shows جدید");
+eq(!!newCustRow.querySelector(".cust-prev"), false, "a new customer has no previous-plans icon");
 window.localStorage.removeItem("gozareshgiri-ibcrowd-investors");
 window.localStorage.removeItem("gozareshgiri-ibcrowd-waiting");
 window.localStorage.removeItem("gozareshgiri-ibcrowd-plans");
@@ -2174,6 +2191,9 @@ eq(App.chatValidateMessage({ nid: "5729981562" }, "all", "   ").ok, false, "an e
 eq(App.chatValidateMessage({ nid: "5729981562" }, "all", "x".repeat(2001)).ok, false, "a message over 2000 characters is rejected");
 eq(App.chatValidateMessage({ nid: "5729981562" }, "abc", "سلام").ok, false, "an invalid direct recipient is rejected");
 eq(App.chatValidateMessage({ nid: "5729981562" }, "0922272956", "سلام").ok, true, "a complete private message passes");
+const repairedChatTarget = App.chatValidateMessage({ nid: "5729981562" }, "922272956", "سلام");
+eq(repairedChatTarget.ok && repairedChatTarget.to === "0922272956", true, "an old recipient id missing its leading zero is repaired");
+eq(App.chatConversationOf({ from: { nid: "922272956" }, to: "5729981562" }, "5729981562"), "0922272956", "old private messages without a leading zero map to the right colleague");
 eq(App.chatConversationOf({ from: { nid: "0922272956" }, to: "5729981562" }, "5729981562"), "0922272956", "a colleague's private message belongs to that colleague's conversation");
 eq(App.chatConversationOf({ from: { nid: "5729981562" }, to: "0922272956" }, "5729981562"), "0922272956", "my private message belongs to the same conversation");
 const firstChatSync = await App.chatSync();

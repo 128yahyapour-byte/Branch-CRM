@@ -2139,7 +2139,19 @@
     }
     #waitList .wrap table td:nth-child(2), #waitList .wrap table th:nth-child(2) { min-width: 130px; }
     #waitList .wrap table td:nth-child(6), #waitList .wrap table td:nth-child(7),
-    #custList .wrap table td:nth-child(8) { min-width: 130px; }
+    #custList .wrap table td:nth-child(7), #custList .wrap table td:nth-child(8) { min-width: 130px; }
+    /* ستون «طرح‌های قبلی»: عدد طرح‌ها، آیکن نمایش و کادر بازشدنی طرح‌ها و مبالغ */
+    .cust-prev { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .cust-prev-num { font-weight: 700; color: var(--teal-deep); white-space: nowrap; }
+    .cust-prev-btn { width: 32px; height: 32px; min-height: 0; }
+    .cust-prev-box {
+      flex: 1 1 100%; display: grid; gap: 4px; margin-top: 4px;
+      background: #f8fbfa; border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px;
+    }
+    .cust-new {
+      display: inline-block; font-size: 12px; font-weight: 700; color: var(--ok);
+      background: #e8f6ee; border: 1px solid #bfe3ce; border-radius: 999px; padding: 2px 10px; white-space: nowrap;
+    }
   }
   /* ---------- گفت‌وگوی شعبه ---------- */
   .hub-tile { position: relative; }
@@ -9069,13 +9081,22 @@ function openIbInvestorsPage() {
     const totalFree = rowsData.reduce((a, c) => a + c.free, 0);
     const totalWait = rowsData.reduce((a, c) => a + c.waiting, 0);
     const rows = rowsData.map(c => {
-      const plans = [...c.plans.values()].sort((a, b) => b.amount - a.amount).map(p => {
-        const nm = escHtml(p.name || "بدون طرح");
-        const label = p.planId
-          ? '<button type="button" class="plan-name-btn" data-plan-open="' + escAttr(p.planId) + '">' + nm + "</button>"
-          : "<span>" + nm + "</span>";
-        return '<div class="cust-plan">' + label + "<b>" + ibTomanNum(p.amount) + "</b></div>";
-      }).join("") || "—";
+      /* طرح‌های قبلی: سرمایه‌گذاری‌های واقعی مشتری (بدون ردیف‌های «بدون طرح») */
+      const prevPlans = [...c.plans.values()].filter(p => p && p.name && p.name !== "بدون طرح").sort((a, b) => b.amount - a.amount);
+      const prevCell = prevPlans.length
+        ? '<div class="cust-prev">' +
+            '<span class="cust-prev-num">' + fa(prevPlans.length) + " طرح</span>" +
+            '<button type="button" class="plan-icon-btn cust-prev-btn" data-cust-prev="1" title="نمایش طرح‌های قبلی" aria-label="نمایش طرح‌های قبلی" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg></button>' +
+            '<div class="cust-prev-box hidden">' +
+            prevPlans.map(p => {
+              const nm = escHtml(p.name);
+              const label = p.planId
+                ? '<button type="button" class="plan-name-btn" data-plan-open="' + escAttr(p.planId) + '">' + nm + "</button>"
+                : "<span>" + nm + "</span>";
+              return '<div class="cust-plan">' + label + "<b>" + ibTomanNum(p.amount) + "</b></div>";
+            }).join("") +
+            "</div></div>"
+        : '<span class="cust-new">جدید</span>';
       const fundBank = (c.funds.length ? "صندوق: " + escHtml(c.funds.join("، ")) : "") +
         (c.banks.length ? (c.funds.length ? "<br>" : "") + "واریز به: " + escHtml(c.banks.join("، ")) : "") || "—";
       return [
@@ -9083,14 +9104,14 @@ function openIbInvestorsPage() {
         escHtml(c.name || "—") + (c.mobile ? '<div class="cust-sub">' + escHtml(ibFormatMobile(c.mobile)) + "</div>" : ""),
         c.nid ? nidCell(c.nid) : "—",
         ibTomanNum(c.total), c.free > 0 ? ibTomanNum(c.free) : "—",
-        plans,
         c.waiting > 0 ? ibTomanNum(c.waiting) : "—",
-        fundBank
+        fundBank,
+        prevCell
       ];
     });
     $("hubView").innerHTML =
       "<h3>سرمایه‌گذاران آی بی کراد</h3>" +
-      '<p class="hub-note">فهرست کامل مشتریان از اکسل داخلی: هر مشتری یک سطر دارد و ترتیب بر اساس جدیدترین تاریخ است؛ ستون‌های طرح‌ها و مبالغ نشان می‌دهد در چه طرح‌هایی با چه مبلغی سرمایه‌گذاری کرده، «مبلغ آزاد» یعنی مبلغی که از صندوق‌ها ابطال و از حساب بانکی خودش واریز شده، «در انتظار» یعنی مبلغ در انتظار طرح، و «صندوق فعلی / حساب واریز» یعنی پول در کدام صندوق است و به کدام بانک واریز می‌شود. مبالغ به تومان است (بزرگ‌تر از یک میلیارد با میلیارد، کمتر از آن با میلیون).</p>' +
+      '<p class="hub-note">فهرست کامل مشتریان از اکسل داخلی: هر مشتری یک سطر دارد و ترتیب بر اساس جدیدترین تاریخ است؛ ستون آخر «طرح‌های قبلی» تعداد طرح‌هایی که مشتری قبلاً در آن‌ها سرمایه‌گذاری کرده را نشان می‌دهد و با آیکن کنارش فهرست طرح‌ها و مبلغ‌ها باز می‌شود؛ اگر طرحی نداشته باشد «جدید» نوشته می‌شود. «مبلغ آزاد» یعنی مبلغی که از صندوق‌ها ابطال و از حساب بانکی خودش واریز شده، «در انتظار» یعنی مبلغ در انتظار طرح، و «صندوق فعلی / حساب واریز» یعنی پول در کدام صندوق است و به کدام بانک واریز می‌شود. مبالغ به تومان است (بزرگ‌تر از یک میلیارد با میلیارد، کمتر از آن با میلیون).</p>' +
       '<div class="disc-filter" role="search">' +
       '<div class="df-q"><label class="learn-label" for="custSearch">جست‌وجو در مشتریان</label>' +
       '<input type="search" id="custSearch" placeholder="نام، کد ملی، همراه، طرح، صندوق یا حساب…" autocomplete="off" spellcheck="false" value="' + escAttr(ibCustFilter.q || "") + '"></div>' +
@@ -9107,13 +9128,24 @@ function openIbInvestorsPage() {
       '<span class="badge gold">جمع در انتظار: ' + ibTomanText(totalWait) + "</span></div>" +
       '<div id="custList"></div>';
     $("custList").innerHTML = rows.length
-      ? table(["تاریخ", "نام مشتری / همراه", "کد ملی", "جمع سرمایه‌گذاری", "مبلغ آزاد", "طرح‌ها و مبالغ", "در انتظار", "صندوق فعلی / حساب واریز"], rows, [3, 4, 6])
+      ? table(["تاریخ", "نام مشتری / همراه", "کد ملی", "جمع سرمایه‌گذاری", "مبلغ آزاد", "در انتظار", "صندوق فعلی / حساب واریز", "طرح‌های قبلی"], rows, [3, 4, 5])
       : '<div class="none-ok">مشتری‌ای با این جست‌وجو پیدا نشد.</div>';
     $("custSearch").oninput = e => { ibCustFilter.q = e.target.value || ""; const v = e.target.value; pageHtml(); const f = $("custSearch"); if (f) { f.value = v; f.focus(); } };
     $("custPlanFilter").onchange = e => { ibCustFilter.plan = e.target.value || ""; pageHtml(); };
     $("custClear").onclick = () => { ibCustFilter.q = ""; ibCustFilter.plan = ""; pageHtml(); };
     $("custList").onclick = e => {
-      const b = e.target && e.target.closest ? e.target.closest("[data-plan-open]") : null;
+      if (!e.target || !e.target.closest) return;
+      const tog = e.target.closest("[data-cust-prev]");
+      if (tog) {
+        const holder = tog.closest(".cust-prev");
+        const box = holder ? holder.querySelector(".cust-prev-box") : null;
+        if (box) {
+          const hiding = box.classList.toggle("hidden");
+          tog.setAttribute("aria-expanded", hiding ? "false" : "true");
+        }
+        return;
+      }
+      const b = e.target.closest("[data-plan-open]");
       if (b) { openIbPlanPage(b.getAttribute("data-plan-open")); }
     };
   };
@@ -9389,16 +9421,33 @@ const CHAT = {
   detectAt: 0, titleBase: null, lastUnread: 0,
   renderSide: null, renderHead: null, renderThread: null
 };
+/* کد ملی ۱۰ رقمی گفت‌وگو؛ اگر صفر اول در دادهٔ قدیمی افتاده باشد برمی‌گردد */
+const chatNid = v => {
+  const d = digits(v);
+  if (!d) return "";
+  return d.length === 9 ? "0" + d : d;
+};
+const chatNormalizeMessage = m => {
+  if (!m || !m.from || typeof m.text !== "string") return null;
+  const fromNid = chatNid(m.from.nid);
+  const to = m.to === "all" ? "all" : (chatNid(m.to) || "all");
+  return Object.assign({}, m, {
+    from: Object.assign({}, m.from, { nid: fromNid }),
+    to,
+    toName: String(m.toName || "").trim()
+  });
+};
 const chatMe = () => {
   const open = readSessions().find(s => !s.out);
-  const nid = digits(open && open.nid);
+  const nid = chatNid(open && open.nid);
   if (!nid) return null;
   return { nid, name: String(open.name || expertName(nid) || ("کارشناس " + nid)).trim() };
 };
 const chatConversationOf = (m, meNid) => {
   if (!m || !m.from) return "";
   if (m.to === "all") return "all";
-  return String(m.from.nid || "") === String(meNid || "") ? String(m.to || "") : String(m.from.nid || "");
+  const me = chatNid(meNid), from = chatNid(m.from.nid);
+  return from === me ? chatNid(m.to) : from;
 };
 const chatMessagesFor = (conv, messages, meNid) =>
   (messages || []).filter(m => m && m.from && chatConversationOf(m, meNid) === conv)
@@ -9438,7 +9487,7 @@ const chatMarkRead = (conv, meNid, messages) => {
 const chatLocalRead = () => {
   try {
     const v = JSON.parse(localStorage.getItem(CHAT_LOCAL_KEY) || "[]");
-    return Array.isArray(v) ? v.filter(m => m && typeof m === "object" && m.from) : [];
+    return Array.isArray(v) ? v.map(chatNormalizeMessage).filter(Boolean) : [];
   } catch { return []; }
 };
 const chatLocalWrite = list => {
@@ -9447,11 +9496,12 @@ const chatLocalWrite = list => {
 /* اعتبارسنجی پیام: کاربر واردشده، گیرندهٔ درست و متن غیرخالی تا ۲۰۰۰ نویسه */
 function chatValidateMessage(me, conv, text) {
   if (!me || !/^\d{10}$/.test(String(me.nid || ""))) return { ok: false, message: "برای گفت‌وگو ابتدا با کد ملی وارد شوید." };
-  if (conv !== "all" && !/^\d{10}$/.test(String(conv || ""))) return { ok: false, message: "گیرندهٔ پیام مشخص نیست." };
+  const to = conv === "all" ? "all" : chatNid(conv);
+  if (to !== "all" && !/^\d{10}$/.test(to)) return { ok: false, message: "گیرندهٔ پیام مشخص نیست." };
   const t = String(text == null ? "" : text).replace(/\r\n/g, "\n").trim();
   if (!t) return { ok: false, message: "متن پیام را بنویسید." };
   if (t.length > CHAT_TEXT_MAX) return { ok: false, message: "پیام نباید بیشتر از " + fa(CHAT_TEXT_MAX) + " نویسه باشد." };
-  return { ok: true, text: t };
+  return { ok: true, text: t, to };
 }
 async function chatRemotePull(me) {
   if (typeof desktop?.chatPull === "function") {
@@ -9466,10 +9516,11 @@ async function chatRemotePull(me) {
   throw new Error("chat-unreachable");
 }
 async function chatRemoteSend(me, conv, text, alert, peerName) {
+  const to = conv === "all" ? "all" : chatNid(conv);
   const payload = {
     from: { nid: me.nid, name: me.name },
-    to: conv === "all" ? "all" : conv,
-    toName: conv === "all" ? "" : String(peerName || ""),
+    to,
+    toName: to === "all" ? "" : String(peerName || ""),
     text, alert: Boolean(alert)
   };
   if (typeof desktop?.chatSend === "function") {
@@ -9477,21 +9528,28 @@ async function chatRemoteSend(me, conv, text, alert, peerName) {
     return r && r.ok ? { ok: true, message: r.message, mode: "desktop" } : { ok: false, message: (r && r.message) || "ارسال پیام ممکن نشد." };
   }
   if (typeof fetch === "function") {
-    const r = await sharedPost("api/chat", payload, 8000);
-    return r && r.ok ? { ok: true, message: r.message, mode: "lan" } : { ok: false, message: (r && r.message) || "ارسال پیام ممکن نشد." };
+    /* پاسخ ۴۰۰ سرور هم خوانده می‌شود تا پیام خطای واقعی به کاربر برسد */
+    const r = await fetch("api/chat", {
+      method: "POST", cache: "no-store", headers: { "content-type": "application/json" }, body: JSON.stringify(payload)
+    });
+    let j = null;
+    try { j = await r.json(); } catch { j = null; }
+    if (j && j.ok) return { ok: true, message: j.message, mode: "lan" };
+    return { ok: false, message: (j && j.message) || "ارسال پیام ممکن نشد." };
   }
   return { ok: false, message: "سرور رایانهٔ اصلی شعبه در دسترس نیست." };
 }
 async function chatSend(conv, text, opts) {
   const me = chatMe();
-  const checked = chatValidateMessage(me, conv, text);
+  const target = conv === "all" ? "all" : chatNid(conv);
+  const checked = chatValidateMessage(me, target, text);
   if (!checked.ok) return { ok: false, message: checked.message };
   const alert = Boolean(opts && opts.alert);
   const peerName = opts && opts.peerName ? opts.peerName : "";
   const useRemote = typeof desktop?.chatSend === "function" || SHARED.kind === "lan";
   if (useRemote) {
     try {
-      const out = await chatRemoteSend(me, conv, checked.text, alert, peerName);
+      const out = await chatRemoteSend(me, target, checked.text, alert, peerName);
       if (!out.ok) return out;
       const msg = out.message;
       if (msg && msg.id) {
@@ -9506,7 +9564,7 @@ async function chatSend(conv, text, opts) {
   }
   const msg = {
     id: "c-local-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7),
-    from: { nid: me.nid, name: me.name }, to: conv === "all" ? "all" : conv, toName: conv === "all" ? "" : peerName,
+    from: { nid: me.nid, name: me.name }, to: target, toName: target === "all" ? "" : peerName,
     text: checked.text, alert, at: new Date().toISOString()
   };
   const list = chatLocalRead();
@@ -9571,7 +9629,7 @@ function chatHandleIncoming(m, me, viewing) {
 function chatColleagues(me, messages) {
   const map = new Map();
   const add = (nid, name, online) => {
-    const k = digits(nid);
+    const k = chatNid(nid);
     if (!k || k === me.nid) return;
     const cur = map.get(k);
     const nm = String(name || (cur && cur.name) || expertName(k) || ("کارشناس " + k)).trim();
@@ -9633,7 +9691,7 @@ async function chatSync() {
       out = { messages: chatLocalRead(), online: [], mode: "local" };
       CHAT.mode = "local";
     }
-    const msgs = (out.messages || []).filter(m => m && m.from && typeof m.text === "string");
+    const msgs = (out.messages || []).map(chatNormalizeMessage).filter(Boolean);
     CHAT.messages = msgs;
     CHAT.online = out.online || [];
     let readRaw = null;
@@ -9735,7 +9793,7 @@ function chatRefreshView() {
   const peer = !isAll ? cols.find(c => c.nid === CHAT.active) : null;
   const headTitle = isAll ? "همهٔ شعبه" : ((peer && peer.name) || expertName(CHAT.active) || ("کارشناس " + CHAT.active));
   const headSub = isAll
-    ? (mode === "local" ? "گفت‌وگوی گروهی" : fa(Math.max(0, (CHAT.online || []).filter(u => digits(u && u.nid) && digits(u.nid) !== me.nid).length)) + " همکار آنلاین")
+    ? (mode === "local" ? "گفت‌وگوی گروهی" : fa(Math.max(0, (CHAT.online || []).filter(u => chatNid(u && u.nid) && chatNid(u.nid) !== me.nid).length)) + " همکار آنلاین")
     : (peer && peer.online ? "آنلاین" : (peer ? "آفلاین" : "گفت‌وگوی خصوصی"));
   const headHtml =
     '<div><h4><svg class="ic" aria-hidden="true"><use href="#i-' + (isAll ? "users" : "user") + '"/></svg>' + escHtml(headTitle) + "</h4><small>" + escHtml(headSub) + "</small></div>" +
@@ -9777,7 +9835,7 @@ function chatRefreshView() {
   }
 }
 function chatSetActive(conv) {
-  CHAT.active = conv || "all";
+  CHAT.active = conv === "all" ? "all" : (chatNid(conv) || "all");
   CHAT.pageOpen = true;
   const me = chatMe();
   if (me) chatMarkRead(CHAT.active, me.nid, CHAT.messages);
@@ -9792,6 +9850,7 @@ function openChatPage() {
   $("hubMenu").classList.remove("hidden");
   $("hubView").classList.remove("hidden");
   CHAT.pageOpen = true;
+  CHAT.active = CHAT.active === "all" ? "all" : (chatNid(CHAT.active) || "all");
   CHAT.renderSide = CHAT.renderHead = CHAT.renderThread = null;
   $("hubView").innerHTML =
     "<h3>گفت‌وگوی شعبه</h3>" +
