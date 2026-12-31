@@ -2178,7 +2178,7 @@ window.fetch = async (url, opts = {}) => {
     if ((opts.method || "GET") === "POST") {
       const body = JSON.parse(opts.body || "{}");
       chatCalls.push({ url: u, method: "POST", body });
-      const msg = { id: "c-" + (++chatClock), from: body.from, to: body.to, toName: body.toName || "", text: body.text, alert: !!body.alert, at: "2025-01-01T09:0" + (chatClock % 10) + ":00.000Z" };
+      const msg = { id: "c-" + (++chatClock), from: body.from, to: body.to, toName: body.toName || "", text: body.text, alert: !!body.alert, replyTo: body.replyTo || "", at: "2025-01-01T09:0" + (chatClock % 10) + ":00.000Z" };
       chatServerMessages.push(msg);
       return { ok: true, status: 200, json: async () => ({ ok: true, message: msg }) };
     }
@@ -2284,6 +2284,50 @@ eq(mutedSync.fresh.length, 1, "a new message still arrives while sound is off");
 eq(chatSoundPlays, chatSoundOff, "no sound plays while sound is turned off");
 $("chatSoundBtn").click();
 eq(App.chatSoundEnabled(), true, "turning sound back on works");
+/* پاسخ و نقل‌قول پیام: نقل‌قول، پیوند به پیام اصلی، پرش و پیام حذف‌شده */
+const oldChatMsgEl = window.document.querySelector('#chatThread .chat-msg[data-chat-msg="c-old"]');
+eq(!!oldChatMsgEl, true, "the original message is in the group conversation");
+eq(!!oldChatMsgEl.querySelector("[data-chat-reply]"), true, "every message carries a reply button");
+oldChatMsgEl.querySelector("[data-chat-reply]").click();
+eq($("chatReplyBar").classList.contains("hidden"), false, "choosing reply shows the quote above the composer");
+eq($("chatReplyBar").textContent.includes("دوگانی"), true, "the reply preview names the original sender");
+eq($("chatReplyBar").textContent.includes("پیام قدیمی گروه"), true, "the reply preview shows a summary of the original text");
+$("chatReplyCancel").click();
+eq($("chatReplyBar").classList.contains("hidden"), true, "cancelling clears the reply preview");
+oldChatMsgEl.querySelector("[data-chat-reply]").click();
+$("chatInput").value = "پاسخ به پیام قدیمی";
+$("chatCompose").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+await new Promise(r => setTimeout(r, 25));
+const replyPost = chatCalls.filter(c => c.method === "POST").slice(-1)[0];
+eq(replyPost.body.replyTo, "c-old", "the sent message is linked to the original message");
+eq($("chatReplyBar").classList.contains("hidden"), true, "the reply preview clears after sending");
+const quotedChatMsg = [...window.document.querySelectorAll("#chatThread .chat-msg")].find(el => el.querySelector(".chat-quote"));
+eq(!!quotedChatMsg, true, "the reply bubble shows the quoted message");
+eq(quotedChatMsg.querySelector(".chat-quote-name").textContent.includes("دوگانی"), true, "the quote names the original sender");
+eq(quotedChatMsg.querySelector(".chat-quote-text").textContent.includes("پیام قدیمی گروه"), true, "the quote summarizes the original text");
+const oldChatMsgNow = window.document.querySelector('#chatThread .chat-msg[data-chat-msg="c-old"]');
+quotedChatMsg.querySelector(".chat-quote").click();
+eq(oldChatMsgNow.classList.contains("flash"), true, "clicking the quote highlights the original message");
+chatServerMessages.push({ id: "c-reply-gone", from: { nid: "0922272956", name: "دوگانی" }, to: "all", replyTo: "missing-original", text: "پاسخ به پیام ناموجود", alert: false, at: "2025-01-01T11:30:00.000Z" });
+await App.chatSync();
+const goneChatMsg = window.document.querySelector('#chatThread .chat-msg[data-chat-msg="c-reply-gone"]');
+eq(!!goneChatMsg, true, "a reply whose original is missing still renders");
+eq(goneChatMsg.querySelector(".chat-quote.deleted") !== null && goneChatMsg.textContent.includes("پیام حذف‌شده"), true, "a missing original shows the deleted message label");
+chatServerMessages.push({ id: "c-dm-orig", from: { nid: "0922272956", name: "دوگانی" }, to: "5729981562", toName: "حسین یحیی پور", text: "پیام خصوصی برای پاسخ", alert: false, at: "2025-01-01T11:35:00.000Z" });
+await App.chatSync();
+$("chatSide").querySelector('[data-chat-conv="0922272956"]').click();
+const dmChatOrig = window.document.querySelector('#chatThread .chat-msg[data-chat-msg="c-dm-orig"]');
+eq(!!dmChatOrig, true, "the private message appears in the private conversation");
+dmChatOrig.querySelector("[data-chat-reply]").click();
+eq($("chatReplyBar").textContent.includes("پیام خصوصی برای پاسخ"), true, "replying works in a private conversation too");
+$("chatInput").value = "پاسخ در خصوصی";
+$("chatCompose").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+await new Promise(r => setTimeout(r, 25));
+const dmReplyPost = chatCalls.filter(c => c.method === "POST").slice(-1)[0];
+eq(dmReplyPost.body.to, "0922272956", "the private reply is sent to the same colleague");
+eq(dmReplyPost.body.replyTo, "c-dm-orig", "the private reply is linked to the private original");
+$("chatSide").querySelector('[data-chat-conv="all"]').click();
+
 /* بدون سرور شعبه، پیام‌ها محلی می‌مانند */
 window.localStorage.removeItem("gozareshgiri-chat-local");
 window.localStorage.removeItem("gozareshgiri-chat-read-5729981562");

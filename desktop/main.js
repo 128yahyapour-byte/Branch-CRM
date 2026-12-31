@@ -820,7 +820,8 @@ app.whenReady().then(async () => {
         return Object.assign({}, m, {
           from: Object.assign({}, m.from, { nid: fromNid, name: cleanChatName(m.from.name) }),
           to: toNid,
-          toName: String(m.toName || "").trim().slice(0, 60)
+          toName: String(m.toName || "").trim().slice(0, 60),
+          replyTo: String(m.replyTo || "").trim().slice(0, 80)
         });
       });
     return { messages };
@@ -865,6 +866,7 @@ app.whenReady().then(async () => {
     const toRaw = String((body && body.to) || "all");
     const to = toRaw === "all" ? "all" : cleanChatNid(toRaw);
     const toName = to === "all" ? "" : String((body && body.toName) || "").trim().slice(0, 60);
+    const replyTo = String((body && body.replyTo) || "").trim().slice(0, 80);
     if (!fromNid) return Promise.resolve({ ok: false, message: "کاربر واردشده مشخص نیست؛ ابتدا با کد ملی وارد شوید." });
     if (!text) return Promise.resolve({ ok: false, message: "متن پیام خالی است." });
     if (to !== "all" && !/^\d{10}$/.test(to)) return Promise.resolve({ ok: false, message: "گیرندهٔ پیام مشخص نیست." });
@@ -874,6 +876,7 @@ app.whenReady().then(async () => {
         id: "c-" + Date.now().toString(36) + "-" + crypto.randomBytes(4).toString("hex"),
         from: { nid: fromNid, name: fromName },
         to, toName, text, alert: Boolean(body && body.alert),
+        replyTo: replyTo || "",
         at: new Date().toISOString()
       };
       data.messages.push(msg);

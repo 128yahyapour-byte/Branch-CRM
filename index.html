@@ -2244,6 +2244,30 @@
   .chat-msg.mine .chat-meta b { color: #fff; }
   .chat-alert-tag { background: #fdf0d2; color: #7a5200; border-radius: 999px; padding: 0 7px; font-size: 10px; font-weight: 800; }
   .chat-text { font-size: 13px; line-height: 1.85; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .chat-reply-btn { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; color: var(--teal-deep); font: inherit; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px; cursor: pointer; margin-inline-start: auto; min-height: 22px; }
+  .chat-reply-btn .ic { width: 13px; height: 13px; }
+  .chat-reply-btn:hover { background: rgba(14,122,99,.12); }
+  .chat-msg.mine .chat-reply-btn { color: #e6fff9; }
+  .chat-msg.mine .chat-reply-btn:hover { background: rgba(255,255,255,.18); }
+  .chat-quote { display: block; width: 100%; text-align: right; font: inherit; border: 0; border-inline-start: 3px solid #17a08a; background: rgba(14,122,99,.08); border-radius: 8px; padding: 5px 8px; margin: 0 0 6px; cursor: pointer; color: inherit; }
+  .chat-quote:hover { background: rgba(14,122,99,.15); }
+  .chat-msg.mine .chat-quote { background: rgba(255,255,255,.16); border-inline-start-color: #bdeee2; }
+  .chat-quote-name { display: block; font-size: 10.5px; font-weight: 800; color: var(--teal-deep); margin-bottom: 1px; overflow-wrap: anywhere; }
+  .chat-msg.mine .chat-quote-name { color: #e9fffa; }
+  .chat-quote-text { display: block; font-size: 11.5px; color: var(--ink-2); line-height: 1.7; overflow-wrap: anywhere; }
+  .chat-msg.mine .chat-quote-text { color: rgba(255,255,255,.85); }
+  .chat-quote.deleted { cursor: default; border-inline-start-color: #b9c7c3; background: rgba(90,110,105,.1); }
+  .chat-quote.deleted .chat-quote-text { font-style: italic; color: var(--ink-2); }
+  .chat-msg.mine .chat-quote.deleted .chat-quote-text { color: rgba(255,255,255,.8); }
+  .chat-msg.flash { animation: chatFlash 1.6s ease; }
+  @keyframes chatFlash { 0%, 100% { box-shadow: 0 4px 12px -10px rgba(8,37,31,.35); } 15%, 55% { box-shadow: 0 0 0 3px #17a08a, 0 0 0 7px rgba(23,160,138,.22); } }
+  .chat-reply-bar { display: flex; align-items: center; gap: 8px; border: 1px solid #cbe7df; background: #f0faf7; border-radius: 10px; padding: 6px 10px; margin-bottom: 2px; }
+  .chat-reply-bar-ic { flex: none; color: var(--teal); display: inline-flex; }
+  .chat-reply-bar-ic .ic { width: 16px; height: 16px; }
+  .chat-reply-bar-body { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+  .chat-reply-bar-body b { font-size: 11.5px; color: var(--teal-deep); }
+  .chat-reply-bar-body span { font-size: 11.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-reply-bar button { flex: none; min-height: 30px; padding: 3px 10px; font-size: 11.5px; border-radius: 999px; }
   .chat-empty { margin: auto; text-align: center; color: var(--ink-2); font-size: 12.5px; line-height: 2; padding: 20px; }
   .chat-compose { flex: none; border-top: 1px solid var(--line); padding: 10px 12px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
   .chat-input { width: 100%; min-height: 58px; max-height: 150px; resize: vertical; font: inherit; line-height: 1.9; }
@@ -2324,6 +2348,7 @@
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 0 1-13 5.1M4.5 12a7.5 7.5 0 0 1 13-5.1"/><path d="M17.5 3.6v3.5H14M6.5 20.4v-3.5H10"/></symbol>
   <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M4 9.4a11.4 11.4 0 0 1 16 0"/><path d="M7 12.8a7.3 7.3 0 0 1 10 0"/><path d="M10 16.1a3.4 3.4 0 0 1 4 0"/><path d="M12 19.4v.01"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4.5 5.5h15A1.5 1.5 0 0 1 21 7v8.4a1.5 1.5 0 0 1-1.5 1.5H11l-4.6 3.5v-3.5H4.5A1.5 1.5 0 0 1 3 15.4V7a1.5 1.5 0 0 1 1.5-1.5Z"/><path d="M7.6 9.5h8.8M7.6 13.2h5.6"/></symbol>
+  <symbol id="i-reply" viewBox="0 0 24 24"><path d="M9.5 7.5 4 13l5.5 5.5"/><path d="M4 13h9.5a6.5 6.5 0 0 1 6.5 6.5"/></symbol>
 </svg>
 <header class="masthead">
   <div class="inner mast-grid">
@@ -9488,7 +9513,7 @@ const CHAT_POLL_MS = 3000;
 const CHAT = {
   mode: "local", messages: [], online: [], seen: new Set(), firstSync: true,
   active: "all", pageOpen: false, syncing: false, timer: null, meNid: "",
-  detectAt: 0, titleBase: null, lastUnread: 0,
+  detectAt: 0, titleBase: null, lastUnread: 0, replyTo: "",
   renderSide: null, renderHead: null, renderThread: null
 };
 /* کد ملی ۱۰ رقمی گفت‌وگو؛ اگر صفر اول در دادهٔ قدیمی افتاده باشد برمی‌گردد */
@@ -9504,7 +9529,8 @@ const chatNormalizeMessage = m => {
   return Object.assign({}, m, {
     from: Object.assign({}, m.from, { nid: fromNid }),
     to,
-    toName: String(m.toName || "").trim()
+    toName: String(m.toName || "").trim(),
+    replyTo: String(m.replyTo || "").trim()
   });
 };
 const chatMe = () => {
@@ -9585,13 +9611,14 @@ async function chatRemotePull(me) {
   }
   throw new Error("chat-unreachable");
 }
-async function chatRemoteSend(me, conv, text, alert, peerName) {
+async function chatRemoteSend(me, conv, text, alert, peerName, replyTo) {
   const to = conv === "all" ? "all" : chatNid(conv);
   const payload = {
     from: { nid: me.nid, name: me.name },
     to,
     toName: to === "all" ? "" : String(peerName || ""),
-    text, alert: Boolean(alert)
+    text, alert: Boolean(alert),
+    replyTo: String(replyTo || "").slice(0, 80)
   };
   if (typeof desktop?.chatSend === "function") {
     const r = await desktop.chatSend(payload);
@@ -9616,10 +9643,11 @@ async function chatSend(conv, text, opts) {
   if (!checked.ok) return { ok: false, message: checked.message };
   const alert = Boolean(opts && opts.alert);
   const peerName = opts && opts.peerName ? opts.peerName : "";
+  const replyTo = opts && opts.replyTo ? String(opts.replyTo).slice(0, 80) : "";
   const useRemote = typeof desktop?.chatSend === "function" || SHARED.kind === "lan";
   if (useRemote) {
     try {
-      const out = await chatRemoteSend(me, target, checked.text, alert, peerName);
+      const out = await chatRemoteSend(me, target, checked.text, alert, peerName, replyTo);
       if (!out.ok) return out;
       const msg = out.message;
       if (msg && msg.id) {
@@ -9635,7 +9663,7 @@ async function chatSend(conv, text, opts) {
   const msg = {
     id: "c-local-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7),
     from: { nid: me.nid, name: me.name }, to: target, toName: target === "all" ? "" : peerName,
-    text: checked.text, alert, at: new Date().toISOString()
+    text: checked.text, alert, replyTo, at: new Date().toISOString()
   };
   const list = chatLocalRead();
   list.push(msg);
@@ -9895,6 +9923,32 @@ const chatPreviewText = m => {
   const prefix = me && m.from && String(m.from.nid || "") === me.nid ? "شما: " : "";
   return prefix + String(m.text || "").replace(/\s+/g, " ");
 };
+const chatReplyPreviewText = text => {
+  const t = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
+  if (!t) return "(بدون متن)";
+  return t.length > 90 ? t.slice(0, 90).replace(/\s+\S*$/, "") + "…" : t;
+};
+function chatRenderReplyBar() {
+  const bar = $("chatReplyBar");
+  if (!bar) return;
+  const me = chatMe();
+  const id = CHAT.replyTo || "";
+  if (!id || !me) {
+    bar.classList.add("hidden");
+    bar.innerHTML = "";
+    return;
+  }
+  const orig = CHAT.messages.find(x => x && String(x.id || "") === String(id));
+  const name = orig ? ((orig.from && orig.from.name) || "همکار") : "";
+  bar.classList.remove("hidden");
+  bar.innerHTML =
+    '<span class="chat-reply-bar-ic" aria-hidden="true"><svg class="ic"><use href="#i-reply"/></svg></span>' +
+    '<span class="chat-reply-bar-body"><b>' + (orig ? "پاسخ به " + escHtml(name) : "پاسخ به پیام") + "</b>" +
+    "<span>" + escHtml(orig ? chatReplyPreviewText(orig.text) : "پیام حذف‌شده") + "</span></span>" +
+    '<button type="button" class="secondary" id="chatReplyCancel" title="لغو پاسخ">لغو پاسخ</button>';
+  const cancel = $("chatReplyCancel");
+  if (cancel) cancel.onclick = () => { CHAT.replyTo = ""; chatRenderReplyBar(); };
+}
 function chatRefreshView() {
   if (!CHAT.pageOpen) return;
   const statusEl = $("chatStatus"), sideEl = $("chatSide"), headEl = $("chatHead"), threadEl = $("chatThread");
@@ -9984,9 +10038,23 @@ function chatRefreshView() {
       }
       if (day && day !== lastDay) { threadHtml += '<div class="chat-day">' + escHtml(day) + "</div>"; lastDay = day; }
       const mine = m.from && String(m.from.nid || "") === me.nid;
+      let quoteHtml = "";
+      if (m.replyTo) {
+        const orig = CHAT.messages.find(x => x && String(x.id || "") === String(m.replyTo));
+        if (orig) {
+          const origName = (orig.from && orig.from.name) || "همکار";
+          quoteHtml = '<button type="button" class="chat-quote" data-chat-jump="' + escAttr(String(orig.id || "")) + '" title="رفتن به پیام اصلی">' +
+            '<span class="chat-quote-name">پاسخ به ' + escHtml(origName) + "</span>" +
+            '<span class="chat-quote-text">' + escHtml(chatReplyPreviewText(orig.text)) + "</span></button>";
+        } else {
+          quoteHtml = '<div class="chat-quote deleted"><span class="chat-quote-text">پیام حذف‌شده</span></div>';
+        }
+      }
       threadHtml += '<div class="chat-msg' + (mine ? " mine" : "") + (m.alert ? " alert" : "") + '" data-chat-msg="' + escAttr(m.id || "") + '">' +
         '<div class="chat-meta">' + (mine ? "" : "<b>" + escHtml((m.from && m.from.name) || "همکار") + "</b>") +
-        (m.alert ? '<span class="chat-alert-tag">اعلان</span>' : "") + "<span>" + escHtml(time) + "</span></div>" +
+        (m.alert ? '<span class="chat-alert-tag">اعلان</span>' : "") + "<span>" + escHtml(time) + "</span>" +
+        '<button type="button" class="chat-reply-btn" data-chat-reply="' + escAttr(m.id || "") + '" title="پاسخ به این پیام" aria-label="پاسخ به این پیام"><svg class="ic" aria-hidden="true"><use href="#i-reply"/></svg>پاسخ</button></div>' +
+        quoteHtml +
         '<div class="chat-text">' + escHtml(String(m.text || "")) + "</div></div>";
     }
   }
@@ -10002,10 +10070,12 @@ function chatRefreshView() {
     CHAT.renderThread = threadHtml;
     if (nearBottom) { try { threadEl.scrollTop = threadEl.scrollHeight; } catch { /* ignore */ } }
   }
+  chatRenderReplyBar();
 }
 function chatSetActive(conv) {
   CHAT.active = conv === "all" ? "all" : (chatNid(conv) || "all");
   CHAT.pageOpen = true;
+  CHAT.replyTo = "";
   const me = chatMe();
   if (me) chatMarkRead(CHAT.active, me.nid, CHAT.messages);
   chatUpdateBadges();
@@ -10020,6 +10090,7 @@ function openChatPage() {
   $("hubView").classList.remove("hidden");
   CHAT.pageOpen = true;
   CHAT.active = CHAT.active === "all" ? "all" : (chatNid(CHAT.active) || "all");
+  CHAT.replyTo = "";
   CHAT.renderSide = CHAT.renderHead = CHAT.renderThread = null;
   $("hubView").innerHTML =
     "<h3>گفت‌وگوی شعبه</h3>" +
@@ -10031,6 +10102,7 @@ function openChatPage() {
     '<div class="chat-head" id="chatHead"></div>' +
     '<div class="chat-thread" id="chatThread" role="log" aria-live="polite" aria-label="پیام‌ها"></div>' +
     '<form class="chat-compose" id="chatCompose" novalidate>' +
+    '<div id="chatReplyBar" class="chat-reply-bar hidden" aria-live="polite"></div>' +
     '<textarea class="control chat-input" id="chatInput" maxlength="2000" rows="2" placeholder="پیام خود را بنویسید… (Enter برای ارسال، Shift+Enter خط تازه)" autocomplete="off" spellcheck="false" aria-label="متن پیام"></textarea>' +
     '<div class="chat-compose-actions">' +
     '<button type="submit" id="chatSendBtn"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>ارسال</button>' +
@@ -10044,6 +10116,30 @@ function openChatPage() {
     chatSetActive(b.getAttribute("data-chat-conv"));
     const input = $("chatInput");
     if (input && typeof input.focus === "function") input.focus();
+  };
+  $("chatThread").onclick = e => {
+    const t = e.target && e.target.closest ? e.target : null;
+    if (!t) return;
+    const replyBtn = t.closest("[data-chat-reply]");
+    if (replyBtn) {
+      const id = replyBtn.getAttribute("data-chat-reply") || "";
+      const orig = CHAT.messages.find(x => x && String(x.id || "") === id);
+      if (!orig) return;
+      CHAT.replyTo = id;
+      chatRenderReplyBar();
+      const input = $("chatInput");
+      if (input && typeof input.focus === "function") input.focus();
+      return;
+    }
+    const jump = t.closest("[data-chat-jump]");
+    if (jump) {
+      const id = jump.getAttribute("data-chat-jump") || "";
+      const target = [...$("chatThread").querySelectorAll("[data-chat-msg]")].find(el => el.getAttribute("data-chat-msg") === id);
+      if (!target) return;
+      try { if (typeof target.scrollIntoView === "function") target.scrollIntoView({ behavior: "smooth", block: "center" }); } catch { /* ignore */ }
+      target.classList.add("flash");
+      setTimeout(() => { try { target.classList.remove("flash"); } catch { /* ignore */ } }, 1600);
+    }
   };
   const send = alert => {
     const input = $("chatInput"), hint = $("chatHint");
@@ -10061,7 +10157,9 @@ function openChatPage() {
     const btns = [$("chatSendBtn"), $("chatAlertBtn")].filter(Boolean);
     btns.forEach(b => { b.disabled = true; });
     const peer = CHAT.active !== "all" ? chatColleagues(me, CHAT.messages).find(c => c.nid === CHAT.active) : null;
-    chatSend(CHAT.active, checked.text, { alert, peerName: peer ? peer.name : "" }).then(out => {
+    const sendConv = CHAT.active;
+    const replyTo = CHAT.replyTo || "";
+    chatSend(CHAT.active, checked.text, { alert, peerName: peer ? peer.name : "", replyTo }).then(out => {
       btns.forEach(b => { b.disabled = false; });
       if (!out.ok) {
         if (hint) { hint.className = "chat-hint error"; hint.textContent = out.message || "ارسال پیام ممکن نشد."; }
@@ -10069,6 +10167,7 @@ function openChatPage() {
       }
       if (input) input.value = "";
       if (hint) { hint.className = "chat-hint"; hint.textContent = alert ? "اعلان ارسال شد." : "پیام ارسال شد."; }
+      if (CHAT.active === sendConv) { CHAT.replyTo = ""; chatRenderReplyBar(); }
       chatSync();
     }).catch(() => {
       btns.forEach(b => { b.disabled = false; });
@@ -10136,6 +10235,7 @@ if (hubLoginFormChat) hubLoginFormChat.addEventListener("submit", () => {
 const hubLogoutChat = document.getElementById("hubLogout");
 if (hubLogoutChat) hubLogoutChat.addEventListener("click", () => {
   chatCloseStream();
+  CHAT.replyTo = "";
   CHAT.pageOpen = false; CHAT.messages = []; CHAT.online = []; CHAT.seen = new Set();
   CHAT.meNid = ""; CHAT.firstSync = true; CHAT.active = "all";
   CHAT.renderSide = CHAT.renderHead = CHAT.renderThread = null;
@@ -10161,6 +10261,7 @@ if (window.App) Object.assign(window.App, {
   CHAT, CHAT_LOCAL_KEY, CHAT_READ_PREFIX, CHAT_TEXT_MAX, CHAT_SOUND_KEY, chatMe, chatConversationOf, chatMessagesFor,
   chatReadMap, chatUnreadFor, chatTotalUnread, chatMarkRead, chatValidateMessage, chatSend, chatSync,
   chatColleagues, chatShowToast, chatShowBanner, chatOsNotify, chatPlaySound, chatSoundEnabled, chatSetSoundEnabled,
+  chatReplyPreviewText, chatRenderReplyBar,
   chatBrowserNotifyPossible, chatBrowserNotifyReady, chatOpenStream, chatCloseStream,
   chatRequestNotifyPermission, chatHandleIncoming, chatUpdateBadges, chatRefreshView,
   chatSetActive, openChatPage, chatStartPolling
