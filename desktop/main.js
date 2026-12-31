@@ -798,11 +798,26 @@ app.whenReady().then(async () => {
   const CHAT_MAX_MESSAGES = 2000;
   const CHAT_TEXT_LIMIT = 2000;
   let chatWriteChain = Promise.resolve();
-  const cleanChatNid = v => String(v == null ? "" : v).replace(/[^0-9]/g, "").slice(0, 10);
+  const cleanChatNid = v => {
+    let d = String(v == null ? "" : v).replace(/[^0-9]/g, "").slice(0, 10);
+    /* کد ملی ۱۰ رقمی است؛ اگر در دادهٔ قدیمی صفر اول افتاده باشد، برمی‌گردد */
+    if (d.length === 9) d = "0" + d;
+    return d;
+  };
   const cleanChatName = v => (String(v == null ? "" : v).trim() || "کارشناس").slice(0, 60);
   const readChat = async () => {
     const raw = await readJSON(chatFile(), { messages: [] });
-    const messages = Array.isArray(raw && raw.messages) ? raw.messages.filter(m => m && typeof m === "object" && m.from && typeof m.text === "string") : [];
+    const messages = (Array.isArray(raw && raw.messages) ? raw.messages : [])
+      .filter(m => m && typeof m === "object" && m.from && typeof m.text === "string")
+      .map(m => {
+        const fromNid = cleanChatNid(m.from.nid);
+        const toNid = m.to === "all" ? "all" : (cleanChatNid(m.to) || "all");
+        return Object.assign({}, m, {
+          from: Object.assign({}, m.from, { nid: fromNid, name: cleanChatName(m.from.name) }),
+          to: toNid,
+          toName: String(m.toName || "").trim().slice(0, 60)
+        });
+      });
     return { messages };
   };
   const writeChat = async data => {
