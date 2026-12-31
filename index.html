@@ -9391,8 +9391,9 @@ const CHAT = {
 };
 const chatMe = () => {
   const open = readSessions().find(s => !s.out);
-  if (!open || !nidKey(open.nid)) return null;
-  return { nid: nidKey(open.nid), name: String(open.name || expertName(open.nid) || ("کارشناس " + open.nid)).trim() };
+  const nid = digits(open && open.nid);
+  if (!nid) return null;
+  return { nid, name: String(open.name || expertName(nid) || ("کارشناس " + nid)).trim() };
 };
 const chatConversationOf = (m, meNid) => {
   if (!m || !m.from) return "";
@@ -9570,7 +9571,7 @@ function chatHandleIncoming(m, me, viewing) {
 function chatColleagues(me, messages) {
   const map = new Map();
   const add = (nid, name, online) => {
-    const k = nidKey(nid);
+    const k = digits(nid);
     if (!k || k === me.nid) return;
     const cur = map.get(k);
     const nm = String(name || (cur && cur.name) || expertName(k) || ("کارشناس " + k)).trim();
@@ -9734,7 +9735,7 @@ function chatRefreshView() {
   const peer = !isAll ? cols.find(c => c.nid === CHAT.active) : null;
   const headTitle = isAll ? "همهٔ شعبه" : ((peer && peer.name) || expertName(CHAT.active) || ("کارشناس " + CHAT.active));
   const headSub = isAll
-    ? (mode === "local" ? "گفت‌وگوی گروهی" : fa(Math.max(0, (CHAT.online || []).filter(u => nidKey(u && u.nid) && nidKey(u.nid) !== me.nid).length)) + " همکار آنلاین")
+    ? (mode === "local" ? "گفت‌وگوی گروهی" : fa(Math.max(0, (CHAT.online || []).filter(u => digits(u && u.nid) && digits(u.nid) !== me.nid).length)) + " همکار آنلاین")
     : (peer && peer.online ? "آنلاین" : (peer ? "آفلاین" : "گفت‌وگوی خصوصی"));
   const headHtml =
     '<div><h4><svg class="ic" aria-hidden="true"><use href="#i-' + (isAll ? "users" : "user") + '"/></svg>' + escHtml(headTitle) + "</h4><small>" + escHtml(headSub) + "</small></div>" +
