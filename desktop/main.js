@@ -19,6 +19,7 @@ protocol.registerSchemesAsPrivileged([
 const cacheDir = () => path.join(app.getPath("userData"), "appcache");
 const archiveFile = () => path.join(app.getPath("userData"), "archive.json");
 const alarmsFile = () => path.join(app.getPath("userData"), "alarms.json");
+const chatFile = () => path.join(app.getPath("userData"), "branch-chat.json");
 const readJSON = async (file, fallback) => {
   try { return JSON.parse(await fsp.readFile(file, "utf8")); } catch { return fallback; }
 };
@@ -286,7 +287,8 @@ async function createWindow() {
     title: "گزارش نظارت روزانه",
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
-      contextIsolation: true, nodeIntegration: false, sandbox: false
+      contextIsolation: true, nodeIntegration: false, sandbox: false,
+      backgroundThrottling: false
     }
   });
   mainWindow = win;
@@ -790,6 +792,96 @@ app.whenReady().then(async () => {
     req.on("end", () => resolve(raw));
     req.on("error", reject);
   });
+
+  /* ---------- گفت‌وگوی شعبه: پیام‌های گروهی و خصوصی روی رایانهٔ اصلی شعبه، با حضور آنلاین و اعلان ---------- */
+  const chatPresence = new Map();
+  const CHAT_MAX_MESSAGES = 2000;
+  const CHAT_TEXT_LIMIT = 2000;
+  let chatWriteChain = Promise.resolve();
+  const cleanChatNid = v => String(v == null ? "" : v).replace(/[^0-9]/g, "").slice(0, 10);
+  const cleanChatName = v => (String(v == null ? "" : v).trim() || "کارشناس").slice(0, 60);
+  const readChat = async () => {
+    const raw = await readJSON(chatFile(), { messages: [] });
+    const messages = Array.isArray(raw && raw.messages) ? raw.messages.filter(m => m && typeof m === "object" && m.from && typeof m.text === "string") : [];
+    return { messages };
+  };
+  const writeChat = async data => {
+    await fsp.mkdir(app.getPath("userData"), { recursive: true });
+    await fsp.writeFile(chatFile(), JSON.stringify({ messages: data.messages.slice(-CHAT_MAX_MESSAGES) }));
+  };
+  const mutateChat = fn => {
+    const run = chatWriteChain.then(async () => {
+      const data = await readChat();
+      const out = await fn(data);
+      await writeChat(data);
+      return out;
+    });
+    chatWriteChain = run.catch(() => {});
+    return run;
+  };
+  const touchChatPresence = (nid, name) => {
+    const k = cleanChatNid(nid);
+    if (!k) return;
+    chatPresence.set(k, { nid: k, name: cleanChatName(name), lastSeen: Date.now() });
+    if (chatPresence.size > 200) {
+      for (const [key, p] of chatPresence) if (Date.now() - p.lastSeen > 60000) chatPresence.delete(key);
+    }
+  };
+  const chatOnlineList = () => [...chatPresence.values()]
+    .filter(p => Date.now() - p.lastSeen < 20000)
+    .map(p => ({ nid: p.nid, name: p.name, lastSeen: p.lastSeen }));
+  const chatVisibleTo = (m, nid) => Boolean(m) && (m.to === "all" || m.to === nid || (m.from && m.from.nid === nid));
+  const chatPull = async info => {
+    const me = cleanChatNid(info && info.nid);
+    touchChatPresence(me, info && info.name);
+    const data = await readChat();
+    const visible = me ? data.messages.filter(m => chatVisibleTo(m, me)) : data.messages.filter(m => m.to === "all");
+    return { ok: true, messages: visible.slice(-500), online: chatOnlineList(), serverTime: new Date().toISOString() };
+  };
+  const chatSend = body => {
+    const fromNid = cleanChatNid(body && body.from && body.from.nid);
+    const fromName = cleanChatName(body && body.from && body.from.name);
+    const text = String((body && body.text) || "").replace(/\r\n/g, "\n").trim().slice(0, CHAT_TEXT_LIMIT);
+    const toRaw = String((body && body.to) || "all");
+    const to = toRaw === "all" ? "all" : cleanChatNid(toRaw);
+    const toName = to === "all" ? "" : String((body && body.toName) || "").trim().slice(0, 60);
+    if (!fromNid) return Promise.resolve({ ok: false, message: "کاربر واردشده مشخص نیست؛ ابتدا با کد ملی وارد شوید." });
+    if (!text) return Promise.resolve({ ok: false, message: "متن پیام خالی است." });
+    if (to !== "all" && !/^\d{10}$/.test(to)) return Promise.resolve({ ok: false, message: "گیرندهٔ پیام مشخص نیست." });
+    touchChatPresence(fromNid, fromName);
+    return mutateChat(data => {
+      const msg = {
+        id: "c-" + Date.now().toString(36) + "-" + crypto.randomBytes(4).toString("hex"),
+        from: { nid: fromNid, name: fromName },
+        to, toName, text, alert: Boolean(body && body.alert),
+        at: new Date().toISOString()
+      };
+      data.messages.push(msg);
+      return { ok: true, message: msg };
+    }).catch(() => ({ ok: false, message: "ذخیرهٔ پیام ممکن نشد." }));
+  };
+  ipcMain.handle("chat:pull", async (e, info) => chatPull(info || {}));
+  ipcMain.handle("chat:send", async (e, body) => chatSend(body || {}));
+  ipcMain.handle("chat:notify", async (e, payload) => {
+    try {
+      if (!Notification.isSupported()) return false;
+      const n = new Notification({
+        title: String((payload && payload.title) || "پیام تازه").slice(0, 120),
+        body: String((payload && payload.body) || "").slice(0, 300),
+        silent: false
+      });
+      n.on("click", () => { try { showMainWindow(); } catch { /* پنجره در دسترس نیست */ } });
+      n.show();
+      return true;
+    } catch { return false; }
+  });
+  ipcMain.handle("chat:tray-unread", async (e, count) => {
+    const n = Math.max(0, Number(count) || 0);
+    try {
+      if (tray) tray.setToolTip("گزارش نظارت روزانه iBshop" + (n > 0 ? " — " + n + " پیام تازه" : " — تقویم و یادآور"));
+    } catch { /* سینی در دسترس نیست */ }
+    return true;
+  });
   function startLanServer() {
     const ports = [8089, 8090, 8091, 8092];
     const tryListen = i => {
@@ -850,6 +942,21 @@ app.whenReady().then(async () => {
               return;
             }
             readIbPlans().then(d => sendJson(res, 200, { ok: true, plans: d.plans, waiting: d.waiting, investors: d.investors })).catch(() => sendJson(res, 500, { ok: false, plans: [], waiting: [], investors: [] }));
+            return;
+          }
+          if (pathname === "/api/chat") {
+            if (req.method === "POST") {
+              readBody(req, 65536).then(async raw => {
+                const out = await chatSend(JSON.parse(raw || "{}"));
+                sendJson(res, out.ok ? 200 : 400, out);
+              }).catch(() => { try { sendJson(res, 400, { ok: false, message: "پیام نامعتبر است." }); } catch { /* پاسخ بسته شده */ } });
+              return;
+            }
+            const chatNid = cleanChatNid(u.searchParams.get("nid"));
+            const chatName = u.searchParams.get("name") || "";
+            chatPull({ nid: chatNid, name: chatName })
+              .then(out => sendJson(res, 200, out))
+              .catch(() => sendJson(res, 500, { ok: false, messages: [], online: [] }));
             return;
           }
           /* API تبدیل و دستیار برای سایر سیستم‌های شعبه (همان مبدأ، بدون CORS) */

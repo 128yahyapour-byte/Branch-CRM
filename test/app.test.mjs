@@ -2142,6 +2142,105 @@ App.applyDesktopUpdateStatus({ state: "error" });
 eq(!$("updateBar"), true, "the update banner goes away when there is no pending update");
 delete window.desktop;
 
+/* گفت‌وگوی شعبه: پیام گروهی و خصوصی، حضور آنلاین، شمارش خوانده‌نشده، اعلان و اعلان فوری */
+window.localStorage.removeItem("gozareshgiri-chat-local");
+window.localStorage.removeItem("gozareshgiri-chat-read-5729981562");
+window.localStorage.setItem("gozareshgiri-sessions", JSON.stringify([{ nid: "5729981562", name: "حسین یحیی پور", in: "2025-01-01", out: null }]));
+const chatCalls = [];
+let chatServerMessages = [
+  { id: "c-old", from: { nid: "0922272956", name: "دوگانی" }, to: "all", text: "پیام قدیمی گروه", alert: false, at: "2025-01-01T08:00:00.000Z" }
+];
+const chatServerOnline = [{ nid: "0922272956", name: "دوگانی", lastSeen: Date.now() }];
+const prevSharedKindForChat = App.SHARED.kind;
+App.SHARED.kind = "lan";
+let chatClock = 1000;
+window.fetch = async (url, opts = {}) => {
+  const u = String(url);
+  if (u.startsWith("api/chat")) {
+    if ((opts.method || "GET") === "POST") {
+      const body = JSON.parse(opts.body || "{}");
+      chatCalls.push({ url: u, method: "POST", body });
+      const msg = { id: "c-" + (++chatClock), from: body.from, to: body.to, toName: body.toName || "", text: body.text, alert: !!body.alert, at: "2025-01-01T09:0" + (chatClock % 10) + ":00.000Z" };
+      chatServerMessages.push(msg);
+      return { ok: true, status: 200, json: async () => ({ ok: true, message: msg }) };
+    }
+    chatCalls.push({ url: u, method: "GET" });
+    return { ok: true, status: 200, json: async () => ({ ok: true, messages: chatServerMessages, online: chatServerOnline }) };
+  }
+  return { ok: false, status: 404, json: async () => ({ ok: false }) };
+};
+eq(App.chatValidateMessage(null, "all", "سلام").ok, false, "chatting needs a signed-in user");
+eq(App.chatValidateMessage({ nid: "5729981562" }, "all", "   ").ok, false, "an empty message is rejected");
+eq(App.chatValidateMessage({ nid: "5729981562" }, "all", "x".repeat(2001)).ok, false, "a message over 2000 characters is rejected");
+eq(App.chatValidateMessage({ nid: "5729981562" }, "abc", "سلام").ok, false, "an invalid direct recipient is rejected");
+eq(App.chatValidateMessage({ nid: "5729981562" }, "0922272956", "سلام").ok, true, "a complete private message passes");
+eq(App.chatConversationOf({ from: { nid: "0922272956" }, to: "5729981562" }, "5729981562"), "0922272956", "a colleague's private message belongs to that colleague's conversation");
+eq(App.chatConversationOf({ from: { nid: "5729981562" }, to: "0922272956" }, "5729981562"), "0922272956", "my private message belongs to the same conversation");
+const firstChatSync = await App.chatSync();
+eq(firstChatSync.ok, true, "chat syncs with the branch LAN server");
+eq(firstChatSync.mode, "lan", "chat picks the LAN transport");
+eq(App.CHAT.mode, "lan", "chat remembers the LAN connection mode");
+eq(firstChatSync.messages.length, 1, "existing messages arrive on the first sync");
+eq(!!$("hubChat"), true, "the branch chat tile sits in the hub menu");
+$("hubChat").click();
+eq(window.document.querySelector("#chatStatus").textContent.includes("متصل"), true, "chat page shows the LAN connection status");
+eq(window.document.querySelector("#chatSide").textContent.includes("دوگانی"), true, "online colleague appears in the chat sidebar");
+eq(!!window.document.querySelector('#chatSide [data-chat-conv="0922272956"]'), true, "every colleague has a private chat entry");
+$("chatInput").value = "سلام به همهٔ شعبه";
+$("chatCompose").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+await new Promise(r => setTimeout(r, 25));
+const chatPostAll = chatCalls.find(c => c.method === "POST");
+eq(chatPostAll.body.from.nid, "5729981562", "sent message carries the signed-in user's national id");
+eq(chatPostAll.body.to, "all", "group message is addressed to the whole branch");
+eq(chatPostAll.body.text, "سلام به همهٔ شعبه", "sent message keeps its text");
+eq($("chatInput").value, "", "message box clears after sending");
+eq($("chatThread").textContent.includes("سلام به همهٔ شعبه"), true, "sent message appears in the thread");
+$("chatSide").querySelector('[data-chat-conv="0922272956"]').click();
+eq(App.CHAT.active, "0922272956", "clicking a colleague opens the private conversation");
+$("chatInput").value = "سلام خصوصی";
+$("chatCompose").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+await new Promise(r => setTimeout(r, 25));
+const chatPostDm = chatCalls.filter(c => c.method === "POST")[1];
+eq(chatPostDm.body.to, "0922272956", "private message is addressed to the chosen colleague");
+eq(chatPostDm.body.toName, "دوگانی", "private message carries the colleague name");
+$("chatSide").querySelector('[data-chat-conv="all"]').click();
+$("chatInput").value = "اعلان مهم شعبه";
+$("chatAlertBtn").click();
+await new Promise(r => setTimeout(r, 25));
+const chatPostAlert = chatCalls.filter(c => c.method === "POST")[2];
+eq(chatPostAlert.body.alert, true, "the alert button marks the message as an alert");
+eq($("chatHint").textContent.includes("اعلان"), true, "sending an alert is confirmed");
+App.CHAT.pageOpen = false;
+chatServerMessages.push({ id: "c-new-1", from: { nid: "0923077545", name: "مهذب" }, to: "all", text: "مشتری منتظر است", alert: false, at: "2025-01-01T10:00:00.000Z" });
+const afterNewChat = await App.chatSync();
+eq(afterNewChat.fresh.length, 1, "a new message is detected on the next sync");
+eq(!!$("chatToastBox"), true, "an in-app toast appears for the new message");
+eq($("chatToastBox").textContent.includes("مشتری منتظر است"), true, "the toast shows the message text");
+eq($("chatToastBox").textContent.includes("مهذب"), true, "the toast names the sender");
+eq(!$("hubChatBadge").classList.contains("hidden") && $("hubChatBadge").textContent.trim().length > 0, true, "the hub tile shows an unread badge");
+eq(App.chatTotalUnread(App.CHAT.messages, "5729981562", App.chatReadMap("5729981562")) >= 1, true, "unread count grows for the new message");
+const chatToastEl = window.document.querySelector("#chatToastBox .chat-toast");
+chatToastEl.click();
+eq(App.CHAT.pageOpen, true, "clicking the toast opens the chat page");
+eq(App.CHAT.active, "all", "clicking the toast opens the message's conversation");
+eq(App.chatUnreadFor("all", App.CHAT.messages, "5729981562", App.chatReadMap("5729981562")), 0, "opening the conversation marks its messages as read");
+eq($("hubChatBadge").classList.contains("hidden"), true, "unread badge hides once the conversation is read");
+/* بدون سرور شعبه، پیام‌ها محلی می‌مانند */
+window.localStorage.removeItem("gozareshgiri-chat-local");
+window.localStorage.removeItem("gozareshgiri-chat-read-5729981562");
+App.SHARED.kind = "none";
+App.CHAT.firstSync = true; App.CHAT.meNid = ""; App.CHAT.messages = []; App.CHAT.seen = new Set();
+const localChatSend = await App.chatSend("all", "پیام محلی", { alert: false });
+eq(localChatSend.ok && localChatSend.mode === "local", true, "without a branch server the chat stores messages locally");
+eq(JSON.parse(window.localStorage.getItem("gozareshgiri-chat-local")).length, 1, "local message is kept on this device");
+App.SHARED.kind = prevSharedKindForChat;
+App.CHAT.pageOpen = false;
+window.localStorage.removeItem("gozareshgiri-chat-local");
+window.localStorage.removeItem("gozareshgiri-chat-read-5729981562");
+window.localStorage.removeItem("gozareshgiri-sessions");
+if ($("chatToastBox")) $("chatToastBox").remove();
+delete window.fetch;
+
 /* keep a copy for the python/openpyxl validation step */
 writeFileSync("test-out.xlsx", Buffer.from(xlsxAb));
 console.log(failed === 0 ? "ALL TESTS PASSED" : failed + " FAILURES");

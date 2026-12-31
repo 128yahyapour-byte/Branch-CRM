@@ -31,5 +31,9 @@ contextBridge.exposeInMainWorld("desktop", {
   onUpdateStatus: cb => ipcRenderer.on("update:status", (e, s) => { try { if (typeof cb === "function") cb(s); } catch { /* نادیده گرفته می‌شود */ } }),
   updateInstallNow: () => ipcRenderer.invoke("update:install"),
   autostartGet: () => ipcRenderer.invoke("autostart:get"),
-  autostartSet: on => ipcRenderer.invoke("autostart:set", on)
+  autostartSet: on => ipcRenderer.invoke("autostart:set", on),
+  chatPull: info => ipcRenderer.invoke("chat:pull", info),
+  chatSend: msg => ipcRenderer.invoke("chat:send", msg),
+  chatNotify: payload => ipcRenderer.invoke("chat:notify", payload),
+  chatTrayUnread: count => ipcRenderer.invoke("chat:tray-unread", count)
 });

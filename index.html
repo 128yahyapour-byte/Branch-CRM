@@ -2141,6 +2141,71 @@
     #waitList .wrap table td:nth-child(6), #waitList .wrap table td:nth-child(7),
     #custList .wrap table td:nth-child(8) { min-width: 130px; }
   }
+  /* ---------- گفت‌وگوی شعبه ---------- */
+  .hub-tile { position: relative; }
+  .chat-tile-badge {
+    position: absolute; top: 7px; inset-inline-end: 7px; min-width: 20px; height: 20px; padding: 0 6px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--bad, #b11f45); color: #fff; border-radius: 999px;
+    font-size: 11px; font-weight: 800; line-height: 1; box-shadow: 0 2px 8px rgba(177,31,69,.35);
+  }
+  .chat-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px; font-size: 12.5px; }
+  .chat-conn { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 12px; font-weight: 700; border: 1px solid var(--line); background: #fff; color: var(--ink); }
+  .chat-conn.ok { background: #eaf7f1; border-color: #bfe4d5; color: var(--teal-deep); }
+  .chat-conn.warn { background: #fdf3e0; border-color: #ecd5a8; color: #7a5200; }
+  .chat-shell { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 12px; margin-top: 12px; align-items: stretch; }
+  .chat-side, .chat-main { background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: 0 8px 24px -18px rgba(8,37,31,.4); }
+  .chat-side { padding: 10px; display: flex; flex-direction: column; gap: 6px; max-height: 640px; overflow-y: auto; }
+  .chat-side-title { margin: 6px 4px 2px; font-size: 11.5px; font-weight: 800; color: var(--ink-2); letter-spacing: .2px; }
+  .chat-conv { display: flex; align-items: center; gap: 8px; width: 100%; text-align: right; border: 1px solid transparent; background: #f6faf9; color: var(--ink); border-radius: 12px; padding: 8px 10px; cursor: pointer; font: inherit; transition: background .15s, border-color .15s; }
+  .chat-conv:hover { background: #eef7f4; border-color: var(--line); }
+  .chat-conv.on { background: #e4f4ef; border-color: #b9e0d4; }
+  .chat-conv-ic { flex: none; width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: #e4f4ef; color: var(--teal-deep); }
+  .chat-conv-ic .ic { width: 16px; height: 16px; }
+  .chat-conv-body { min-width: 0; flex: 1; }
+  .chat-conv-name { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-conv-prev { display: block; font-size: 11px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-online-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #b9c7c3; display: inline-block; }
+  .chat-online-dot.on { background: #16a06f; box-shadow: 0 0 0 3px rgba(22,160,111,.18); }
+  .chat-unread { flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #b11f45; color: #fff; font-size: 10.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+  .chat-main { display: flex; flex-direction: column; height: min(66vh, 620px); min-height: 430px; }
+  .chat-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); background: #fbfdfc; }
+  .chat-head h4 { margin: 0; font-size: 14px; display: flex; align-items: center; gap: 7px; }
+  .chat-head small { display: block; color: var(--ink-2); font-size: 11.5px; font-weight: 400; }
+  .chat-thread { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; background: linear-gradient(180deg, #f7fbfa, #f1f6f4); display: flex; flex-direction: column; gap: 8px; scroll-behavior: smooth; }
+  .chat-day { align-self: center; font-size: 10.5px; font-weight: 700; color: var(--ink-2); background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; margin: 4px 0; }
+  .chat-msg { align-self: flex-start; max-width: min(78%, 520px); border: 1px solid var(--line); background: #fff; border-radius: 14px 14px 14px 4px; padding: 7px 11px 8px; box-shadow: 0 4px 12px -10px rgba(8,37,31,.35); }
+  .chat-msg.mine { align-self: flex-end; background: linear-gradient(135deg, #0e7a63, #129180); border-color: transparent; color: #fff; border-radius: 14px 14px 4px 14px; }
+  .chat-msg.alert { border-color: #d99a1c; box-shadow: 0 0 0 2px rgba(217,154,28,.15); }
+  .chat-msg.mine.alert { border-color: #f4c35b; }
+  .chat-meta { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: var(--ink-2); margin-bottom: 2px; }
+  .chat-msg.mine .chat-meta { color: rgba(255,255,255,.82); }
+  .chat-meta b { font-size: 11.5px; color: var(--ink); }
+  .chat-msg.mine .chat-meta b { color: #fff; }
+  .chat-alert-tag { background: #fdf0d2; color: #7a5200; border-radius: 999px; padding: 0 7px; font-size: 10px; font-weight: 800; }
+  .chat-text { font-size: 13px; line-height: 1.85; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .chat-empty { margin: auto; text-align: center; color: var(--ink-2); font-size: 12.5px; line-height: 2; padding: 20px; }
+  .chat-compose { flex: none; border-top: 1px solid var(--line); padding: 10px 12px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
+  .chat-input { width: 100%; min-height: 58px; max-height: 150px; resize: vertical; font: inherit; line-height: 1.9; }
+  .chat-compose-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .chat-compose-actions button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+  .chat-compose-actions .ic { width: 15px; height: 15px; }
+  .chat-alert-btn { background: #fdf3e0 !important; border-color: #e6c98f !important; color: #7a5200 !important; }
+  .chat-alert-btn:hover { background: #fbe8c8 !important; }
+  .chat-hint { font-size: 11.5px; color: var(--ink-2); margin-inline-start: auto; }
+  .chat-hint.error { color: var(--bad); font-weight: 700; }
+  .chat-toast-box { position: fixed; bottom: 18px; inset-inline-start: 18px; z-index: 10050; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+  .chat-toast { pointer-events: auto; width: min(360px, calc(100vw - 24px)); background: #0e2a31; color: #fff; border-radius: 14px; border-inline-start: 4px solid #17a08a; padding: 10px 12px; box-shadow: 0 14px 30px -12px rgba(0,0,0,.55); cursor: pointer; animation: chatToastIn .22s ease backwards; }
+  .chat-toast.alert { border-inline-start-color: #e0a52e; background: #2a210c; }
+  .chat-toast b { display: block; font-size: 12.5px; margin-bottom: 2px; }
+  .chat-toast span { display: block; font-size: 12px; color: #cfe3df; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @keyframes chatToastIn { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+  @media (max-width: 760px) {
+    .chat-shell { grid-template-columns: 1fr; }
+    .chat-side { max-height: 230px; }
+    .chat-main { height: 68vh; min-height: 380px; }
+    .chat-msg { max-width: 88%; }
+  }
 </style>
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -2190,6 +2255,7 @@
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.8 5.4 6.4v5.3c0 3.9 2.6 6.7 6.6 8.3 4-1.6 6.6-4.4 6.6-8.3V6.4L12 3.8Z"/><path d="m9.2 12 2 2 3.7-3.8"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 0 1-13 5.1M4.5 12a7.5 7.5 0 0 1 13-5.1"/><path d="M17.5 3.6v3.5H14M6.5 20.4v-3.5H10"/></symbol>
   <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M4 9.4a11.4 11.4 0 0 1 16 0"/><path d="M7 12.8a7.3 7.3 0 0 1 10 0"/><path d="M10 16.1a3.4 3.4 0 0 1 4 0"/><path d="M12 19.4v.01"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4.5 5.5h15A1.5 1.5 0 0 1 21 7v8.4a1.5 1.5 0 0 1-1.5 1.5H11l-4.6 3.5v-3.5H4.5A1.5 1.5 0 0 1 3 15.4V7a1.5 1.5 0 0 1 1.5-1.5Z"/><path d="M7.6 9.5h8.8M7.6 13.2h5.6"/></symbol>
 </svg>
 <header class="masthead">
   <div class="inner mast-grid">
@@ -2227,6 +2293,7 @@
           <button type="button" class="hub-tile" id="hubWait"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-hourglass"/></svg></span><span class="tlabel">در انتظار طرح</span><span class="tsub">مشتریان متقاضی طرح‌های تازه</span></button>
           <button type="button" class="hub-tile" id="hubPlans"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-clipboard"/></svg></span><span class="tlabel">طرح‌های آی بی کراد</span><span class="tsub">ثبت و ویرایش طرح‌ها</span></button>
           <button type="button" class="hub-tile" id="hubInvestors"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-users"/></svg></span><span class="tlabel">سرمایه‌گذاران آی بی کراد</span><span class="tsub">فهرست کامل مشتریان و طرح‌هایشان</span></button>
+          <button type="button" class="hub-tile" id="hubChat"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-chat"/></svg></span><span class="tlabel">گفت‌وگوی شعبه</span><span class="tsub">چت و اعلان بین کارشناسان</span><span class="chat-tile-badge hidden" id="hubChatBadge" aria-live="polite"></span></button>
           <button type="button" class="hub-tile" id="hubResetPass"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-key"/></svg></span><span class="tlabel">تغییر رمز مشتری</span><span class="tsub">بازیابی رمز آی‌بی‌شاپ</span></button>
         </div>
         <div id="hubView" class="hub-view hidden"></div>
@@ -9311,6 +9378,531 @@ function initTableFitter() {
   scheduleTableFit(null);
 }
 if (typeof document !== "undefined" && typeof window !== "undefined" && document.body) initTableFitter();
+/* ---------- گفت‌وگوی شعبه: پیام گروهی و خصوصی بین کارشناسان سیستم‌های شعبه، با حضور آنلاین و اعلان ---------- */
+const CHAT_LOCAL_KEY = "gozareshgiri-chat-local";
+const CHAT_READ_PREFIX = "gozareshgiri-chat-read-";
+const CHAT_TEXT_MAX = 2000;
+const CHAT_POLL_MS = 3000;
+const CHAT = {
+  mode: "local", messages: [], online: [], seen: new Set(), firstSync: true,
+  active: "all", pageOpen: false, syncing: false, timer: null, meNid: "",
+  detectAt: 0, titleBase: null, lastUnread: 0,
+  renderSide: null, renderHead: null, renderThread: null
+};
+const chatMe = () => {
+  const open = readSessions().find(s => !s.out);
+  if (!open || !nidKey(open.nid)) return null;
+  return { nid: nidKey(open.nid), name: String(open.name || expertName(open.nid) || ("کارشناس " + open.nid)).trim() };
+};
+const chatConversationOf = (m, meNid) => {
+  if (!m || !m.from) return "";
+  if (m.to === "all") return "all";
+  return String(m.from.nid || "") === String(meNid || "") ? String(m.to || "") : String(m.from.nid || "");
+};
+const chatMessagesFor = (conv, messages, meNid) =>
+  (messages || []).filter(m => m && m.from && chatConversationOf(m, meNid) === conv)
+    .sort((a, b) => String(a.at || "").localeCompare(String(b.at || "")));
+const chatReadKey = nid => CHAT_READ_PREFIX + nid;
+const chatReadMap = nid => {
+  try {
+    const v = JSON.parse(localStorage.getItem(chatReadKey(nid)) || "{}");
+    return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+  } catch { return {}; }
+};
+const chatWriteReadMap = (nid, map) => {
+  try { localStorage.setItem(chatReadKey(nid), JSON.stringify(map || {})); } catch { /* حافظه در دسترس نیست */ }
+};
+const chatUnreadFor = (conv, messages, meNid, readMap) => {
+  const since = String((readMap || {})[conv] || "");
+  return (messages || []).filter(m => {
+    if (!m || !m.from || String(m.from.nid || "") === String(meNid || "")) return false;
+    if (chatConversationOf(m, meNid) !== conv) return false;
+    return String(m.at || "") > since;
+  }).length;
+};
+const chatTotalUnread = (messages, meNid, readMap) => {
+  const convs = new Set(["all"]);
+  for (const m of messages || []) if (m && m.from) convs.add(chatConversationOf(m, meNid));
+  let total = 0;
+  for (const c of convs) if (c) total += chatUnreadFor(c, messages, meNid, readMap);
+  return total;
+};
+const chatMarkRead = (conv, meNid, messages) => {
+  const msgs = chatMessagesFor(conv, messages || CHAT.messages, meNid);
+  const lastAt = msgs.length ? String(msgs[msgs.length - 1].at || "") : "";
+  if (!lastAt) return;
+  const map = chatReadMap(meNid);
+  if (lastAt > String(map[conv] || "")) { map[conv] = lastAt; chatWriteReadMap(meNid, map); }
+};
+const chatLocalRead = () => {
+  try {
+    const v = JSON.parse(localStorage.getItem(CHAT_LOCAL_KEY) || "[]");
+    return Array.isArray(v) ? v.filter(m => m && typeof m === "object" && m.from) : [];
+  } catch { return []; }
+};
+const chatLocalWrite = list => {
+  try { localStorage.setItem(CHAT_LOCAL_KEY, JSON.stringify((list || []).slice(-500))); } catch { /* حافظه در دسترس نیست */ }
+};
+/* اعتبارسنجی پیام: کاربر واردشده، گیرندهٔ درست و متن غیرخالی تا ۲۰۰۰ نویسه */
+function chatValidateMessage(me, conv, text) {
+  if (!me || !/^\d{10}$/.test(String(me.nid || ""))) return { ok: false, message: "برای گفت‌وگو ابتدا با کد ملی وارد شوید." };
+  if (conv !== "all" && !/^\d{10}$/.test(String(conv || ""))) return { ok: false, message: "گیرندهٔ پیام مشخص نیست." };
+  const t = String(text == null ? "" : text).replace(/\r\n/g, "\n").trim();
+  if (!t) return { ok: false, message: "متن پیام را بنویسید." };
+  if (t.length > CHAT_TEXT_MAX) return { ok: false, message: "پیام نباید بیشتر از " + fa(CHAT_TEXT_MAX) + " نویسه باشد." };
+  return { ok: true, text: t };
+}
+async function chatRemotePull(me) {
+  if (typeof desktop?.chatPull === "function") {
+    const r = await desktop.chatPull({ nid: me.nid, name: me.name });
+    if (r && r.ok) return { messages: Array.isArray(r.messages) ? r.messages : [], online: Array.isArray(r.online) ? r.online : [], mode: "desktop" };
+    throw new Error((r && r.message) || "chat-pull-failed");
+  }
+  if (typeof fetch === "function") {
+    const r = await sharedFetch("api/chat?nid=" + encodeURIComponent(me.nid) + "&name=" + encodeURIComponent(me.name), null, 6000);
+    if (r && r.ok) return { messages: Array.isArray(r.messages) ? r.messages : [], online: Array.isArray(r.online) ? r.online : [], mode: "lan" };
+  }
+  throw new Error("chat-unreachable");
+}
+async function chatRemoteSend(me, conv, text, alert, peerName) {
+  const payload = {
+    from: { nid: me.nid, name: me.name },
+    to: conv === "all" ? "all" : conv,
+    toName: conv === "all" ? "" : String(peerName || ""),
+    text, alert: Boolean(alert)
+  };
+  if (typeof desktop?.chatSend === "function") {
+    const r = await desktop.chatSend(payload);
+    return r && r.ok ? { ok: true, message: r.message, mode: "desktop" } : { ok: false, message: (r && r.message) || "ارسال پیام ممکن نشد." };
+  }
+  if (typeof fetch === "function") {
+    const r = await sharedPost("api/chat", payload, 8000);
+    return r && r.ok ? { ok: true, message: r.message, mode: "lan" } : { ok: false, message: (r && r.message) || "ارسال پیام ممکن نشد." };
+  }
+  return { ok: false, message: "سرور رایانهٔ اصلی شعبه در دسترس نیست." };
+}
+async function chatSend(conv, text, opts) {
+  const me = chatMe();
+  const checked = chatValidateMessage(me, conv, text);
+  if (!checked.ok) return { ok: false, message: checked.message };
+  const alert = Boolean(opts && opts.alert);
+  const peerName = opts && opts.peerName ? opts.peerName : "";
+  const useRemote = typeof desktop?.chatSend === "function" || SHARED.kind === "lan";
+  if (useRemote) {
+    try {
+      const out = await chatRemoteSend(me, conv, checked.text, alert, peerName);
+      if (!out.ok) return out;
+      const msg = out.message;
+      if (msg && msg.id) {
+        if (!CHAT.messages.some(m => m.id === msg.id)) CHAT.messages.push(msg);
+        CHAT.seen.add(msg.id);
+      }
+      CHAT.mode = out.mode;
+      return { ok: true, message: msg, mode: out.mode };
+    } catch {
+      return { ok: false, message: "ارتباط با رایانهٔ اصلی شعبه برقرار نشد؛ پیام ارسال نشد." };
+    }
+  }
+  const msg = {
+    id: "c-local-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7),
+    from: { nid: me.nid, name: me.name }, to: conv === "all" ? "all" : conv, toName: conv === "all" ? "" : peerName,
+    text: checked.text, alert, at: new Date().toISOString()
+  };
+  const list = chatLocalRead();
+  list.push(msg);
+  chatLocalWrite(list);
+  CHAT.messages.push(msg);
+  CHAT.seen.add(msg.id);
+  CHAT.mode = "local";
+  return { ok: true, message: msg, mode: "local" };
+}
+function chatShowToast(m, conv) {
+  let box = $("chatToastBox");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "chatToastBox";
+    box.className = "chat-toast-box";
+    box.setAttribute("aria-live", "polite");
+    document.body.appendChild(box);
+  }
+  const fromName = (m.from && m.from.name) || "همکار";
+  const el = document.createElement("div");
+  el.className = "chat-toast" + (m.alert ? " alert" : "");
+  el.setAttribute("role", "button");
+  el.tabIndex = 0;
+  const title = document.createElement("b");
+  title.textContent = (m.alert ? "اعلان از " : "پیام تازه از ") + fromName;
+  const body = document.createElement("span");
+  body.textContent = (m.to !== "all" ? "پیام خصوصی · " : "") + String(m.text || "").replace(/\s+/g, " ").slice(0, 140);
+  el.appendChild(title);
+  el.appendChild(body);
+  const open = () => { try { el.remove(); } catch { /* حذف شده */ } openChatPage(); chatSetActive(conv); };
+  el.addEventListener("click", open);
+  el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+  box.appendChild(el);
+  setTimeout(() => { try { el.remove(); } catch { /* حذف شده */ } }, 9000);
+  while (box.children.length > 4) box.firstElementChild.remove();
+}
+/* اعلان بیرون برنامه: در پوستهٔ ویندوزی با اعلان ویندوز، در مرورگر با Notification (اگر کاربر اجازه داده باشد) */
+function chatOsNotify(m, conv) {
+  const fromName = (m.from && m.from.name) || "همکار";
+  const title = (m.alert ? "اعلان از " : "پیام تازه از ") + fromName;
+  const body = String(m.text || "").replace(/\s+/g, " ").slice(0, 220);
+  if (typeof desktop?.chatNotify === "function") {
+    Promise.resolve(desktop.chatNotify({ title, body })).catch(() => {});
+    return;
+  }
+  try {
+    if (typeof Notification === "function" && Notification.permission === "granted") {
+      const n = new Notification(title, { body });
+      n.onclick = () => { try { window.focus(); } catch { /* ignore */ } openChatPage(); chatSetActive(conv); };
+    }
+  } catch { /* اعلان مرورگر در دسترس نیست */ }
+}
+function chatHandleIncoming(m, me, viewing) {
+  if (!m || !m.from || String(m.from.nid || "") === String(me.nid || "")) return;
+  const conv = chatConversationOf(m, me.nid);
+  const focused = typeof document !== "undefined" && !document.hidden && (typeof document.hasFocus !== "function" || document.hasFocus());
+  if (viewing && focused && !m.alert) return;
+  chatShowToast(m, conv);
+  chatOsNotify(m, conv);
+}
+function chatColleagues(me, messages) {
+  const map = new Map();
+  const add = (nid, name, online) => {
+    const k = nidKey(nid);
+    if (!k || k === me.nid) return;
+    const cur = map.get(k);
+    const nm = String(name || (cur && cur.name) || expertName(k) || ("کارشناس " + k)).trim();
+    map.set(k, { nid: k, name: nm, online: Boolean(online || (cur && cur.online)) });
+  };
+  for (const u of CHAT.online || []) add(u && u.nid, u && u.name, true);
+  for (const m of messages || []) {
+    if (!m || !m.from || m.to === "all") continue;
+    if (String(m.from.nid || "") !== me.nid) add(m.from.nid, m.from.name, false);
+    else add(m.to, m.toName, false);
+  }
+  return [...map.values()].sort((a, b) => Number(b.online) - Number(a.online) || a.name.localeCompare(b.name, "fa"));
+}
+function chatUpdateBadges() {
+  const me = chatMe();
+  const badge = $("hubChatBadge");
+  if (!me) {
+    if (badge) { badge.classList.add("hidden"); badge.textContent = ""; }
+    if (typeof desktop?.chatTrayUnread === "function") Promise.resolve(desktop.chatTrayUnread(0)).catch(() => {});
+    return;
+  }
+  const total = chatTotalUnread(CHAT.messages, me.nid, chatReadMap(me.nid));
+  CHAT.lastUnread = total;
+  if (badge) {
+    badge.textContent = total > 99 ? "+۹۹" : fa(total);
+    badge.classList.toggle("hidden", total <= 0);
+  }
+  if (typeof desktop?.chatTrayUnread === "function") Promise.resolve(desktop.chatTrayUnread(total)).catch(() => {});
+  if (typeof document !== "undefined") {
+    if (CHAT.titleBase == null) CHAT.titleBase = String(document.title || "");
+    document.title = total > 0 ? "(" + fa(total) + ") " + CHAT.titleBase : CHAT.titleBase;
+  }
+}
+async function chatSync() {
+  const me = chatMe();
+  if (!me) return { ok: false, message: "no-session" };
+  if (CHAT.syncing) return { ok: false, message: "busy" };
+  CHAT.syncing = true;
+  try {
+    /* اگر کاربر از صفحهٔ گفت‌وگو به بخش دیگری رفته، صفحهٔ گفت‌وگو باز نیست */
+    if (CHAT.pageOpen && !$("chatThread")) CHAT.pageOpen = false;
+    if (CHAT.meNid !== me.nid) {
+      CHAT.meNid = me.nid; CHAT.seen = new Set(); CHAT.firstSync = true;
+      CHAT.active = "all"; CHAT.messages = []; CHAT.online = [];
+    }
+    const remoteWanted = typeof desktop?.chatPull === "function" || SHARED.kind === "lan";
+    let out = null, remoteFailed = false;
+    if (remoteWanted) {
+      try { out = await chatRemotePull(me); CHAT.mode = out.mode; } catch { remoteFailed = true; }
+    }
+    if (remoteFailed) {
+      CHAT.mode = "offline";
+      CHAT.online = [];
+      chatUpdateBadges();
+      if (CHAT.pageOpen) chatRefreshView();
+      return { ok: false, mode: "offline", message: "ارتباط با سرور رایانهٔ اصلی شعبه برقرار نشد." };
+    }
+    if (!out) {
+      out = { messages: chatLocalRead(), online: [], mode: "local" };
+      CHAT.mode = "local";
+    }
+    const msgs = (out.messages || []).filter(m => m && m.from && typeof m.text === "string");
+    CHAT.messages = msgs;
+    CHAT.online = out.online || [];
+    let readRaw = null;
+    try { readRaw = localStorage.getItem(chatReadKey(me.nid)); } catch { readRaw = null; }
+    if (readRaw === null) {
+      /* بار اول: پیام‌های موجود خوانده‌شده حساب می‌شوند تا پیام‌های قدیمی اعلان ندهند */
+      const map = {};
+      for (const m of msgs) {
+        const conv = chatConversationOf(m, me.nid);
+        if (conv && String(m.at || "") > (map[conv] || "")) map[conv] = String(m.at || "");
+      }
+      chatWriteReadMap(me.nid, map);
+    }
+    const fresh = [];
+    if (!CHAT.firstSync) {
+      for (const m of msgs) {
+        if (CHAT.seen.has(m.id)) continue;
+        CHAT.seen.add(m.id);
+        if (String(m.from.nid || "") !== me.nid) fresh.push(m);
+      }
+    } else {
+      for (const m of msgs) CHAT.seen.add(m.id);
+      CHAT.firstSync = false;
+    }
+    const focused = typeof document !== "undefined" && !document.hidden && (typeof document.hasFocus !== "function" || document.hasFocus());
+    for (const m of fresh) {
+      const conv = chatConversationOf(m, me.nid);
+      chatHandleIncoming(m, me, CHAT.pageOpen && focused && CHAT.active === conv);
+    }
+    if (CHAT.pageOpen && CHAT.active && focused) chatMarkRead(CHAT.active, me.nid, msgs);
+    chatUpdateBadges();
+    if (CHAT.pageOpen) chatRefreshView();
+    return { ok: true, mode: CHAT.mode, messages: msgs, online: CHAT.online, fresh };
+  } finally { CHAT.syncing = false; }
+}
+const chatPreviewText = m => {
+  if (!m) return "";
+  const me = chatMe();
+  const prefix = me && m.from && String(m.from.nid || "") === me.nid ? "شما: " : "";
+  return prefix + String(m.text || "").replace(/\s+/g, " ");
+};
+function chatRefreshView() {
+  if (!CHAT.pageOpen) return;
+  const statusEl = $("chatStatus"), sideEl = $("chatSide"), headEl = $("chatHead"), threadEl = $("chatThread");
+  if (!statusEl || !sideEl || !headEl || !threadEl) return;
+  const me = chatMe();
+  if (!me) {
+    statusEl.innerHTML = '<span class="chat-conn warn">برای گفت‌وگو ابتدا با کد ملی وارد شوید.</span>';
+    sideEl.innerHTML = "";
+    headEl.innerHTML = "";
+    threadEl.innerHTML = '<div class="chat-empty">پس از ورود با کد ملی، گفت‌وگوی شعبه در دسترس است.</div>';
+    return;
+  }
+  const readMap = chatReadMap(me.nid);
+  const mode = CHAT.mode;
+  const connHtml = mode === "desktop"
+    ? '<span class="chat-conn ok">متصل روی رایانهٔ اصلی شعبه · اعلان ویندوز فعال است</span>'
+    : mode === "lan"
+      ? '<span class="chat-conn ok">متصل به سرور رایانهٔ اصلی شعبه</span>'
+      : mode === "offline"
+        ? '<span class="chat-conn warn">ارتباط با رایانهٔ اصلی شعبه قطع شد؛ اتصال شبکه را بررسی کنید</span>'
+        : (desktop ? '<span class="chat-conn warn">پوستهٔ نصب‌شده قدیمی است؛ برای گفت‌وگوی شبکه‌ای نصاب تازه را نصب کنید</span>'
+          : '<span class="chat-conn warn">سرور رایانهٔ اصلی شعبه در دسترس نیست؛ پیام‌ها فقط روی همین سیستم می‌مانند</span>');
+  let notifyBtn = "";
+  if (typeof desktop?.chatNotify !== "function" && typeof Notification === "function") {
+    if (Notification.permission === "default") notifyBtn = '<button type="button" class="secondary" id="chatNotifyPerm">فعال کردن اعلان مرورگر</button>';
+    else if (Notification.permission === "denied") notifyBtn = '<span class="muted">اعلان مرورگر در تنظیمات مرورگر مسدود شده است</span>';
+    else notifyBtn = '<span class="muted">اعلان مرورگر فعال است</span>';
+  }
+  const statusHtml = connHtml + '<span class="muted">کاربر: ' + escHtml(me.name) + "</span>" + notifyBtn;
+  if (statusEl.innerHTML !== statusHtml) {
+    statusEl.innerHTML = statusHtml;
+    if ($("chatNotifyPerm")) $("chatNotifyPerm").onclick = () => {
+      try { Promise.resolve(Notification.requestPermission()).then(() => chatRefreshView()); } catch { /* ignore */ }
+    };
+  }
+  const cols = chatColleagues(me, CHAT.messages);
+  const allMsgs = chatMessagesFor("all", CHAT.messages, me.nid);
+  const allLast = allMsgs[allMsgs.length - 1];
+  const allUnread = chatUnreadFor("all", CHAT.messages, me.nid, readMap);
+  let side = '<div class="chat-side-title">گفت‌وگوها</div>';
+  const convBtn = (conv, name, icon, last, unread, onlineDot, isDm) =>
+    '<button type="button" class="chat-conv' + (CHAT.active === conv ? " on" : "") + '" data-chat-conv="' + escAttr(conv) + '">' +
+    '<span class="chat-conv-ic" aria-hidden="true"><svg class="ic"><use href="#i-' + icon + '"/></svg></span>' +
+    '<span class="chat-conv-body"><span class="chat-conv-name">' + (onlineDot ? '<i class="chat-online-dot' + (onlineDot === "on" ? " on" : "") + '"></i>' : "") + escHtml(name) + "</span>" +
+    '<span class="chat-conv-prev">' + escHtml(last ? chatPreviewText(last) : (isDm ? "گفت‌وگوی خصوصی" : "هنوز پیامی نیست")) + "</span></span>" +
+    (unread ? '<span class="chat-unread">' + fa(unread) + "</span>" : "") +
+    "</button>";
+  side += convBtn("all", "همهٔ شعبه (گروهی)", "users", allLast, allUnread, "", false);
+  const onlineCols = cols.filter(c => c.online).length;
+  side += '<div class="chat-side-title">همکاران' + (onlineCols ? " · " + fa(onlineCols) + " آنلاین" : "") + "</div>";
+  if (!cols.length) side += '<p class="hub-note">همکاری آنلاین نیست؛ پیام‌هایی که می‌فرستید می‌ماند و بعداً دیده می‌شود.</p>';
+  for (const c of cols) {
+    const msgs = chatMessagesFor(c.nid, CHAT.messages, me.nid);
+    const unread = chatUnreadFor(c.nid, CHAT.messages, me.nid, readMap);
+    side += convBtn(c.nid, c.name + (c.online ? "" : " (آفلاین)"), "user", msgs[msgs.length - 1], unread, c.online ? "on" : "", true);
+  }
+  const isAll = CHAT.active === "all";
+  const peer = !isAll ? cols.find(c => c.nid === CHAT.active) : null;
+  const headTitle = isAll ? "همهٔ شعبه" : ((peer && peer.name) || expertName(CHAT.active) || ("کارشناس " + CHAT.active));
+  const headSub = isAll
+    ? (mode === "local" ? "گفت‌وگوی گروهی" : fa(Math.max(0, (CHAT.online || []).filter(u => nidKey(u && u.nid) && nidKey(u.nid) !== me.nid).length)) + " همکار آنلاین")
+    : (peer && peer.online ? "آنلاین" : (peer ? "آفلاین" : "گفت‌وگوی خصوصی"));
+  const headHtml =
+    '<div><h4><svg class="ic" aria-hidden="true"><use href="#i-' + (isAll ? "users" : "user") + '"/></svg>' + escHtml(headTitle) + "</h4><small>" + escHtml(headSub) + "</small></div>" +
+    '<button type="button" class="secondary" id="chatHomeBtn">بازگشت به منو</button>';
+  const msgs = chatMessagesFor(CHAT.active, CHAT.messages, me.nid);
+  let threadHtml = "";
+  if (!msgs.length) {
+    threadHtml = '<div class="chat-empty">' + (isAll
+      ? "هنوز پیامی در گفت‌وگوی شعبه نیست؛ اولین پیام یا اعلان را بفرستید."
+      : "هنوز پیام خصوصی با این همکار نیست؛ پیام خود را بنویسید.") + "</div>";
+  } else {
+    let lastDay = "";
+    for (const m of msgs) {
+      const at = String(m.at || "");
+      let day = "", time = "";
+      if (at) {
+        try { day = new Date(at).toLocaleDateString("fa-IR"); } catch { day = ""; }
+        try { time = new Date(at).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" }); } catch { time = ""; }
+      }
+      if (day && day !== lastDay) { threadHtml += '<div class="chat-day">' + escHtml(day) + "</div>"; lastDay = day; }
+      const mine = m.from && String(m.from.nid || "") === me.nid;
+      threadHtml += '<div class="chat-msg' + (mine ? " mine" : "") + (m.alert ? " alert" : "") + '" data-chat-msg="' + escAttr(m.id || "") + '">' +
+        '<div class="chat-meta">' + (mine ? "" : "<b>" + escHtml((m.from && m.from.name) || "همکار") + "</b>") +
+        (m.alert ? '<span class="chat-alert-tag">اعلان</span>' : "") + "<span>" + escHtml(time) + "</span></div>" +
+        '<div class="chat-text">' + escHtml(String(m.text || "")) + "</div></div>";
+    }
+  }
+  if (CHAT.renderSide !== side) { sideEl.innerHTML = side; CHAT.renderSide = side; }
+  if (CHAT.renderHead !== headHtml) {
+    headEl.innerHTML = headHtml;
+    CHAT.renderHead = headHtml;
+    if ($("chatHomeBtn")) $("chatHomeBtn").onclick = () => { CHAT.pageOpen = false; $("hubView").classList.add("hidden"); };
+  }
+  if (CHAT.renderThread !== threadHtml) {
+    const nearBottom = threadEl.scrollHeight - threadEl.scrollTop - threadEl.clientHeight < 80;
+    threadEl.innerHTML = threadHtml;
+    CHAT.renderThread = threadHtml;
+    if (nearBottom) { try { threadEl.scrollTop = threadEl.scrollHeight; } catch { /* ignore */ } }
+  }
+}
+function chatSetActive(conv) {
+  CHAT.active = conv || "all";
+  CHAT.pageOpen = true;
+  const me = chatMe();
+  if (me) chatMarkRead(CHAT.active, me.nid, CHAT.messages);
+  chatUpdateBadges();
+  chatRefreshView();
+}
+function openChatPage() {
+  $("hub").classList.remove("hidden");
+  $("wizard").classList.add("hidden");
+  $("reportView").classList.add("hidden");
+  $("hubLogin").classList.add("hidden");
+  $("hubMenu").classList.remove("hidden");
+  $("hubView").classList.remove("hidden");
+  CHAT.pageOpen = true;
+  CHAT.renderSide = CHAT.renderHead = CHAT.renderThread = null;
+  $("hubView").innerHTML =
+    "<h3>گفت‌وگوی شعبه</h3>" +
+    '<p class="hub-note">پیام گروهی برای همهٔ کارشناسان شعبه و گفت‌وگوی خصوصی با هر همکار؛ پیام‌ها روی رایانهٔ اصلی شعبه ذخیره می‌شوند. هر پیام تازه یا «اعلان» به‌صورت اعلان ویندوز/مرورگر و پیام شناور به همکاران اطلاع داده می‌شود.</p>' +
+    '<div id="chatStatus" class="chat-status"></div>' +
+    '<div class="chat-shell">' +
+    '<aside class="chat-side" id="chatSide" aria-label="گفت‌وگوها"></aside>' +
+    '<section class="chat-main" aria-label="پنل گفت‌وگو">' +
+    '<div class="chat-head" id="chatHead"></div>' +
+    '<div class="chat-thread" id="chatThread" role="log" aria-live="polite" aria-label="پیام‌ها"></div>' +
+    '<form class="chat-compose" id="chatCompose" novalidate>' +
+    '<textarea class="control chat-input" id="chatInput" maxlength="2000" rows="2" placeholder="پیام خود را بنویسید… (Enter برای ارسال، Shift+Enter خط تازه)" autocomplete="off" spellcheck="false" aria-label="متن پیام"></textarea>' +
+    '<div class="chat-compose-actions">' +
+    '<button type="submit" id="chatSendBtn"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>ارسال</button>' +
+    '<button type="button" class="secondary chat-alert-btn" id="chatAlertBtn" title="ارسال به‌صورت اعلان فوری به همکاران"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>ارسال اعلان</button>' +
+    '<span class="chat-hint" id="chatHint"></span>' +
+    "</div></form>" +
+    "</section></div>";
+  $("chatSide").onclick = e => {
+    const b = e.target && e.target.closest ? e.target.closest("[data-chat-conv]") : null;
+    if (!b) return;
+    chatSetActive(b.getAttribute("data-chat-conv"));
+    const input = $("chatInput");
+    if (input && typeof input.focus === "function") input.focus();
+  };
+  const send = alert => {
+    const input = $("chatInput"), hint = $("chatHint");
+    const me = chatMe();
+    if (!me) {
+      if (hint) { hint.className = "chat-hint error"; hint.textContent = "برای گفت‌وگو ابتدا با کد ملی وارد شوید."; }
+      return;
+    }
+    const checked = chatValidateMessage(me, CHAT.active, input ? input.value : "");
+    if (!checked.ok) {
+      if (hint) { hint.className = "chat-hint error"; hint.textContent = checked.message; }
+      return;
+    }
+    if (hint) { hint.className = "chat-hint"; hint.textContent = "در حال ارسال…"; }
+    const btns = [$("chatSendBtn"), $("chatAlertBtn")].filter(Boolean);
+    btns.forEach(b => { b.disabled = true; });
+    const peer = CHAT.active !== "all" ? chatColleagues(me, CHAT.messages).find(c => c.nid === CHAT.active) : null;
+    chatSend(CHAT.active, checked.text, { alert, peerName: peer ? peer.name : "" }).then(out => {
+      btns.forEach(b => { b.disabled = false; });
+      if (!out.ok) {
+        if (hint) { hint.className = "chat-hint error"; hint.textContent = out.message || "ارسال پیام ممکن نشد."; }
+        return;
+      }
+      if (input) input.value = "";
+      if (hint) { hint.className = "chat-hint"; hint.textContent = alert ? "اعلان ارسال شد." : "پیام ارسال شد."; }
+      chatSync();
+    }).catch(() => {
+      btns.forEach(b => { b.disabled = false; });
+      if (hint) { hint.className = "chat-hint error"; hint.textContent = "ارسال پیام ممکن نشد."; }
+    });
+  };
+  $("chatCompose").onsubmit = e => { e.preventDefault(); send(false); };
+  $("chatAlertBtn").onclick = () => send(true);
+  $("chatInput").addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(false); }
+  });
+  chatRefreshView();
+  chatUpdateBadges();
+  if (!desktop && SHARED.kind !== "lan" && Date.now() - CHAT.detectAt > 15000) {
+    CHAT.detectAt = Date.now();
+    detectShared(true).then(() => chatSync()).catch(() => {});
+  } else {
+    chatSync();
+  }
+}
+function chatStartPolling() {
+  if (CHAT.timer) return;
+  const tick = async () => {
+    try {
+      if (chatMe()) {
+        if (!desktop && SHARED.kind !== "lan" && Date.now() - CHAT.detectAt > 15000) {
+          CHAT.detectAt = Date.now();
+          try { await detectShared(true); } catch { /* سرور در دسترس نیست */ }
+        }
+        await chatSync();
+      } else {
+        chatUpdateBadges();
+      }
+    } catch { /* تلاش بعدی */ }
+    CHAT.timer = setTimeout(tick, CHAT_POLL_MS);
+  };
+  CHAT.timer = setTimeout(tick, 900);
+}
+const hubLoginFormChat = document.getElementById("hubLoginForm");
+if (hubLoginFormChat) hubLoginFormChat.addEventListener("submit", () => {
+  CHAT.detectAt = 0;
+  setTimeout(() => { chatStartPolling(); if (chatMe()) chatSync().catch(() => {}); }, 120);
+});
+const hubLogoutChat = document.getElementById("hubLogout");
+if (hubLogoutChat) hubLogoutChat.addEventListener("click", () => {
+  CHAT.pageOpen = false; CHAT.messages = []; CHAT.online = []; CHAT.seen = new Set();
+  CHAT.meNid = ""; CHAT.firstSync = true; CHAT.active = "all";
+  CHAT.renderSide = CHAT.renderHead = CHAT.renderThread = null;
+  chatUpdateBadges();
+});
+if (typeof window !== "undefined") {
+  window.addEventListener("focus", () => { if (chatMe()) chatSync().catch(() => {}); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && chatMe()) chatSync().catch(() => {}); });
+}
+$("hubChat").onclick = () => openChatPage();
+if (window.App) Object.assign(window.App, {
+  CHAT, CHAT_LOCAL_KEY, CHAT_READ_PREFIX, CHAT_TEXT_MAX, chatMe, chatConversationOf, chatMessagesFor,
+  chatReadMap, chatUnreadFor, chatTotalUnread, chatMarkRead, chatValidateMessage, chatSend, chatSync,
+  chatColleagues, chatShowToast, chatOsNotify, chatHandleIncoming, chatUpdateBadges, chatRefreshView,
+  chatSetActive, openChatPage, chatStartPolling
+});
+
+
 $("hubPlans").onclick = () => { if (!applyIbAccess()) { openIbDenied(); return; } openIbPlansPage(); };
 $("hubInvestors").onclick = () => { if (!applyIbAccess()) { openIbDenied(); return; } openIbInvestorsPage(); };
 if (window.App) Object.assign(window.App, { IB_PLANS_STORE_KEY, IB_PLAN_RAISING, ibPlanReadAll, ibPlanWriteAll, ibPlanValidate, ibPlanSave, ibPlanDateOk, openIbPlansPage, openIbPlanForm, IB_PLAN_NEAR_DAYS, IB_PLAN_SHARE_CAP_PERCENT, ibPlanProgressNum, ibPlanShareCap, ibPlanDaysLeft, ibPlanAlerts, ibPlanAlertsAll, ibPlanActionCardHtml, ibPlanProgressHtml, ibInvestPreview, ibInvestWarnings, ibInvestValidate, ibInvestAdd, ibPlanInvestorsHtml, openIbPlanPage, IB_PLAN_DONE, IB_PLAN_SETTLE_OPTIONS, ibPlanIsDone, ibPlanReadyToComplete, ibPlanFundingSummary, ibPlanGapText, ibPlanComplete, ibPlanClose, ibPlanReopen, ibPlanSetSettlement, ibPlansDoneHtml, IB_SEED_FILES, IB_SEED_TOMAN, ibSeedNorm, ibSeedBuildPlans, ibSeedLoad, ibPlansFilter, ibPlanFilterMatch, ibPlansListHtml, ibPlansSync, ibPlansExportSheets, ibPlanPrintHtml, openPlanPrint, closePlanPrint, ibSeedLoadedBefore, ibSeedPlansFromSite, ibSeedMergePlans, ibSeedBuildWaiting, ibSeedBuildInvestors, ibAllInvestors, ibCustomersList, ibFundBankSplit, ibFundBankText, ibFixMobile, ibAutoCompletePlan, ibInvestorsReadAll, ibInvestorsWriteAll, IB_INVESTORS_KEY, ibTomanNum, ibTomanText, openIbInvestorsPage, openIbDonePlansPage, IB_PAY_SOURCES, ibWaitFundBank, ibWaitFundRaw, ibWaitLookup, todayJalaliKey, ibFormatMobile, ibMobileStatus, faNumberWords, ibAmountWords, fitTableColumns, fitColumnWidths, scheduleTableFit, initTableFitter, ibAccessOk, applyIbAccess });
