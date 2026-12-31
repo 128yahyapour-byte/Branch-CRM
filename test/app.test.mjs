@@ -2245,6 +2245,38 @@ eq(App.CHAT.pageOpen, true, "clicking the toast opens the chat page");
 eq(App.CHAT.active, "all", "clicking the toast opens the message's conversation");
 eq(App.chatUnreadFor("all", App.CHAT.messages, "5729981562", App.chatReadMap("5729981562")), 0, "opening the conversation marks its messages as read");
 eq($("hubChatBadge").classList.contains("hidden"), true, "unread badge hides once the conversation is read");
+/* اعلان و صدا حتی وقتی همان گفت‌وگو باز است */
+let chatSoundPlays = 0;
+Object.defineProperty(window, "AudioContext", {
+  configurable: true,
+  value: function () {
+    this.state = "running";
+    this.currentTime = 0;
+    this.destination = {};
+    this.createOscillator = () => ({ type: "", frequency: { setValueAtTime() {} }, connect() {}, start() { chatSoundPlays++; }, stop() {} });
+    this.createGain = () => ({ gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} });
+  }
+});
+window.localStorage.removeItem("gozareshgiri-chat-sound");
+App.chatRefreshView();
+eq(!!$("chatSoundBtn"), true, "chat page has a sound on/off control");
+eq(App.chatSoundEnabled(), true, "message sound is on by default");
+const chatSoundBefore = chatSoundPlays;
+chatServerMessages.push({ id: "c-new-2", from: { nid: "0923077545", name: "مهذب" }, to: "all", text: "پیام با صدا", alert: false, at: "2025-01-01T11:00:00.000Z" });
+const soundSync = await App.chatSync();
+eq(soundSync.fresh.length, 1, "a new message arrives while the conversation is open");
+eq(chatSoundPlays > chatSoundBefore, true, "a sound plays when a message arrives");
+eq($("chatToastBox").textContent.includes("پیام با صدا"), true, "the toast appears even while viewing that conversation");
+$("chatSoundBtn").click();
+eq(window.localStorage.getItem("gozareshgiri-chat-sound"), "0", "turning sound off is saved");
+eq($("chatSoundBtn").textContent.includes("خاموش"), true, "the sound button shows the muted state");
+const chatSoundOff = chatSoundPlays;
+chatServerMessages.push({ id: "c-new-3", from: { nid: "0923077545", name: "مهذب" }, to: "all", text: "پیام بی‌صدا", alert: false, at: "2025-01-01T11:05:00.000Z" });
+const mutedSync = await App.chatSync();
+eq(mutedSync.fresh.length, 1, "a new message still arrives while sound is off");
+eq(chatSoundPlays, chatSoundOff, "no sound plays while sound is turned off");
+$("chatSoundBtn").click();
+eq(App.chatSoundEnabled(), true, "turning sound back on works");
 /* بدون سرور شعبه، پیام‌ها محلی می‌مانند */
 window.localStorage.removeItem("gozareshgiri-chat-local");
 window.localStorage.removeItem("gozareshgiri-chat-read-5729981562");
@@ -2257,8 +2289,10 @@ App.SHARED.kind = prevSharedKindForChat;
 App.CHAT.pageOpen = false;
 window.localStorage.removeItem("gozareshgiri-chat-local");
 window.localStorage.removeItem("gozareshgiri-chat-read-5729981562");
+window.localStorage.removeItem("gozareshgiri-chat-sound");
 window.localStorage.removeItem("gozareshgiri-sessions");
 if ($("chatToastBox")) $("chatToastBox").remove();
+delete window.AudioContext;
 delete window.fetch;
 
 /* keep a copy for the python/openpyxl validation step */

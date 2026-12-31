@@ -16,6 +16,9 @@ protocol.registerSchemesAsPrivileged([
   { scheme: "report", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }
 ]);
 
+/* صدای اعلان پیام‌ها در پنجرهٔ برنامه، حتی وقتی پنجره در سینی پنهان است، بدون نیاز به کلیک قبلی */
+try { app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required"); } catch { /* نادیده گرفته می‌شود */ }
+
 const cacheDir = () => path.join(app.getPath("userData"), "appcache");
 const archiveFile = () => path.join(app.getPath("userData"), "archive.json");
 const alarmsFile = () => path.join(app.getPath("userData"), "alarms.json");
@@ -883,7 +886,8 @@ app.whenReady().then(async () => {
       const n = new Notification({
         title: String((payload && payload.title) || "پیام تازه").slice(0, 120),
         body: String((payload && payload.body) || "").slice(0, 300),
-        silent: false
+        /* صدای زنگ اعلان را خود برنامه در پنجره پخش می‌کند تا روی همهٔ سیستم‌ها یک صدا باشد */
+        silent: true
       });
       n.on("click", () => { try { showMainWindow(); } catch { /* پنجره در دسترس نیست */ } });
       n.show();

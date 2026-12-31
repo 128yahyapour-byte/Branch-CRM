@@ -2165,6 +2165,8 @@
   .chat-conn { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 12px; font-weight: 700; border: 1px solid var(--line); background: #fff; color: var(--ink); }
   .chat-conn.ok { background: #eaf7f1; border-color: #bfe4d5; color: var(--teal-deep); }
   .chat-conn.warn { background: #fdf3e0; border-color: #ecd5a8; color: #7a5200; }
+  .chat-sound-btn { border-radius: 999px; padding: 4px 12px; min-height: 32px; font-size: 12px; font-weight: 700; border: 1px solid var(--line); background: #fff; color: var(--ink); }
+  .chat-sound-btn.on { background: #eaf7f1; border-color: #bfe4d5; color: var(--teal-deep); }
   .chat-shell { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 12px; margin-top: 12px; align-items: stretch; }
   .chat-side, .chat-main { background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: 0 8px 24px -18px rgba(8,37,31,.4); }
   .chat-side { padding: 10px; display: flex; flex-direction: column; gap: 6px; max-height: 640px; overflow-y: auto; }
@@ -7183,7 +7185,7 @@ function openFundCalc() {
     const best = { daily: top("daily"), monthly: top("monthly"), period: top("period"), eff: top("eff"), effAmt: top("effAmt") };
     const moneyCell = (v, key) => v === null
       ? '<td class="num muted">—</td>'
-      : '<td class="num' + (v === best[key] ? " best" : "") + '">' + money(v) + "</td>";
+      : '<td class="num' + (v === best[key] ? " best" : "") + '">' + calcMoney(v) + "</td>";
     let html = '<div class="wrap calc-wrap" tabindex="0" role="region" aria-label="جدول سود صندوق‌ها؛ برای دیدن همهٔ ستون‌ها افقی پیمایش کنید"><table class="calc-grid"><thead><tr>' +
       head.map((h, i) => '<th scope="col"' + (i ? ' class="num"' : "") + ">" + h + "</th>").join("") + "</tr></thead><tbody>";
     for (const r of rows) {
@@ -7212,9 +7214,9 @@ function openFundCalc() {
         '<th scope="col">طرح</th><th scope="col" class="num">سود یک ماه</th><th scope="col" class="num">سود سه ماه</th><th scope="col" class="num">سود یک سال</th>' +
         "</tr></thead><tbody>" +
         '<tr class="cf-crowd"><td><div class="calc-fund"><span class="fund-dot" aria-hidden="true"></span><span><b>ای بی کراد</b><small>نرخ سالانه: ' + calcPct(crowdRate) + "</small></span></div></td>" +
-        '<td class="num">' + money(crowdMonth) + "</td>" +
-        '<td class="num">' + money(crowdQuarter) + "</td>" +
-        '<td class="num best">' + money(crowdYear) + "</td>" +
+        '<td class="num">' + calcMoney(crowdMonth) + "</td>" +
+        '<td class="num">' + calcMoney(crowdQuarter) + "</td>" +
+        '<td class="num best">' + calcMoney(crowdYear) + "</td>" +
         "</tr></tbody></table></div></div>";
     }
   };
@@ -9602,6 +9604,53 @@ function chatShowToast(m, conv) {
   setTimeout(() => { try { el.remove(); } catch { /* حذف شده */ } }, 9000);
   while (box.children.length > 4) box.firstElementChild.remove();
 }
+/* صدای زنگ اعلان: دو نت کوتاه برای پیام عادی و سه نت برای اعلان فوری؛ بدون فایل صوتی و روی همهٔ سیستم‌ها */
+const CHAT_SOUND_KEY = "gozareshgiri-chat-sound";
+const chatSoundEnabled = () => {
+  try { return localStorage.getItem(CHAT_SOUND_KEY) !== "0"; } catch { return true; }
+};
+const chatSetSoundEnabled = on => {
+  try { localStorage.setItem(CHAT_SOUND_KEY, on ? "1" : "0"); } catch { /* حافظه در دسترس نیست */ }
+  if (on) chatPlaySound(false);
+};
+let chatAudioCtx = null;
+function chatPlaySound(urgent) {
+  if (!chatSoundEnabled()) return false;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return false;
+    if (!chatAudioCtx || chatAudioCtx.state === "closed") chatAudioCtx = new Ctx();
+    if (chatAudioCtx.state === "suspended" && typeof chatAudioCtx.resume === "function") {
+      try { const r = chatAudioCtx.resume(); if (r && r.catch) r.catch(() => {}); } catch { /* ignore */ }
+    }
+    const now = (Number(chatAudioCtx.currentTime) || 0) + 0.02;
+    const notes = urgent
+      ? [[880, 0], [1174.66, 0.16], [1567.98, 0.32]]
+      : [[783.99, 0], [1046.5, 0.14]];
+    for (const [freq, at] of notes) {
+      const osc = chatAudioCtx.createOscillator();
+      const gain = chatAudioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now + at);
+      gain.gain.setValueAtTime(0.0001, now + at);
+      gain.gain.exponentialRampToValueAtTime(urgent ? 0.28 : 0.2, now + at + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + at + (urgent ? 0.3 : 0.22));
+      osc.connect(gain);
+      gain.connect(chatAudioCtx.destination);
+      osc.start(now + at);
+      osc.stop(now + at + (urgent ? 0.34 : 0.26));
+    }
+    return true;
+  } catch { return false; }
+}
+function chatRequestNotifyPermission() {
+  try {
+    if (typeof Notification === "function" && Notification.permission === "default" && typeof Notification.requestPermission === "function") {
+      const p = Notification.requestPermission();
+      if (p && typeof p.then === "function") p.then(() => chatRefreshView()).catch(() => {});
+    }
+  } catch { /* مرورگر اعلان ندارد */ }
+}
 /* اعلان بیرون برنامه: در پوستهٔ ویندوزی با اعلان ویندوز، در مرورگر با Notification (اگر کاربر اجازه داده باشد) */
 function chatOsNotify(m, conv) {
   const fromName = (m.from && m.from.name) || "همکار";
@@ -9618,13 +9667,13 @@ function chatOsNotify(m, conv) {
     }
   } catch { /* اعلان مرورگر در دسترس نیست */ }
 }
-function chatHandleIncoming(m, me, viewing) {
+function chatHandleIncoming(m, me) {
   if (!m || !m.from || String(m.from.nid || "") === String(me.nid || "")) return;
   const conv = chatConversationOf(m, me.nid);
-  const focused = typeof document !== "undefined" && !document.hidden && (typeof document.hasFocus !== "function" || document.hasFocus());
-  if (viewing && focused && !m.alert) return;
+  /* هر پیام تازه: اعلان روی صفحه (شناور و ویندوز/مرورگر) و صدای زنگ، حتی اگر همان گفت‌وگو باز باشد */
   chatShowToast(m, conv);
   chatOsNotify(m, conv);
+  chatPlaySound(Boolean(m.alert));
 }
 function chatColleagues(me, messages) {
   const map = new Map();
@@ -9761,11 +9810,17 @@ function chatRefreshView() {
     else if (Notification.permission === "denied") notifyBtn = '<span class="muted">اعلان مرورگر در تنظیمات مرورگر مسدود شده است</span>';
     else notifyBtn = '<span class="muted">اعلان مرورگر فعال است</span>';
   }
-  const statusHtml = connHtml + '<span class="muted">کاربر: ' + escHtml(me.name) + "</span>" + notifyBtn;
+  const soundOn = chatSoundEnabled();
+  const soundBtn = '<button type="button" class="secondary chat-sound-btn' + (soundOn ? " on" : "") + '" id="chatSoundBtn" aria-pressed="' + (soundOn ? "true" : "false") + '" title="' + (soundOn ? "صدای اعلان پیام‌ها روشن است" : "صدای اعلان پیام‌ها خاموش است") + '">' + (soundOn ? "صدا: روشن" : "صدا: خاموش") + "</button>";
+  const statusHtml = connHtml + '<span class="muted">کاربر: ' + escHtml(me.name) + "</span>" + notifyBtn + soundBtn;
   if (statusEl.innerHTML !== statusHtml) {
     statusEl.innerHTML = statusHtml;
     if ($("chatNotifyPerm")) $("chatNotifyPerm").onclick = () => {
       try { Promise.resolve(Notification.requestPermission()).then(() => chatRefreshView()); } catch { /* ignore */ }
+    };
+    if ($("chatSoundBtn")) $("chatSoundBtn").onclick = () => {
+      chatSetSoundEnabled(!chatSoundEnabled());
+      chatRefreshView();
     };
   }
   const cols = chatColleagues(me, CHAT.messages);
@@ -9954,11 +10009,12 @@ if (typeof window !== "undefined") {
   window.addEventListener("focus", () => { if (chatMe()) chatSync().catch(() => {}); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && chatMe()) chatSync().catch(() => {}); });
 }
-$("hubChat").onclick = () => openChatPage();
+$("hubChat").onclick = () => { chatRequestNotifyPermission(); openChatPage(); };
 if (window.App) Object.assign(window.App, {
-  CHAT, CHAT_LOCAL_KEY, CHAT_READ_PREFIX, CHAT_TEXT_MAX, chatMe, chatConversationOf, chatMessagesFor,
+  CHAT, CHAT_LOCAL_KEY, CHAT_READ_PREFIX, CHAT_TEXT_MAX, CHAT_SOUND_KEY, chatMe, chatConversationOf, chatMessagesFor,
   chatReadMap, chatUnreadFor, chatTotalUnread, chatMarkRead, chatValidateMessage, chatSend, chatSync,
-  chatColleagues, chatShowToast, chatOsNotify, chatHandleIncoming, chatUpdateBadges, chatRefreshView,
+  chatColleagues, chatShowToast, chatOsNotify, chatPlaySound, chatSoundEnabled, chatSetSoundEnabled,
+  chatRequestNotifyPermission, chatHandleIncoming, chatUpdateBadges, chatRefreshView,
   chatSetActive, openChatPage, chatStartPolling
 });
 
