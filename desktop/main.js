@@ -290,7 +290,12 @@ async function createWindow() {
     }
   });
   mainWindow = win;
-  win.once("ready-to-show", () => { if (!startHidden) win.show(); });
+  /* برنامه از ابتدا فول‌اسکرین (تمام‌صفحه) باز می‌شود */
+  win.once("ready-to-show", () => {
+    if (startHidden) return;
+    try { win.maximize(); } catch { /* maximize unavailable */ }
+    win.show();
+  });
   /* بستن پنجره برنامه را نمی‌بندد؛ برنامه در کنار ساعت ویندوز می‌ماند */
   win.on("close", e => {
     if (app.isQuitting) return;

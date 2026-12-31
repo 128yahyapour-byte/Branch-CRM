@@ -2082,6 +2082,10 @@
     .scope-fields .control, .scope-fields textarea.control { width: 100%; }
     .scope-fields textarea.control { min-height: 96px; resize: vertical; line-height: 1.9; }
     .plan-wide { grid-column: 1 / -1; }
+    /* پیام زیر کادر شماره همراه و نمایش مبلغ به حروف */
+    .field-hint { font-size: 12.5px; color: var(--ink-2); margin-top: 4px; min-height: 18px; font-weight: 400; }
+    .field-hint.bad { color: var(--bad); font-weight: 700; }
+    .amount-words { font-size: 13px; color: var(--teal-deep); margin-top: 4px; min-height: 18px; font-weight: 700; }
     /* جدول‌های آی بی کراد: فاصلهٔ بازتر، متن روان و خانه‌های کوتاه بدون شکستن حروف */
     .plan-list .wrap th, .plan-list .wrap td, #planInvestors .wrap th, #planInvestors .wrap td,
     #waitList .wrap th, #waitList .wrap td, #invList .wrap th, #invList .wrap td, #custList .wrap th, #custList .wrap td {
@@ -6338,8 +6342,8 @@ function crowdWaitValidate(rec, list) {
   const nid = digits(rec.nid);
   if (!/^\d{10}$/.test(nid)) errors.push("کد ملی باید ۱۰ رقم باشد.");
   else if (Array.isArray(list) && list.some(x => x.id !== rec.id && x.status !== "transferred" && nidKey(x.nid) === nidKey(nid))) errors.push("این کد ملی قبلاً ثبت شده است.");
-  const mobile = digits(rec.mobile);
-  if (mobile.length < 10 || mobile.length > 11) errors.push("شماره همراه را با ۱۰ یا ۱۱ رقم وارد کنید.");
+  const mst = ibMobileStatus(rec.mobile);
+  if (!mst.ok) errors.push(mst.message || "شماره همراه را ۱۱ رقم و با ۰۹ وارد کنید؛ نمونه: 0935 842 4402.");
   const amount = Number(rec.amount);
   if (!Number.isFinite(amount) || amount <= 0) errors.push("مبلغ را به میلیون تومان و بیشتر از صفر وارد کنید.");
   return errors;
@@ -6373,7 +6377,7 @@ function crowdTransferApply(plans, planId, rec, day) {
   const investor = {
     name: String(rec.name || "").trim(),
     nid: digits(rec.nid),
-    mobile: digits(rec.mobile),
+    mobile: ibFixMobile(rec.mobile),
     amount: Number(rec.amount) || 0,
     date: day || (typeof todayJalaliKey === "function" ? todayJalaliKey() : ""),
     fund: ibWaitFundRaw(rec),
@@ -6405,11 +6409,36 @@ $("hubWait").onclick = () => {
     }
     sel.value = val;
   };
+  /* شماره همراه: نمایش جدا مثل 0935 842 4402 و پیام هوشمند برای شمارهٔ اشتباه */
+  const syncWaitMobile = strict => {
+    const el = $("waitMobile"), box = $("waitMobileMsg");
+    if (!el) return;
+    const raw = el.value.trim();
+    const st = ibMobileStatus(raw);
+    if (!raw) { if (box) { box.textContent = ""; box.classList.remove("bad"); } return; }
+    if (st.ok) {
+      el.value = st.formatted;
+      if (box) { box.textContent = ""; box.classList.remove("bad"); }
+      return;
+    }
+    if (box) {
+      const show = strict || digits(raw).length >= 11;
+      box.textContent = show ? st.message : "";
+      box.classList.toggle("bad", show);
+    }
+  };
+  /* مبلغ (میلیون تومان): همان لحظه زیر کادر به حروف نوشته می‌شود */
+  const syncWaitAmountWords = () => {
+    const box = $("waitAmountWords");
+    if (!box) return;
+    const words = ibAmountWords(($("waitAmount").value || "").trim());
+    box.textContent = words ? "به حروف: " + words : "";
+  };
   const recFromForm = () => ({
     id: editing ? editing.id : "w" + Date.now() + Math.floor(Math.random() * 1e3),
     name: $("waitName").value.trim(),
     nid: digits($("waitNid").value),
-    mobile: digits($("waitMobile").value),
+    mobile: ibFixMobile($("waitMobile").value),
     amount: Math.round((parseMoney($("waitAmount").value) || 0) * IB_SEED_TOMAN),
     fund: ($("waitFund").value || "").trim(),
     bank: $("waitBank").value.trim(),
@@ -6427,6 +6456,8 @@ $("hubWait").onclick = () => {
     autoEditId = null;
     for (const id of ["waitName", "waitNid", "waitMobile", "waitAmount", "waitNote", "waitBank"]) $(id).value = "";
     setFundField("");
+    const mbox = $("waitMobileMsg"); if (mbox) { mbox.textContent = ""; mbox.classList.remove("bad"); }
+    const wbox = $("waitAmountWords"); if (wbox) wbox.textContent = "";
     $("waitSave").textContent = "ثبت مشتری";
     const cancel = $("waitCancelEdit");
     if (cancel) cancel.classList.add("hidden");
@@ -6459,7 +6490,7 @@ $("hubWait").onclick = () => {
       const fb = ibWaitFundBank(r);
       return [
         escHtml(dateText ? pDigits(dateText) : "—"),
-        escHtml(r.name), nidCell(r.nid), escHtml(mobile || "—"), fmtRec(r),
+        escHtml(r.name), nidCell(r.nid), escHtml(mobile ? ibFormatMobile(mobile) : "—"), fmtRec(r),
         escHtml(fb.fund || "—"), escHtml(fb.bank || "—"),
         escHtml(r.note || "—"),
         done ? '<span class="tag-ok">منتقل شد' + (r.planName ? " — " + escHtml(r.planName) : "") + (r.transferredAt ? " · " + escHtml(r.transferredAt) : "") + "</span>"
@@ -6539,13 +6570,15 @@ $("hubWait").onclick = () => {
       editing = waiting;
       autoEditId = waiting.id;
       $("waitName").value = waiting.name || hit.name || "";
-      $("waitMobile").value = ibFixMobile(waiting.mobile) || hit.mobile || "";
+      $("waitMobile").value = ibFormatMobile(waiting.mobile || hit.mobile || "");
       const amt = Number(waiting.amount) || 0;
       $("waitAmount").value = amt > 0 ? String(Math.round((amt / IB_SEED_TOMAN) * 100) / 100) : "";
       const fb = ibWaitFundBank(waiting);
       setFundField(fb.fund || hit.fund || "");
       $("waitBank").value = fb.bank || hit.bank || "";
       $("waitNote").value = waiting.note || "";
+      syncWaitMobile(false);
+      syncWaitAmountWords();
       $("waitSave").textContent = "بروزرسانی مشتری";
       feedback("waitFormMsg", waitNotice(amt, waiting.date, false));
       return;
@@ -6557,9 +6590,10 @@ $("hubWait").onclick = () => {
     const fill = (id, v) => { if (v && !String($(id).value || "").trim()) $(id).value = v; };
     const before = [$("waitName").value, $("waitMobile").value, $("waitFund").value, $("waitBank").value].join("|");
     fill("waitName", hit.name);
-    fill("waitMobile", hit.mobile);
+    fill("waitMobile", ibFormatMobile(hit.mobile));
     if (hit.fund && !String($("waitFund").value || "").trim()) setFundField(hit.fund);
     fill("waitBank", hit.bank);
+    syncWaitMobile(false);
     const after = [$("waitName").value, $("waitMobile").value, $("waitFund").value, $("waitBank").value].join("|");
     if (after !== before) feedback("waitFormMsg", "اطلاعات این مشتری از سوابق برنامه درج شد؛ مبلغ را وارد کنید.");
   };
@@ -6570,8 +6604,8 @@ $("hubWait").onclick = () => {
     '<div class="scope-fields">' +
     '<div><label class="field" for="waitNid">کد ملی (۱۰ رقم)</label><input class="control num id-input" id="waitNid" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>' +
     '<div><label class="field" for="waitName">نام مشتری</label><input class="control" id="waitName" type="text" autocomplete="off" spellcheck="false"></div>' +
-    '<div><label class="field" for="waitMobile">شماره همراه</label><input class="control num" id="waitMobile" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>' +
-    '<div><label class="field" for="waitAmount">مبلغ (میلیون تومان)</label><input class="control num" id="waitAmount" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="مثلاً 500"></div>' +
+    '<div><label class="field" for="waitMobile">شماره همراه</label><input class="control num" id="waitMobile" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="0935 842 4402"><div id="waitMobileMsg" class="field-hint" aria-live="polite"></div></div>' +
+    '<div><label class="field" for="waitAmount">مبلغ (میلیون تومان)</label><input class="control num" id="waitAmount" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="مثلاً 500"><div id="waitAmountWords" class="amount-words" aria-live="polite"></div></div>' +
     '<div><label class="field" for="waitFund">مبدأ پول</label><select class="control" id="waitFund"><option value="">— انتخاب صندوق —</option>' + payOpts + "</select></div>" +
     '<div><label class="field" for="waitBank">حساب بانکی</label><input class="control" id="waitBank" type="text" autocomplete="off" spellcheck="false" placeholder="مثلاً بانک شهر / شماره حساب"></div>' +
     '<div class="plan-wide"><label class="field" for="waitNote">یادداشت</label><textarea class="control" id="waitNote" rows="2" spellcheck="false"></textarea></div>' +
@@ -6590,11 +6624,16 @@ $("hubWait").onclick = () => {
       editing = null; autoEditId = null;
       for (const id of ["waitName", "waitMobile", "waitAmount", "waitBank", "waitNote"]) $(id).value = "";
       setFundField("");
+      syncWaitMobile(false);
+      syncWaitAmountWords();
       $("waitSave").textContent = "ثبت مشتری";
       feedback("waitFormMsg");
     }
     if (nid.length === 10) applyWaitLookup();
   };
+  $("waitMobile").addEventListener("input", () => syncWaitMobile(false));
+  $("waitMobile").addEventListener("blur", () => syncWaitMobile(true));
+  $("waitAmount").addEventListener("input", syncWaitAmountWords);
   for (const id of ["waitName", "waitMobile", "waitAmount", "waitFund", "waitBank", "waitNote"]) {
     const el = $(id);
     if (el) el.addEventListener("input", () => {
@@ -6633,12 +6672,14 @@ $("hubWait").onclick = () => {
       editing = rec;
       autoEditId = null;
       $("waitName").value = rec.name; $("waitNid").value = rec.nid;
-      $("waitMobile").value = ibFixMobile(rec.mobile) || ibInvestorPhoneMap().get(nidKey(rec.nid)) || "";
+      $("waitMobile").value = ibFormatMobile(ibFixMobile(rec.mobile) || ibInvestorPhoneMap().get(nidKey(rec.nid)) || "");
       $("waitAmount").value = String(Math.round(((Number(rec.amount) || 0) / IB_SEED_TOMAN) * 100) / 100);
       const fb = ibWaitFundBank(rec);
       setFundField(fb.fund || "");
       $("waitBank").value = fb.bank || "";
       $("waitNote").value = rec.note || "";
+      syncWaitMobile(false);
+      syncWaitAmountWords();
       $("waitSave").textContent = "ذخیرهٔ ویرایش";
       $("waitCancelEdit").classList.remove("hidden");
       feedback("waitFormMsg", "در حال ویرایش «" + rec.name + "»؛ پس از ذخیره به فهرست برمی‌گردد.");
@@ -7380,10 +7421,77 @@ const ibTomanText = rial => ibTomanNum(rial) + " تومان";
 /* شماره همراه یکسان: ۹۱۵... و ۹۸۹۱۵... به ۰۹۱۵... */
 const ibFixMobile = v => {
   let d = digits(v || "");
-  if (d.length === 10 && d[0] === "9") d = "0" + d;
+  if (d.length === 14 && d.startsWith("0098")) d = "0" + d.slice(4);
+  else if (d.length === 10 && d[0] === "9") d = "0" + d;
   else if (d.length === 12 && d.startsWith("98")) d = "0" + d.slice(2);
   return d;
 };
+/* نمایش خوانای شماره همراه با فاصله: 0935 842 4402 */
+const ibFormatMobile = v => {
+  const d = ibFixMobile(v);
+  return /^09\d{9}$/.test(d) ? d.slice(0, 4) + " " + d.slice(4, 7) + " " + d.slice(7) : String(v == null ? "" : v).trim();
+};
+/* بررسی هوشمند شماره همراه: فاصله و خط تیره، +98 و 0098 و شروع با ۹، طول، پیش‌شماره و ارقام تکراری */
+const ibMobileStatus = v => {
+  const raw = String(v == null ? "" : v).trim();
+  const mobile = ibFixMobile(raw);
+  const out = { ok: false, mobile, formatted: ibFormatMobile(mobile), message: "" };
+  if (!digits(raw)) return out;
+  if (!/^09\d{9}$/.test(mobile)) {
+    out.message = mobile.startsWith("09")
+      ? "شماره همراه " + fa(mobile.length) + " رقم است؛ باید ۱۱ رقم باشد (نمونه: ۰۹۳۵ ۸۴۲ ۴۴۰۲)."
+      : "شماره همراه باید با ۰۹ شروع شود و ۱۱ رقم باشد (نمونه: ۰۹۳۵ ۸۴۲ ۴۴۰۲).";
+    return out;
+  }
+  if (!/^09[0-49]\d{8}$/.test(mobile)) {
+    out.message = "پیش‌شمارهٔ این شماره همراه معتبر نیست؛ باید ۰۹۰ تا ۰۹۴ یا ۰۹۹ باشد.";
+    return out;
+  }
+  if (/^09(\d)\1{8}$/.test(mobile)) {
+    out.message = "ارقام شماره همراه تکراری است؛ دوباره بررسی کنید.";
+    return out;
+  }
+  out.ok = true;
+  return out;
+};
+/* عدد به حروف فارسی: پانصد، یک هزار و دویست… */
+const IB_FA_ONES = ["", "یک", "دو", "سه", "چهار", "پنج", "شش", "هفت", "هشت", "نه"];
+const IB_FA_TEENS = ["ده", "یازده", "دوازده", "سیزده", "چهارده", "پانزده", "شانزده", "هفده", "هجده", "نوزده"];
+const IB_FA_TENS = ["", "", "بیست", "سی", "چهل", "پنجاه", "شصت", "هفتاد", "هشتاد", "نود"];
+const IB_FA_HUNDREDS = ["", "صد", "دویست", "سیصد", "چهارصد", "پانصد", "ششصد", "هفتصد", "هشتصد", "نهصد"];
+const IB_FA_SCALES = ["", "هزار", "میلیون", "میلیارد", "هزار میلیارد", "میلیون میلیارد"];
+function ibWords3(n) {
+  const parts = [];
+  const h = Math.floor(n / 100), r = n % 100;
+  if (h) parts.push(IB_FA_HUNDREDS[h]);
+  if (r >= 10 && r < 20) parts.push(IB_FA_TEENS[r - 10]);
+  else {
+    const t = Math.floor(r / 10), o = r % 10;
+    if (t) parts.push(IB_FA_TENS[t]);
+    if (o) parts.push(IB_FA_ONES[o]);
+  }
+  return parts.join(" و ");
+}
+function faNumberWords(n) {
+  let num = Math.floor(Math.abs(Number(n) || 0));
+  if (!num) return "صفر";
+  const groups = [];
+  let i = 0;
+  while (num > 0 && i < IB_FA_SCALES.length) {
+    const g = num % 1000;
+    if (g) groups.unshift(ibWords3(g) + (IB_FA_SCALES[i] ? " " + IB_FA_SCALES[i] : ""));
+    num = Math.floor(num / 1000);
+    i++;
+  }
+  return groups.join(" و ");
+}
+/* مبلغ فرم (میلیون تومان) به حروف تومان؛ خروجی خالی یعنی مبلغی وارد نشده */
+function ibAmountWords(millionToman) {
+  const m = Number(asciiDigits(millionToman).replace(/[,٬\s]/g, ""));
+  if (!Number.isFinite(m) || m <= 0) return "";
+  const toman = Math.round(m * (IB_SEED_TOMAN / 10));
+  return toman > 0 ? faNumberWords(toman) + " تومان" : "";
+}
 const IB_SEED_STOP = new Set(["شرکت", "گروه", "صنایع", "صنعتی", "تامین", "سرمایه", "در", "گردش", "مورد", "نیاز", "جهت", "تولید", "فروش", "انواع", "و", "با", "برای", "طرح", "دوم", "سوم", "چهارم", "پنجم", "اول", "فناوری", "توسعه", "بازرگانی", "تجارت", "صنعت", "شرکتی", "سهامی", "خاص", "عام", "مسئولیت", "محدود", "تاسیس", "کارخانه", "مجتمع", "مرغ", "مادر", "جوجه"]);
 const ibSeedNorm = s => String(s == null ? "" : s)
   .replace(/[\u200c\u200f\u200e]/g, " ")
@@ -8424,8 +8532,8 @@ function ibInvestValidate(rec) {
   const r = rec || {}, errors = [];
   if (!String(r.name || "").trim()) errors.push("نام سرمایه‌گذار را وارد کنید.");
   if (!/^\d{10}$/.test(digits(r.nid))) errors.push("کد ملی باید ۱۰ رقم باشد.");
-  const mobile = digits(r.mobile);
-  if (mobile.length < 10 || mobile.length > 11) errors.push("شماره همراه را با ۱۰ یا ۱۱ رقم وارد کنید.");
+  const mst = ibMobileStatus(r.mobile);
+  if (!mst.ok) errors.push(mst.message || "شماره همراه را ۱۱ رقم و با ۰۹ وارد کنید؛ نمونه: 0935 842 4402.");
   const amount = Number(r.amount);
   if (!Number.isFinite(amount) || amount <= 0) errors.push("مبلغ را به ریال و بیشتر از صفر وارد کنید.");
   if (!ibPlanDateOk(r.date)) errors.push("تاریخ سرمایه‌گذاری معتبر نیست؛ نمونه: ۱۴۰۵/۰۹/۱۹.");
@@ -8446,7 +8554,7 @@ function ibInvestAdd(planId, rec, opts) {
     return { ok: false, needConfirm: true, surplus: preview.surplus, message: "جذب این طرح با این مبلغ از ظرفیت بیشتر می‌شود؛ مازاد: " + ibTomanText(preview.surplus) + "." };
   const investor = {
     id: "inv-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7),
-    name: String(r.name || "").trim(), nid: digits(r.nid), mobile: digits(r.mobile), amount,
+    name: String(r.name || "").trim(), nid: digits(r.nid), mobile: ibFixMobile(r.mobile), amount,
     date: ibPlanDateOk(r.date), fund: String(r.fund || "").trim(), note: String(r.note || "").trim(),
     createdAt: new Date().toISOString()
   };
@@ -8468,7 +8576,7 @@ function ibPlanInvestorsHtml(plan) {
   const list = raw.slice().sort((a, b) => String((b && b.date) || "").localeCompare(String((a && a.date) || "")));
   const rows = list.map(it => [
     escHtml(String((it && it.date) || "—").replace(/\d/g, n => "۰۱۲۳۴۵۶۷۸۹"[n])),
-    escHtml((it && it.name) || "—"), nidCell((it && it.nid) || ""), escHtml(ibFixMobile(it && it.mobile) || "—"),
+    escHtml((it && it.name) || "—"), nidCell((it && it.nid) || ""), escHtml(ibFixMobile(it && it.mobile) ? ibFormatMobile(it.mobile) : "—"),
     ibTomanNum(it && it.amount), Number(it && it.freeAmount) > 0 ? ibTomanNum(it.freeAmount) : "—",
     escHtml(ibFundBankText(it && it.fund) || "—"), escHtml((it && it.note) || "—")
   ]);
@@ -8486,8 +8594,8 @@ function ibInvestFormHtml() {
     '<div class="scope-fields">' +
     '<div><label class="field" for="invName">نام سرمایه‌گذار</label><input class="control" id="invName" type="text" autocomplete="off" spellcheck="false"></div>' +
     '<div><label class="field" for="invNid">کد ملی (۱۰ رقم)</label><input class="control num id-input" id="invNid" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>' +
-    '<div><label class="field" for="invMobile">شماره همراه</label><input class="control num" id="invMobile" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>' +
-    '<div><label class="field" for="invAmount">مبلغ (میلیون تومان)</label><input class="control num" id="invAmount" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="مثلاً 20"></div>' +
+    '<div><label class="field" for="invMobile">شماره همراه</label><input class="control num" id="invMobile" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="0935 842 4402"><div id="invMobileMsg" class="field-hint" aria-live="polite"></div></div>' +
+    '<div><label class="field" for="invAmount">مبلغ (میلیون تومان)</label><input class="control num" id="invAmount" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="مثلاً 20"><div id="invAmountWords" class="amount-words" aria-live="polite"></div></div>' +
     '<div><label class="field" for="invDate">تاریخ (جلالی)</label><input class="control" id="invDate" type="text" autocomplete="off" spellcheck="false" value="' + escAttr(today) + '" placeholder="۱۴۰۵/۰۹/۱۹"></div>' +
     '<div><label class="field" for="invFund">صندوق یا حساب</label><input class="control" id="invFund" type="text" autocomplete="off" spellcheck="false" placeholder="مثلاً گنجینه زرین شهر / حساب واریزی"></div>' +
     '<div class="plan-wide"><label class="field" for="invNote">یادداشت</label><input class="control" id="invNote" type="text" autocomplete="off" spellcheck="false"></div>' +
@@ -8590,6 +8698,36 @@ function renderIbPlanPage(planId) {
       clearConfirm();
     };
     amountInput.addEventListener("input", e => { moneyLive(e); refreshWarn(); });
+    /* شماره همراه سرمایه‌گذار: نمایش جدا (0935 842 4402) و پیام شمارهٔ اشتباه؛ مبلغ: همان لحظه به حروف */
+    const invMobileEl = $("invMobile");
+    const syncInvMobile = strict => {
+      const mbox = $("invMobileMsg");
+      if (!invMobileEl) return;
+      const raw = invMobileEl.value.trim();
+      const st = ibMobileStatus(raw);
+      if (!raw) { if (mbox) { mbox.textContent = ""; mbox.classList.remove("bad"); } return; }
+      if (st.ok) {
+        invMobileEl.value = st.formatted;
+        if (mbox) { mbox.textContent = ""; mbox.classList.remove("bad"); }
+        return;
+      }
+      if (mbox) {
+        const show = strict || digits(raw).length >= 11;
+        mbox.textContent = show ? st.message : "";
+        mbox.classList.toggle("bad", show);
+      }
+    };
+    if (invMobileEl) {
+      invMobileEl.addEventListener("input", () => syncInvMobile(false));
+      invMobileEl.addEventListener("blur", () => syncInvMobile(true));
+    }
+    const syncInvAmountWords = () => {
+      const wbox = $("invAmountWords");
+      if (!wbox) return;
+      const words = ibAmountWords(amountInput.value || "");
+      wbox.textContent = words ? "به حروف: " + words : "";
+    };
+    amountInput.addEventListener("input", syncInvAmountWords);
     $("invCancel").onclick = () => {
       box.classList.add("hidden"); box.innerHTML = ""; $("planInvestBtn").disabled = false;
     };
@@ -8804,7 +8942,7 @@ function openIbInvestorsPage() {
         (c.banks.length ? (c.funds.length ? "<br>" : "") + "واریز به: " + escHtml(c.banks.join("، ")) : "") || "—";
       return [
         escHtml(c.lastDate ? pDigits(c.lastDate) : "—"),
-        escHtml(c.name || "—") + (c.mobile ? '<div class="cust-sub">' + escHtml(c.mobile) + "</div>" : ""),
+        escHtml(c.name || "—") + (c.mobile ? '<div class="cust-sub">' + escHtml(ibFormatMobile(c.mobile)) + "</div>" : ""),
         c.nid ? nidCell(c.nid) : "—",
         ibTomanNum(c.total), c.free > 0 ? ibTomanNum(c.free) : "—",
         plans,
@@ -8930,7 +9068,7 @@ function ibPlanPrintHtml(plan) {
   for (const it of list) {
     h += "<tr><td>" + escHtml(String((it && it.date) || "—").replace(/\d/g, n => "۰۱۲۳۴۵۶۷۸۹"[n])) + "</td>" +
       "<td>" + escHtml((it && it.name) || "—") + "</td><td>" + escHtml(digits(it && it.nid) || "—") + "</td>" +
-      "<td>" + escHtml(ibFixMobile(it && it.mobile) || "—") + "</td>" +
+      "<td>" + escHtml(ibFixMobile(it && it.mobile) ? ibFormatMobile(it.mobile) : "—") + "</td>" +
       '<td class="num">' + ibTomanNum(it && it.amount) + "</td>" +
       '<td class="num">' + (Number(it && it.freeAmount) > 0 ? ibTomanNum(it.freeAmount) : "—") + "</td>" +
       "<td>" + escHtml(ibFundBankText(it && it.fund) || "—") + "</td>" +
@@ -8967,7 +9105,7 @@ $("planPrintGo").onclick = () => {
 };
 $("hubPlans").onclick = () => { if (!applyIbAccess()) { openIbDenied(); return; } openIbPlansPage(); };
 $("hubInvestors").onclick = () => { if (!applyIbAccess()) { openIbDenied(); return; } openIbInvestorsPage(); };
-if (window.App) Object.assign(window.App, { IB_PLANS_STORE_KEY, IB_PLAN_RAISING, ibPlanReadAll, ibPlanWriteAll, ibPlanValidate, ibPlanSave, ibPlanDateOk, openIbPlansPage, openIbPlanForm, IB_PLAN_NEAR_DAYS, IB_PLAN_SHARE_CAP_PERCENT, ibPlanProgressNum, ibPlanShareCap, ibPlanDaysLeft, ibPlanAlerts, ibPlanAlertsAll, ibPlanActionCardHtml, ibPlanProgressHtml, ibInvestPreview, ibInvestWarnings, ibInvestValidate, ibInvestAdd, ibPlanInvestorsHtml, openIbPlanPage, IB_PLAN_DONE, IB_PLAN_SETTLE_OPTIONS, ibPlanIsDone, ibPlanReadyToComplete, ibPlanFundingSummary, ibPlanGapText, ibPlanComplete, ibPlanReopen, ibPlanSetSettlement, ibPlansDoneHtml, IB_SEED_FILES, IB_SEED_TOMAN, ibSeedNorm, ibSeedBuildPlans, ibSeedLoad, ibPlansFilter, ibPlanFilterMatch, ibPlansListHtml, ibPlansSync, ibPlansExportSheets, ibPlanPrintHtml, openPlanPrint, closePlanPrint, ibSeedLoadedBefore, ibSeedPlansFromSite, ibSeedMergePlans, ibSeedBuildWaiting, ibSeedBuildInvestors, ibAllInvestors, ibCustomersList, ibFundBankSplit, ibFundBankText, ibFixMobile, ibAutoCompletePlan, ibInvestorsReadAll, ibInvestorsWriteAll, IB_INVESTORS_KEY, ibTomanNum, ibTomanText, openIbInvestorsPage, openIbDonePlansPage, IB_PAY_SOURCES, ibWaitFundBank, ibWaitFundRaw, ibWaitLookup, todayJalaliKey, ibAccessOk, applyIbAccess });
+if (window.App) Object.assign(window.App, { IB_PLANS_STORE_KEY, IB_PLAN_RAISING, ibPlanReadAll, ibPlanWriteAll, ibPlanValidate, ibPlanSave, ibPlanDateOk, openIbPlansPage, openIbPlanForm, IB_PLAN_NEAR_DAYS, IB_PLAN_SHARE_CAP_PERCENT, ibPlanProgressNum, ibPlanShareCap, ibPlanDaysLeft, ibPlanAlerts, ibPlanAlertsAll, ibPlanActionCardHtml, ibPlanProgressHtml, ibInvestPreview, ibInvestWarnings, ibInvestValidate, ibInvestAdd, ibPlanInvestorsHtml, openIbPlanPage, IB_PLAN_DONE, IB_PLAN_SETTLE_OPTIONS, ibPlanIsDone, ibPlanReadyToComplete, ibPlanFundingSummary, ibPlanGapText, ibPlanComplete, ibPlanReopen, ibPlanSetSettlement, ibPlansDoneHtml, IB_SEED_FILES, IB_SEED_TOMAN, ibSeedNorm, ibSeedBuildPlans, ibSeedLoad, ibPlansFilter, ibPlanFilterMatch, ibPlansListHtml, ibPlansSync, ibPlansExportSheets, ibPlanPrintHtml, openPlanPrint, closePlanPrint, ibSeedLoadedBefore, ibSeedPlansFromSite, ibSeedMergePlans, ibSeedBuildWaiting, ibSeedBuildInvestors, ibAllInvestors, ibCustomersList, ibFundBankSplit, ibFundBankText, ibFixMobile, ibAutoCompletePlan, ibInvestorsReadAll, ibInvestorsWriteAll, IB_INVESTORS_KEY, ibTomanNum, ibTomanText, openIbInvestorsPage, openIbDonePlansPage, IB_PAY_SOURCES, ibWaitFundBank, ibWaitFundRaw, ibWaitLookup, todayJalaliKey, ibFormatMobile, ibMobileStatus, faNumberWords, ibAmountWords, ibAccessOk, applyIbAccess });
 </script>
 </body>
 </html>
