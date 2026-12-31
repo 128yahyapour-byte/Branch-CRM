@@ -35,5 +35,6 @@ contextBridge.exposeInMainWorld("desktop", {
   chatPull: info => ipcRenderer.invoke("chat:pull", info),
   chatSend: msg => ipcRenderer.invoke("chat:send", msg),
   chatNotify: payload => ipcRenderer.invoke("chat:notify", payload),
-  chatTrayUnread: count => ipcRenderer.invoke("chat:tray-unread", count)
+  chatTrayUnread: count => ipcRenderer.invoke("chat:tray-unread", count),
+  onChatChanged: cb => ipcRenderer.on("chat:changed", () => { try { if (typeof cb === "function") cb(); } catch { /* نادیده گرفته می‌شود */ } })
 });

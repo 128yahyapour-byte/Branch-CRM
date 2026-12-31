@@ -798,6 +798,8 @@ app.whenReady().then(async () => {
 
   /* ---------- گفت‌وگوی شعبه: پیام‌های گروهی و خصوصی روی رایانهٔ اصلی شعبه، با حضور آنلاین و اعلان ---------- */
   const chatPresence = new Map();
+  const chatSseClients = new Set();
+  let chatSseHeartbeat = null;
   const CHAT_MAX_MESSAGES = 2000;
   const CHAT_TEXT_LIMIT = 2000;
   let chatWriteChain = Promise.resolve();
@@ -876,8 +878,24 @@ app.whenReady().then(async () => {
       };
       data.messages.push(msg);
       return { ok: true, message: msg };
+    }).then(out => {
+      if (out && out.ok && out.message) chatBroadcastMessage(out.message);
+      return out;
     }).catch(() => ({ ok: false, message: "ذخیرهٔ پیام ممکن نشد." }));
   };
+  /* پیام تازه بی‌درنگ به همهٔ سیستم‌های شعبه و پنجرهٔ رایانهٔ اصلی فرستاده می‌شود (بدون معطل ماندن تا نوبت بعدی) */
+  function chatBroadcastMessage(msg) {
+    if (!msg) return;
+    const payload = "data: " + JSON.stringify({ type: "message", message: msg }) + "\n\n";
+    for (const client of [...chatSseClients]) {
+      try {
+        if (msg.to === "all" || msg.to === client.nid || (msg.from && msg.from.nid === client.nid)) client.res.write(payload);
+      } catch { chatSseClients.delete(client); }
+    }
+    try {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("chat:changed", { reason: "message" });
+    } catch { /* پنجره بسته است */ }
+  }
   ipcMain.handle("chat:pull", async (e, info) => chatPull(info || {}));
   ipcMain.handle("chat:send", async (e, body) => chatSend(body || {}));
   ipcMain.handle("chat:notify", async (e, payload) => {
@@ -961,6 +979,30 @@ app.whenReady().then(async () => {
               return;
             }
             readIbPlans().then(d => sendJson(res, 200, { ok: true, plans: d.plans, waiting: d.waiting, investors: d.investors })).catch(() => sendJson(res, 500, { ok: false, plans: [], waiting: [], investors: [] }));
+            return;
+          }
+          if (pathname === "/api/chat/stream" && req.method === "GET") {
+            const streamNid = cleanChatNid(u.searchParams.get("nid"));
+            const streamName = u.searchParams.get("name") || "";
+            touchChatPresence(streamNid, streamName);
+            res.writeHead(200, {
+              "Content-Type": "text/event-stream; charset=utf-8",
+              "Cache-Control": "no-store",
+              "Connection": "keep-alive",
+              "X-Accel-Buffering": "no"
+            });
+            res.write(": connected\n\n");
+            const client = { res, nid: streamNid };
+            chatSseClients.add(client);
+            if (!chatSseHeartbeat) {
+              chatSseHeartbeat = setInterval(() => {
+                for (const c of [...chatSseClients]) {
+                  try { c.res.write(": ping\n\n"); } catch { chatSseClients.delete(c); }
+                }
+              }, 20000);
+              if (typeof chatSseHeartbeat.unref === "function") chatSseHeartbeat.unref();
+            }
+            req.on("close", () => { chatSseClients.delete(client); });
             return;
           }
           if (pathname === "/api/chat") {
