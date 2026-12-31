@@ -7275,9 +7275,9 @@ function ibPlanValidate(raw, plans, editId) {
     errors.name = "طرحی با این نام قبلاً ثبت شده است.";
   if (!(plan.required > 0)) errors.required = "مبلغ مورد نیاز باید عددی مثبت باشد.";
   if (plan.minCapital > plan.required && plan.required > 0) errors.minCapital = "حداقل سرمایه نباید از مبلغ مورد نیاز بیشتر باشد.";
-  /* تاریخ شروع در فرم جدید پرسیده نمی‌شود؛ اگر روی رکورد ثبت شده باشد همان بررسی می‌شود */
+  /* تاریخ شروع و تاریخ واریز سود در فرم جدید پرسیده نمی‌شوند؛ اگر روی رکورد ثبت شده باشند همان بررسی می‌شوند */
   if (String(src.startDate || "").trim() && !plan.startDate) errors.startDate = "تاریخ شروع معتبر نیست؛ نمونه: ۱۴۰۵/۰۸/۰۱.";
-  if (!plan.endDate) errors.endDate = "تاریخ واریز سود معتبر نیست؛ نمونه: ۱۴۰۶/۰۸/۰۱.";
+  if (String(src.endDate || "").trim() && !plan.endDate) errors.endDate = "تاریخ واریز سود معتبر نیست؛ نمونه: ۱۴۰۶/۰۸/۰۱.";
   if (plan.startDate && plan.endDate && plan.endDate <= plan.startDate) errors.endDate = "تاریخ واریز سود باید بعد از تاریخ شروع باشد.";
   return { ok: Object.keys(errors).length === 0, errors, plan };
 }
@@ -7308,8 +7308,8 @@ const ibPlanFieldValue = (v, grouped) => {
   if (!Number.isFinite(n)) return escAttr(String(v));
   return grouped ? n.toLocaleString("en-US") : String(n);
 };
-/* فرم طرح جدید و ویرایش: فقط نام طرح، متقاضی، مبلغ مورد نیاز، مبلغ جذب، مبلغ کسری، پیشرفت،
-   واریز سود، ضامن نقدشوندگی (همان ضمانت) و نام بانک */
+/* فرم طرح جدید و ویرایش: نام طرح، متقاضی، مبلغ مورد نیاز، مبلغ جذب، مبلغ کسری و پیشرفت (سیستمی)،
+   و ضامن نقدشوندگی که همان نام بانک از فهرست بانک‌هاست؛ زمان واریز سود بعد از بسته شدن طرح مشخص می‌شود */
 function ibPlanFormHtml(plan) {
   const p = plan && typeof plan === "object" ? plan : {};
   const input = (id, label, value, opts) => '<div' + (opts && opts.wide ? ' class="plan-wide"' : "") + '><label class="field" for="' + id + '">' + label + '</label><input class="control' + (opts && opts.num ? " num" : "") + '" id="' + id + '" type="text" autocomplete="off" spellcheck="false"' +
@@ -7321,20 +7321,18 @@ function ibPlanFormHtml(plan) {
   const deficit = req > raised ? req - raised : 0;
   const pct = ibPlanProgressNum({ required: req, raised, capacity: p.capacity }).pct;
   const bankList = [...new Set(Object.values(typeof IB_BANK_LABELS === "object" ? IB_BANK_LABELS : {}).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fa"));
-  const bankNow = String(p.bankName || "").trim();
-  if (bankNow && !bankList.includes(bankNow)) bankList.push(bankNow);
+  const guaranteeNow = ibBankLabel(String(p.guarantee || p.bankName || "").trim());
+  if (guaranteeNow && !bankList.includes(guaranteeNow)) bankList.push(guaranteeNow);
   return '<form id="ibPlanForm" class="plan-form" novalidate>' +
     '<div class="scope-fields">' +
     input("planName", "نام طرح", p.name) +
     input("planApplicant", "متقاضی", p.applicant) +
     input("planRequired", "مبلغ مورد نیاز (ریال)", p.required, { num: true, mode: "numeric", grouped: true, placeholder: "مثلاً 10,000,000,000" }) +
-    derived("planRaisedView", "مبلغ جذب", ibTomanText(raised)) +
-    derived("planDeficitView", "مبلغ کسری", deficit > 0 ? ibTomanText(deficit) : "—") +
-    derived("planProgressView", "پیشرفت", fa(pct) + "٪") +
-    input("planEndDate", "واریز سود (جلالی)", p.endDate, { placeholder: "۱۴۰۶/۰۸/۰۱" }) +
-    input("planGuarantee", "ضامن نقدشوندگی", p.guarantee) +
-    '<div><label class="field" for="planBankName">نام بانک</label><select class="control" id="planBankName"><option value="">— انتخاب بانک —</option>' +
-    bankList.map(b => '<option value="' + escAttr(b) + '"' + (b === bankNow ? " selected" : "") + ">" + escHtml(b) + "</option>").join("") + "</select></div>" +
+    derived("planRaisedView", "مبلغ جذب (سیستمی)", ibTomanText(raised)) +
+    derived("planDeficitView", "مبلغ کسری (سیستمی)", deficit > 0 ? ibTomanText(deficit) : "—") +
+    derived("planProgressView", "پیشرفت (سیستمی)", fa(pct) + "٪") +
+    '<div><label class="field" for="planGuarantee">ضامن نقدشوندگی (نام بانک)</label><select class="control" id="planGuarantee"><option value="">— انتخاب بانک —</option>' +
+    bankList.map(b => '<option value="' + escAttr(b) + '"' + (b === guaranteeNow ? " selected" : "") + ">" + escHtml(b) + "</option>").join("") + "</select></div>" +
     "</div>" +
     '<div class="actions"><button type="submit" id="planSaveBtn">' + (p.id ? "ذخیرهٔ ویرایش" : "ثبت طرح") + '</button><button type="button" class="secondary" id="planCancel">بازگشت به فهرست</button></div>' +
     '<div id="planMsg" class="feedback" aria-live="polite"></div>' +
@@ -8423,14 +8421,15 @@ function openIbPlanForm(plan) {
   $("ibPlanForm").onsubmit = e => {
     e.preventDefault();
     const val = id => { const el = $(id); return el ? el.value : ""; };
-    /* فیلدهای حذف‌شده از فرم، روی طرح‌های قبلی دست‌نخورده می‌مانند */
+    /* فیلدهای حذف‌شده از فرم، روی طرح‌های قبلی دست‌نخورده می‌مانند؛ نام بانک همان ضامن نقدشوندگی است */
+    const guarantee = val("planGuarantee");
     const raw = Object.assign({}, existing || {}, {
       name: val("planName"), applicant: val("planApplicant"), required: val("planRequired"),
-      endDate: val("planEndDate"), guarantee: val("planGuarantee"), bankName: val("planBankName")
+      guarantee, bankName: guarantee
     });
     const out = ibPlanSave(raw, existing ? existing.id : null);
     if (!out.ok) {
-      const fieldMap = { name: "planName", required: "planRequired", endDate: "planEndDate" };
+      const fieldMap = { name: "planName", required: "planRequired" };
       Object.keys(fieldMap).forEach(k => { const el = $(fieldMap[k]); if (el) el.setAttribute("aria-invalid", out.errors[k] ? "true" : "false"); });
       feedback("planMsg", Object.keys(out.errors).map(k => out.errors[k]).filter(Boolean).join(" "), true);
       const firstKey = Object.keys(out.errors)[0];
