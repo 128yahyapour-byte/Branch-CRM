@@ -2200,6 +2200,9 @@ const firstChatSync = await App.chatSync();
 eq(firstChatSync.ok, true, "chat syncs with the branch LAN server");
 eq(firstChatSync.mode, "lan", "chat picks the LAN transport");
 eq(App.CHAT.mode, "lan", "chat remembers the LAN connection mode");
+/* زمان‌سنج پس‌زمینهٔ گفت‌وگو با همگام‌سازی مستقیم آزمون تصادم می‌کند؛ در ادامهٔ آزمون متوقف می‌ماند */
+window.clearTimeout(App.CHAT.timer);
+App.CHAT.timer = 1;
 eq(firstChatSync.messages.length, 1, "existing messages arrive on the first sync");
 eq(!!$("hubChat"), true, "the branch chat tile sits in the hub menu");
 $("hubChat").click();
@@ -2287,6 +2290,7 @@ const localChatSend = await App.chatSend("all", "پیام محلی", { alert: fa
 eq(localChatSend.ok && localChatSend.mode === "local", true, "without a branch server the chat stores messages locally");
 eq(JSON.parse(window.localStorage.getItem("gozareshgiri-chat-local")).length, 1, "local message is kept on this device");
 App.SHARED.kind = prevSharedKindForChat;
+App.CHAT.timer = 0; /* زمان‌سنج پس‌زمینه دوباره بلامانع است */
 App.CHAT.pageOpen = false;
 window.localStorage.removeItem("gozareshgiri-chat-local");
 window.localStorage.removeItem("gozareshgiri-chat-read-5729981562");
