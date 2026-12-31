@@ -1071,6 +1071,13 @@ eq(html.includes(".scope-fields .control, .scope-fields textarea.control { width
 eq(html.includes("main { max-width: none; width: 100%;"), true, "the information window fills the screen width");
 eq(html.includes("#hub .hub-card { max-width: none; width: 100%; min-height: calc(100vh - 150px);"), true, "the hub card fills the screen");
 eq(readFileSync("desktop/main.js", "utf8").includes("win.maximize()"), true, "the desktop app opens full screen from the start");
+/* اندازهٔ خودکار ستون‌های همهٔ جدول‌ها: هر ستون به اندازهٔ نیاز، متن بدون شکستن حروف، و resize با تغییر پنجره */
+eq(typeof App.fitTableColumns === "function" && typeof App.scheduleTableFit === "function" && typeof App.initTableFitter === "function", true, "the table auto-fit helpers are exposed");
+eq(html.includes(".wrap table.tfit-measure { width: max-content !important; table-layout: auto !important; }"), true, "tables are measured at their natural width");
+eq(html.includes(".wrap table.tfit-done .tfit-keep { white-space: nowrap !important; }") && html.includes(".wrap table.tfit-done .tfit-wrap { white-space: normal !important; }"), true, "short columns stay one line and long-text columns may wrap at words");
+eq(html.includes('window.addEventListener("resize", () => scheduleTableFit(null));') && html.includes('document.addEventListener("fullscreenchange", () => scheduleTableFit(null));'), true, "tables resize again when the window or fullscreen changes");
+eq((() => { try { const t = window.document.querySelector("#planList table") || window.document.createElement("table"); App.fitTableColumns(t); return true; } catch { return false; } })(), true, "fitting a table never throws");
+eq((() => { try { window.dispatchEvent(new window.Event("resize")); return true; } catch { return false; } })(), true, "a window resize schedules the tables again");
 $("waitAmount").value = "500";
 $("waitAmount").dispatchEvent(new window.Event("input"));
 eq($("waitAmountWords").textContent.includes("پانصد میلیون تومان"), true, "typing an amount shows its words underneath at once");

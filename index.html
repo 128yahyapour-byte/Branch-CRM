@@ -2107,6 +2107,19 @@
     .plan-pct { display: inline-flex; align-items: center; gap: 6px; }
     .plan-pct i { display: block; width: 54px; height: 7px; border-radius: 999px; background: #e8eeec; overflow: hidden; }
     .plan-pct i span { display: block; height: 100%; background: linear-gradient(90deg, var(--teal), #1d8a7a); }
+    /* ستون‌های خودتنظیم همهٔ جدول‌ها: هر ستون به اندازهٔ نیاز محتوا، متن‌ها بدون شکستن حروف */
+    .wrap table.tfit-measure { width: max-content !important; table-layout: auto !important; }
+    .wrap table.tfit-measure th, .wrap table.tfit-measure td {
+      white-space: nowrap !important; overflow-wrap: normal !important; word-break: normal !important;
+      width: auto !important; min-width: 0 !important; max-width: none !important;
+    }
+    .wrap table.tfit-done { table-layout: auto !important; }
+    .wrap table.tfit-done th, .wrap table.tfit-done td {
+      width: auto; min-width: 0 !important; max-width: none !important;
+      overflow-wrap: normal !important; word-break: normal !important;
+    }
+    .wrap table.tfit-done .tfit-keep { white-space: nowrap !important; }
+    .wrap table.tfit-done .tfit-wrap { white-space: normal !important; }
     /* جدول‌های آی بی کراد: فاصلهٔ بازتر، متن روان و خانه‌های کوتاه بدون شکستن حروف */
     .plan-list .wrap th, .plan-list .wrap td, #planInvestors .wrap th, #planInvestors .wrap td,
     #waitList .wrap th, #waitList .wrap td, #invList .wrap th, #invList .wrap td, #custList .wrap th, #custList .wrap td {
@@ -9154,9 +9167,136 @@ $("planPrintGo").onclick = () => {
   window.addEventListener("afterprint", restore);
   try { window.print(); } catch (e) { restore(); }
 };
+/* ---------- تنظیم خودکار پهنای ستون‌های همهٔ جدول‌ها: هر ستون به اندازهٔ نیاز محتوا، متن‌ها بدون
+   شکستن حروف؛ اگر جدول در کادر جا نشد ستون‌های متنی کوتاه می‌شوند و بقیه با پیمایش افقی می‌مانند؛
+   با تغییر اندازهٔ پنجره، فول‌اسکرین یا بازشدن هر بخش، جدول‌ها دوباره resize می‌شوند ---------- */
+const TABLE_FIT_FLEX_CHARS = 28;
+function fitTableColumns(tbl) {
+  if (!tbl || !tbl.isConnected || !tbl.rows || !tbl.rows.length) return;
+  const wrap = tbl.closest ? tbl.closest(".wrap") : null;
+  if (!wrap || !wrap.clientWidth || wrap.offsetParent === null) return;
+  const rows = tbl.rows;
+  let nCols = 0;
+  for (const r of rows) nCols = Math.max(nCols, r.cells.length);
+  if (!nCols) return;
+  /* ستون‌های دارای متن بلند می‌توانند در تنگی جا چندخطی شوند؛ ستون‌های کوتاه یک‌خطی می‌مانند */
+  const flex = [];
+  for (let j = 0; j < nCols; j++) {
+    let maxLen = 0;
+    for (let i = 0; i < rows.length; i++) {
+      const cell = rows[i].cells[j];
+      if (!cell) continue;
+      const len = (cell.textContent || "").replace(/\s+/g, " ").trim().length;
+      if (len > maxLen) maxLen = len;
+    }
+    flex[j] = maxLen > TABLE_FIT_FLEX_CHARS;
+  }
+  /* پهنای طبیعی هر ستون: اندازه‌گیری در حالت یک‌خطی و بدون پهنای قبلی */
+  let cols = null;
+  for (const ch of tbl.children) {
+    if (ch.tagName === "COLGROUP" && ch.classList && ch.classList.contains("tfit-cols")) { cols = ch; break; }
+  }
+  if (!cols) {
+    cols = document.createElement("colgroup");
+    cols.className = "tfit-cols";
+    tbl.insertBefore(cols, tbl.firstChild);
+  }
+  while (cols.children.length > nCols) cols.removeChild(cols.lastElementChild);
+  while (cols.children.length < nCols) cols.appendChild(document.createElement("col"));
+  for (const c of cols.children) c.style.width = "";
+  tbl.classList.add("tfit-measure");
+  const heads = rows[0];
+  const nat = [];
+  for (let j = 0; j < nCols; j++) {
+    const cell = heads.cells[j];
+    nat[j] = Math.ceil(cell ? cell.getBoundingClientRect().width : 0);
+  }
+  tbl.classList.remove("tfit-measure");
+  if (!nat.some(w => w > 0)) return;
+  const avail = Math.max(0, wrap.clientWidth - 2);
+  const totalNat = nat.reduce((a, b) => a + b, 0);
+  const fits = totalNat <= avail;
+  for (let j = 0; j < nCols; j++) {
+    const col = cols.children[j];
+    const keep = fits || !flex[j];
+    col.style.width = keep ? nat[j] + "px" : "";
+    for (const r of rows) {
+      const cell = r.cells[j];
+      if (!cell) continue;
+      if (cell.classList.contains("tfit-keep") !== keep) cell.classList.toggle("tfit-keep", keep);
+      if (cell.classList.contains("tfit-wrap") !== !keep) cell.classList.toggle("tfit-wrap", !keep);
+    }
+  }
+  tbl.style.tableLayout = "auto";
+  tbl.style.width = fits ? totalNat + "px" : "100%";
+  tbl.classList.add("tfit-done");
+}
+const tableFitState = { ro: null, mo: null, queue: new Set(), timer: 0 };
+function scheduleTableFit(wrap) {
+  if (wrap) tableFitState.queue.add(wrap);
+  else {
+    for (const w of document.querySelectorAll(".wrap")) tableFitState.queue.add(w);
+  }
+  if (tableFitState.timer) return;
+  tableFitState.timer = setTimeout(() => {
+    tableFitState.timer = 0;
+    const list = [...tableFitState.queue];
+    tableFitState.queue.clear();
+    for (const w of list) {
+      if (!w || !w.isConnected) continue;
+      const tables = w.matches && w.matches("table") ? [w] : w.querySelectorAll("table");
+      for (const t of tables) {
+        try { fitTableColumns(t); } catch { /* جدول بعدی */ }
+      }
+    }
+  }, 60);
+}
+function initTableFitter() {
+  const observeWrap = w => {
+    if (!w || w.__tfitObserved) return;
+    w.__tfitObserved = true;
+    if (tableFitState.ro) { try { tableFitState.ro.observe(w); } catch { /* ignore */ } }
+    scheduleTableFit(w);
+  };
+  const scan = root => {
+    if (!root || !root.querySelectorAll) return;
+    if (root.classList && root.classList.contains("wrap")) observeWrap(root);
+    for (const w of root.querySelectorAll(".wrap")) observeWrap(w);
+  };
+  if (typeof ResizeObserver === "function") {
+    try {
+      tableFitState.ro = new ResizeObserver(entries => {
+        for (const e of entries) scheduleTableFit(e.target);
+      });
+    } catch { tableFitState.ro = null; }
+  }
+  scan(document);
+  if (typeof MutationObserver === "function") {
+    try {
+      tableFitState.mo = new MutationObserver(muts => {
+        let added = false;
+        for (const m of muts) {
+          if (m.type !== "childList") continue;
+          for (const n of m.addedNodes) {
+            if (n.nodeType !== 1) continue;
+            scan(n);
+            added = true;
+          }
+        }
+        if (added) scheduleTableFit(null);
+      });
+      tableFitState.mo.observe(document.body, { childList: true, subtree: true });
+    } catch { tableFitState.mo = null; }
+  }
+  window.addEventListener("resize", () => scheduleTableFit(null));
+  document.addEventListener("fullscreenchange", () => scheduleTableFit(null));
+  window.addEventListener("afterprint", () => scheduleTableFit(null));
+  scheduleTableFit(null);
+}
+if (typeof document !== "undefined" && typeof window !== "undefined" && document.body) initTableFitter();
 $("hubPlans").onclick = () => { if (!applyIbAccess()) { openIbDenied(); return; } openIbPlansPage(); };
 $("hubInvestors").onclick = () => { if (!applyIbAccess()) { openIbDenied(); return; } openIbInvestorsPage(); };
-if (window.App) Object.assign(window.App, { IB_PLANS_STORE_KEY, IB_PLAN_RAISING, ibPlanReadAll, ibPlanWriteAll, ibPlanValidate, ibPlanSave, ibPlanDateOk, openIbPlansPage, openIbPlanForm, IB_PLAN_NEAR_DAYS, IB_PLAN_SHARE_CAP_PERCENT, ibPlanProgressNum, ibPlanShareCap, ibPlanDaysLeft, ibPlanAlerts, ibPlanAlertsAll, ibPlanActionCardHtml, ibPlanProgressHtml, ibInvestPreview, ibInvestWarnings, ibInvestValidate, ibInvestAdd, ibPlanInvestorsHtml, openIbPlanPage, IB_PLAN_DONE, IB_PLAN_SETTLE_OPTIONS, ibPlanIsDone, ibPlanReadyToComplete, ibPlanFundingSummary, ibPlanGapText, ibPlanComplete, ibPlanClose, ibPlanReopen, ibPlanSetSettlement, ibPlansDoneHtml, IB_SEED_FILES, IB_SEED_TOMAN, ibSeedNorm, ibSeedBuildPlans, ibSeedLoad, ibPlansFilter, ibPlanFilterMatch, ibPlansListHtml, ibPlansSync, ibPlansExportSheets, ibPlanPrintHtml, openPlanPrint, closePlanPrint, ibSeedLoadedBefore, ibSeedPlansFromSite, ibSeedMergePlans, ibSeedBuildWaiting, ibSeedBuildInvestors, ibAllInvestors, ibCustomersList, ibFundBankSplit, ibFundBankText, ibFixMobile, ibAutoCompletePlan, ibInvestorsReadAll, ibInvestorsWriteAll, IB_INVESTORS_KEY, ibTomanNum, ibTomanText, openIbInvestorsPage, openIbDonePlansPage, IB_PAY_SOURCES, ibWaitFundBank, ibWaitFundRaw, ibWaitLookup, todayJalaliKey, ibFormatMobile, ibMobileStatus, faNumberWords, ibAmountWords, ibAccessOk, applyIbAccess });
+if (window.App) Object.assign(window.App, { IB_PLANS_STORE_KEY, IB_PLAN_RAISING, ibPlanReadAll, ibPlanWriteAll, ibPlanValidate, ibPlanSave, ibPlanDateOk, openIbPlansPage, openIbPlanForm, IB_PLAN_NEAR_DAYS, IB_PLAN_SHARE_CAP_PERCENT, ibPlanProgressNum, ibPlanShareCap, ibPlanDaysLeft, ibPlanAlerts, ibPlanAlertsAll, ibPlanActionCardHtml, ibPlanProgressHtml, ibInvestPreview, ibInvestWarnings, ibInvestValidate, ibInvestAdd, ibPlanInvestorsHtml, openIbPlanPage, IB_PLAN_DONE, IB_PLAN_SETTLE_OPTIONS, ibPlanIsDone, ibPlanReadyToComplete, ibPlanFundingSummary, ibPlanGapText, ibPlanComplete, ibPlanClose, ibPlanReopen, ibPlanSetSettlement, ibPlansDoneHtml, IB_SEED_FILES, IB_SEED_TOMAN, ibSeedNorm, ibSeedBuildPlans, ibSeedLoad, ibPlansFilter, ibPlanFilterMatch, ibPlansListHtml, ibPlansSync, ibPlansExportSheets, ibPlanPrintHtml, openPlanPrint, closePlanPrint, ibSeedLoadedBefore, ibSeedPlansFromSite, ibSeedMergePlans, ibSeedBuildWaiting, ibSeedBuildInvestors, ibAllInvestors, ibCustomersList, ibFundBankSplit, ibFundBankText, ibFixMobile, ibAutoCompletePlan, ibInvestorsReadAll, ibInvestorsWriteAll, IB_INVESTORS_KEY, ibTomanNum, ibTomanText, openIbInvestorsPage, openIbDonePlansPage, IB_PAY_SOURCES, ibWaitFundBank, ibWaitFundRaw, ibWaitLookup, todayJalaliKey, ibFormatMobile, ibMobileStatus, faNumberWords, ibAmountWords, fitTableColumns, scheduleTableFit, initTableFitter, ibAccessOk, applyIbAccess });
 </script>
 </body>
 </html>
