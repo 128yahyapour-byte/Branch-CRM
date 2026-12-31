@@ -2086,6 +2086,27 @@
     .field-hint { font-size: 12.5px; color: var(--ink-2); margin-top: 4px; min-height: 18px; font-weight: 400; }
     .field-hint.bad { color: var(--bad); font-weight: 700; }
     .amount-words { font-size: 13px; color: var(--teal-deep); margin-top: 4px; min-height: 18px; font-weight: 700; }
+    /* نام طرح با آیکن‌های ویرایش و بسته‌شدن، درصد پیشرفت و نشان بسته‌شدن */
+    .plan-name-cell { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .plan-list .wrap .plan-name-cell button.plan-name-btn { width: auto; flex: 1 1 auto; }
+    .plan-name-icons { display: inline-flex; gap: 4px; }
+    .plan-icon-btn {
+      display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px;
+      min-height: 0; padding: 0; border-radius: 10px; border: 1px solid var(--line-2);
+      background: #fff; color: var(--teal-deep); box-shadow: none; cursor: pointer;
+    }
+    .plan-icon-btn:hover { background: #eef7f5; }
+    .plan-icon-btn .ic { width: 17px; height: 17px; }
+    .plan-icon-btn.plan-close-btn { color: #77500a; border-color: #e6cf9d; background: #fff8ea; }
+    .plan-icon-btn.plan-close-btn:hover { background: #fff0d2; }
+    .plan-closed-badge {
+      display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700;
+      color: #77500a; background: #fff6e3; border: 1px solid #ead9b5; border-radius: 999px; padding: 2px 9px; white-space: nowrap;
+    }
+    .plan-closed-badge .ic { width: 14px; height: 14px; }
+    .plan-pct { display: inline-flex; align-items: center; gap: 6px; }
+    .plan-pct i { display: block; width: 54px; height: 7px; border-radius: 999px; background: #e8eeec; overflow: hidden; }
+    .plan-pct i span { display: block; height: 100%; background: linear-gradient(90deg, var(--teal), #1d8a7a); }
     /* جدول‌های آی بی کراد: فاصلهٔ بازتر، متن روان و خانه‌های کوتاه بدون شکستن حروف */
     .plan-list .wrap th, .plan-list .wrap td, #planInvestors .wrap th, #planInvestors .wrap td,
     #waitList .wrap th, #waitList .wrap td, #invList .wrap th, #invList .wrap td, #custList .wrap th, #custList .wrap td {
@@ -2145,6 +2166,7 @@
   <symbol id="i-clipboard" viewBox="0 0 24 24"><path d="M9 4.6H7.2a1.7 1.7 0 0 0-1.7 1.7v13a1.7 1.7 0 0 0 1.7 1.7H12"/><path d="M15 4.6h1.8a1.7 1.7 0 0 1 1.7 1.7v5.2"/><path d="M9 3.4h6v2.2H9z"/><path d="M8.6 9.6h4M8.6 13h2.8"/><path d="m13.2 18.6 4.4-4.4 1.9 1.9-4.4 4.4-2.4.5.5-2.4Z"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.6" y="8.6" width="11.4" height="11.4" rx="2"/><path d="M15.5 8.6V5.9A1.9 1.9 0 0 0 13.6 4H5.9A1.9 1.9 0 0 0 4 5.9v7.7a1.9 1.9 0 0 0 1.9 1.9h2.7"/></symbol>
   <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8.2" cy="12" r="3.6"/><path d="M11.8 12H21M17.4 12v3.1M20.2 12v2.3"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.4" width="14" height="9.6" rx="2"/><path d="M8.2 10.4V7.7a3.8 3.8 0 0 1 7.6 0v2.7"/><path d="M12 14.2v2.3"/></symbol>
   <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M6.5 3.5h11M6.5 20.5h11M8 3.5v3.2c0 2 1.4 3.4 3.4 4.6l.6.4.6-.4c2-1.2 3.4-2.6 3.4-4.6V3.5M8 20.5v-3.2c0-2 1.4-3.4 3.4-4.6l.6-.4.6.4c2 1.2 3.4 2.6 3.4 4.6v3.2"/></symbol>
   <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 4.6h14v10.2l-4.6 4.6H5V4.6Z"/><path d="M19 14.8h-4.6v4.6"/><path d="M8 9h8M8 12.4h5"/></symbol>
   <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5.2" y="3.2" width="13.6" height="17.6" rx="2"/><rect x="8.2" y="6.2" width="7.6" height="3.6" rx="0.9"/><path d="M8.5 13.2h.01M12 13.2h.01M15.5 13.2h.01M8.5 16.9h.01M12 16.9h.01M15.5 16.9h.01"/></symbol>
@@ -7363,6 +7385,23 @@ function ibPlanComplete(planId, day) {
   if (!ibPlanWriteAll(next)) return { ok: false, message: "ذخیرهٔ تکمیل طرح ممکن نشد؛ حافظهٔ مرورگر در دسترس نیست." };
   return { ok: true, plan: updated };
 }
+/* بستن طرح (آیکن بسته شد کنار نام طرح): انتقال به طرح‌های جمع‌آوری‌شده با تاریخ امروز، حتی اگر جذب به هدف نرسیده باشد */
+function ibPlanClose(planId, day) {
+  const list = ibPlanReadAll();
+  const plan = list.find(p => p && String(p.id) === String(planId));
+  if (!plan) return { ok: false, message: "طرح موردنظر پیدا نشد." };
+  if (ibPlanIsDone(plan)) return { ok: false, message: "این طرح قبلاً بسته شده است." };
+  const updated = Object.assign({}, plan, {
+    status: IB_PLAN_DONE,
+    completedAt: ibPlanDateOk(day) || todayJalaliKey(),
+    settlementStatus: String(plan.settlementStatus || "").trim(),
+    settlementNote: String(plan.settlementNote || "").trim(),
+    updatedAt: new Date().toISOString()
+  });
+  const next = list.map(p => (p && String(p.id) === String(plan.id) ? updated : p));
+  if (!ibPlanWriteAll(next)) return { ok: false, message: "ذخیرهٔ بستن طرح ممکن نشد؛ حافظهٔ مرورگر در دسترس نیست." };
+  return { ok: true, plan: updated };
+}
 /* بازگشت طرح تکمیل‌شده به جریان جمع‌آوری در صورت اشتباه */
 function ibPlanReopen(planId) {
   const list = ibPlanReadAll();
@@ -8083,23 +8122,25 @@ function ibPlansListHtml() {
   if (!plans.length) return '<div class="none-ok">با این جست‌وجو یا صافی، طرحی در حال جمع‌آوری پیدا نشد.</div>';
   const rows = plans.map(p => {
     const s = ibPlanProgressNum(p);
+    const fund = ibPlanFundingSummary(p);
+    const ready = ibPlanReadyToComplete(p);
+    const nameCell = '<span class="plan-name-cell">' +
+      '<button type="button" class="plan-name-btn" data-plan-open="' + escAttr(p.id) + '" title="' + escAttr(p.name || "") + '">' + escHtml(p.shortName || p.name || "—") + "</button>" +
+      '<span class="plan-name-icons">' +
+      '<button type="button" class="plan-icon-btn" data-plan-edit="' + escAttr(p.id) + '" title="ویرایش طرح" aria-label="ویرایش طرح"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></button>' +
+      '<button type="button" class="plan-icon-btn plan-close-btn" data-plan-close="' + escAttr(p.id) + '"' + (ready ? ' data-plan-complete="' + escAttr(p.id) + '"' : "") + ' title="بسته شد" aria-label="بسته شد"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></button>' +
+      "</span></span>";
     return [
-      escHtml(p.startDate ? pDigits(p.startDate) : "—"),
-      '<button type="button" class="plan-name-btn" data-plan-open="' + escAttr(p.id) + '" title="' + escAttr(p.name || "") + '">' + escHtml(p.shortName || p.name || "—") + "</button>",
-      escHtml(p.symbol || "—"), escHtml(p.applicant || "—"), escHtml(p.category || "—"),
-      ibTomanNum(p.required), Number(p.minCapital) > 0 ? ibTomanNum(p.minCapital) : "—",
-      Number(p.capacity) > 0 ? ibTomanNum(p.capacity) : "—",
+      nameCell,
+      escHtml(p.applicant || "—"),
+      ibTomanNum(p.required),
       ibTomanNum(s.raised),
-      fa(s.pct) + "٪",
-      '<span class="plan-status">' + escHtml(p.status || IB_PLAN_RAISING) + "</span>",
-      escHtml(p.endDate ? pDigits(p.endDate) : "—"),
-      '<div class="plan-row-actions"><button type="button" class="secondary plan-edit-btn" data-plan-edit="' + escAttr(p.id) + '">ویرایش</button>' +
-        (ibPlanReadyToComplete(p)
-          ? '<button type="button" class="plan-complete-btn" data-plan-complete="' + escAttr(p.id) + '" title="ثبت تاریخ تکمیل و انتقال به طرح‌های جمع‌آوری‌شده"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>تکمیل طرح</button>'
-          : "") + "</div>"
+      fund.deficit > 0 ? ibTomanNum(fund.deficit) : "—",
+      '<span class="plan-pct"><b>' + fa(s.pct) + "٪</b><i><span style=\"width:" + Math.max(0, Math.min(100, Number(s.pct) || 0)) + '%"></span></i></span>',
+      escHtml(p.endDate ? pDigits(p.endDate) : "—")
     ];
   });
-  return table(["شروع", "نام طرح", "نماد", "متقاضی", "دسته", "مبلغ مورد نیاز شعبه", "حداقل سرمایه", "ظرفیت", "جذب", "پیشرفت", "وضعیت", "سررسید", "عملیات"], rows, [5, 6, 7, 8, 9]);
+  return table(["نام طرح", "متقاضی", "مبلغ مورد نیاز", "مبلغ جذب", "مبلغ کسری", "پیشرفت", "واریز سود"], rows, [2, 3, 4, 5]);
 }
 const ibPlanSettleCellHtml = p => {
   const options = IB_PLAN_SETTLE_OPTIONS.slice();
@@ -8118,7 +8159,9 @@ function ibPlansDoneHtml() {
   if (!done.length) return '<div class="none-ok">با این جست‌وجو، طرح تکمیل‌شده‌ای پیدا نشد.</div>';
   const rows = done.map(p => [
     escHtml(p.startDate ? pDigits(p.startDate) : "—"),
-    '<button type="button" class="plan-name-btn" data-plan-open="' + escAttr(p.id) + '" title="' + escAttr(p.name || "") + '">' + escHtml(p.shortName || p.name || "—") + "</button>",
+    '<span class="plan-name-cell">' +
+      '<button type="button" class="plan-name-btn" data-plan-open="' + escAttr(p.id) + '" title="' + escAttr(p.name || "") + '">' + escHtml(p.shortName || p.name || "—") + "</button>" +
+      '<span class="plan-closed-badge" title="بسته شد"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>بسته شد</span></span>',
     ibTomanNum(ibPlanRaisedOf(p)),
     ibPlanGapText(p),
     escHtml(String(p.completedAt || "—").replace(/\d/g, n => "۰۱۲۳۴۵۶۷۸۹"[n])),
@@ -8290,6 +8333,14 @@ function openIbPlansPage() {
       const out = ibPlanComplete(doneBtn.getAttribute("data-plan-complete"));
       if (!out.ok) { showListMsg(out.message || "تکمیل طرح ممکن نشد.", true); return; }
       ibPlansFlash = "طرح «" + out.plan.name + "» با تاریخ " + String(out.plan.completedAt || "").replace(/\d/g, n => "۰۱۲۳۴۵۶۷۸۹"[n]) + " تکمیل شد و به طرح‌های جمع‌آوری‌شده منتقل شد.";
+      openIbPlansPage();
+      return;
+    }
+    const closeBtn = e.target.closest("[data-plan-close]");
+    if (closeBtn) {
+      const out = ibPlanClose(closeBtn.getAttribute("data-plan-close"));
+      if (!out.ok) { showListMsg(out.message || "بستن طرح ممکن نشد.", true); return; }
+      ibPlansFlash = "طرح «" + (out.plan.shortName || out.plan.name) + "» بسته شد و به طرح‌های جمع‌آوری‌شده منتقل شد.";
       openIbPlansPage();
       return;
     }
@@ -9105,7 +9156,7 @@ $("planPrintGo").onclick = () => {
 };
 $("hubPlans").onclick = () => { if (!applyIbAccess()) { openIbDenied(); return; } openIbPlansPage(); };
 $("hubInvestors").onclick = () => { if (!applyIbAccess()) { openIbDenied(); return; } openIbInvestorsPage(); };
-if (window.App) Object.assign(window.App, { IB_PLANS_STORE_KEY, IB_PLAN_RAISING, ibPlanReadAll, ibPlanWriteAll, ibPlanValidate, ibPlanSave, ibPlanDateOk, openIbPlansPage, openIbPlanForm, IB_PLAN_NEAR_DAYS, IB_PLAN_SHARE_CAP_PERCENT, ibPlanProgressNum, ibPlanShareCap, ibPlanDaysLeft, ibPlanAlerts, ibPlanAlertsAll, ibPlanActionCardHtml, ibPlanProgressHtml, ibInvestPreview, ibInvestWarnings, ibInvestValidate, ibInvestAdd, ibPlanInvestorsHtml, openIbPlanPage, IB_PLAN_DONE, IB_PLAN_SETTLE_OPTIONS, ibPlanIsDone, ibPlanReadyToComplete, ibPlanFundingSummary, ibPlanGapText, ibPlanComplete, ibPlanReopen, ibPlanSetSettlement, ibPlansDoneHtml, IB_SEED_FILES, IB_SEED_TOMAN, ibSeedNorm, ibSeedBuildPlans, ibSeedLoad, ibPlansFilter, ibPlanFilterMatch, ibPlansListHtml, ibPlansSync, ibPlansExportSheets, ibPlanPrintHtml, openPlanPrint, closePlanPrint, ibSeedLoadedBefore, ibSeedPlansFromSite, ibSeedMergePlans, ibSeedBuildWaiting, ibSeedBuildInvestors, ibAllInvestors, ibCustomersList, ibFundBankSplit, ibFundBankText, ibFixMobile, ibAutoCompletePlan, ibInvestorsReadAll, ibInvestorsWriteAll, IB_INVESTORS_KEY, ibTomanNum, ibTomanText, openIbInvestorsPage, openIbDonePlansPage, IB_PAY_SOURCES, ibWaitFundBank, ibWaitFundRaw, ibWaitLookup, todayJalaliKey, ibFormatMobile, ibMobileStatus, faNumberWords, ibAmountWords, ibAccessOk, applyIbAccess });
+if (window.App) Object.assign(window.App, { IB_PLANS_STORE_KEY, IB_PLAN_RAISING, ibPlanReadAll, ibPlanWriteAll, ibPlanValidate, ibPlanSave, ibPlanDateOk, openIbPlansPage, openIbPlanForm, IB_PLAN_NEAR_DAYS, IB_PLAN_SHARE_CAP_PERCENT, ibPlanProgressNum, ibPlanShareCap, ibPlanDaysLeft, ibPlanAlerts, ibPlanAlertsAll, ibPlanActionCardHtml, ibPlanProgressHtml, ibInvestPreview, ibInvestWarnings, ibInvestValidate, ibInvestAdd, ibPlanInvestorsHtml, openIbPlanPage, IB_PLAN_DONE, IB_PLAN_SETTLE_OPTIONS, ibPlanIsDone, ibPlanReadyToComplete, ibPlanFundingSummary, ibPlanGapText, ibPlanComplete, ibPlanClose, ibPlanReopen, ibPlanSetSettlement, ibPlansDoneHtml, IB_SEED_FILES, IB_SEED_TOMAN, ibSeedNorm, ibSeedBuildPlans, ibSeedLoad, ibPlansFilter, ibPlanFilterMatch, ibPlansListHtml, ibPlansSync, ibPlansExportSheets, ibPlanPrintHtml, openPlanPrint, closePlanPrint, ibSeedLoadedBefore, ibSeedPlansFromSite, ibSeedMergePlans, ibSeedBuildWaiting, ibSeedBuildInvestors, ibAllInvestors, ibCustomersList, ibFundBankSplit, ibFundBankText, ibFixMobile, ibAutoCompletePlan, ibInvestorsReadAll, ibInvestorsWriteAll, IB_INVESTORS_KEY, ibTomanNum, ibTomanText, openIbInvestorsPage, openIbDonePlansPage, IB_PAY_SOURCES, ibWaitFundBank, ibWaitFundRaw, ibWaitLookup, todayJalaliKey, ibFormatMobile, ibMobileStatus, faNumberWords, ibAmountWords, ibAccessOk, applyIbAccess });
 </script>
 </body>
 </html>
