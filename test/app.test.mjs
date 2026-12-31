@@ -2245,6 +2245,7 @@ eq(App.CHAT.pageOpen, true, "clicking the toast opens the chat page");
 eq(App.CHAT.active, "all", "clicking the toast opens the message's conversation");
 eq(App.chatUnreadFor("all", App.CHAT.messages, "5729981562", App.chatReadMap("5729981562")), 0, "opening the conversation marks its messages as read");
 eq($("hubChatBadge").classList.contains("hidden"), true, "unread badge hides once the conversation is read");
+await new Promise(r => setTimeout(r, 25));
 /* اعلان و صدا حتی وقتی همان گفت‌وگو باز است */
 let chatSoundPlays = 0;
 Object.defineProperty(window, "AudioContext", {
