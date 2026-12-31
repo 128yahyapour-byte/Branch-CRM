@@ -802,6 +802,13 @@ app.whenReady().then(async () => {
   let chatSseHeartbeat = null;
   const CHAT_MAX_MESSAGES = 2000;
   const CHAT_TEXT_LIMIT = 2000;
+  const CHAT_TEMPLATE_LIMIT = 300;
+  const CHAT_TEMPLATES_MAX = 50;
+  const CHAT_DEFAULT_TEMPLATES = [
+    { id: "t-default-1", text: "مشتری منتظر است" },
+    { id: "t-default-2", text: "مغایرت پیگیری شد" },
+    { id: "t-default-3", text: "لطفاً بررسی کنید" }
+  ];
   let chatWriteChain = Promise.resolve();
   const cleanChatNid = v => {
     let d = String(v == null ? "" : v).replace(/[^0-9]/g, "").slice(0, 10);
@@ -810,6 +817,25 @@ app.whenReady().then(async () => {
     return d;
   };
   const cleanChatName = v => (String(v == null ? "" : v).trim() || "کارشناس").slice(0, 60);
+  /* پیام‌های آماده: متن تمیز و کوتاه، بدون تکراری، حداکثر ۵۰ مورد */
+  const cleanChatTemplates = list => {
+    const out = [];
+    const seenId = new Set();
+    const seenText = new Set();
+    for (const item of (Array.isArray(list) ? list : [])) {
+      const obj = item && typeof item === "object";
+      const text = String(obj ? item.text : (item == null ? "" : item)).replace(/\s+/g, " ").trim().slice(0, CHAT_TEMPLATE_LIMIT);
+      const key = text.replace(/\s+/g, " ").toLowerCase();
+      if (!text || seenText.has(key)) continue;
+      let id = obj ? String(item.id || "").trim().slice(0, 40) : "";
+      if (!id || seenId.has(id)) id = "t-" + crypto.randomBytes(4).toString("hex");
+      seenId.add(id);
+      seenText.add(key);
+      out.push({ id, text });
+      if (out.length >= CHAT_TEMPLATES_MAX) break;
+    }
+    return out;
+  };
   const readChat = async () => {
     const raw = await readJSON(chatFile(), { messages: [] });
     const messages = (Array.isArray(raw && raw.messages) ? raw.messages : [])
@@ -824,11 +850,19 @@ app.whenReady().then(async () => {
           replyTo: String(m.replyTo || "").trim().slice(0, 80)
         });
       });
-    return { messages };
+    /* اگر فهرست پیام‌های آماده هنوز روی این رایانه نیست، پیش‌فرض‌های شعبه گذاشته می‌شود؛
+       فهرست خالی ذخیره‌شده (که کاربر همه را حذف کرده) خالی می‌ماند */
+    const templates = Array.isArray(raw && raw.templates)
+      ? cleanChatTemplates(raw.templates)
+      : cleanChatTemplates(CHAT_DEFAULT_TEMPLATES);
+    return { messages, templates };
   };
   const writeChat = async data => {
     await fsp.mkdir(app.getPath("userData"), { recursive: true });
-    await fsp.writeFile(chatFile(), JSON.stringify({ messages: data.messages.slice(-CHAT_MAX_MESSAGES) }));
+    await fsp.writeFile(chatFile(), JSON.stringify({
+      messages: data.messages.slice(-CHAT_MAX_MESSAGES),
+      templates: cleanChatTemplates(data.templates)
+    }));
   };
   const mutateChat = fn => {
     const run = chatWriteChain.then(async () => {
@@ -857,7 +891,19 @@ app.whenReady().then(async () => {
     touchChatPresence(me, info && info.name);
     const data = await readChat();
     const visible = me ? data.messages.filter(m => chatVisibleTo(m, me)) : data.messages.filter(m => m.to === "all");
-    return { ok: true, messages: visible.slice(-500), online: chatOnlineList(), serverTime: new Date().toISOString() };
+    return { ok: true, messages: visible.slice(-500), online: chatOnlineList(), templates: data.templates, serverTime: new Date().toISOString() };
+  };
+  /* ذخیرهٔ فهرست پیام‌های آماده روی رایانهٔ اصلی شعبه */
+  const chatSetTemplates = body => {
+    const list = Array.isArray(body) ? body : (body && Array.isArray(body.templates) ? body.templates : []);
+    const clean = cleanChatTemplates(list);
+    return mutateChat(data => {
+      data.templates = clean;
+      return { ok: true, templates: clean };
+    }).then(out => {
+      chatBroadcastTemplates();
+      return out;
+    }).catch(() => ({ ok: false, message: "ذخیرهٔ پیام‌های آماده ممکن نشد." }));
   };
   const chatSend = body => {
     const fromNid = cleanChatNid(body && body.from && body.from.nid);
@@ -899,8 +945,19 @@ app.whenReady().then(async () => {
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("chat:changed", { reason: "message" });
     } catch { /* پنجره بسته است */ }
   }
+  /* فهرست پیام‌های آمادهٔ تازه بی‌درنگ به سیستم‌های شبکه و پنجرهٔ رایانهٔ اصلی خبر داده می‌شود */
+  function chatBroadcastTemplates() {
+    const payload = "data: " + JSON.stringify({ type: "templates" }) + "\n\n";
+    for (const client of [...chatSseClients]) {
+      try { client.res.write(payload); } catch { chatSseClients.delete(client); }
+    }
+    try {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("chat:changed", { reason: "templates" });
+    } catch { /* پنجره بسته است */ }
+  }
   ipcMain.handle("chat:pull", async (e, info) => chatPull(info || {}));
   ipcMain.handle("chat:send", async (e, body) => chatSend(body || {}));
+  ipcMain.handle("chat:templates-set", async (e, body) => chatSetTemplates(body || {}));
   ipcMain.handle("chat:notify", async (e, payload) => {
     try {
       if (!Notification.isSupported()) return false;
@@ -1006,6 +1063,18 @@ app.whenReady().then(async () => {
               if (typeof chatSseHeartbeat.unref === "function") chatSseHeartbeat.unref();
             }
             req.on("close", () => { chatSseClients.delete(client); });
+            return;
+          }
+          if (pathname === "/api/chat/templates") {
+            if (req.method === "POST") {
+              readBody(req, 65536).then(async raw => {
+                const out = await chatSetTemplates(JSON.parse(raw || "{}"));
+                sendJson(res, out.ok ? 200 : 400, out);
+              }).catch(() => { try { sendJson(res, 400, { ok: false, message: "فهرست پیام‌های آماده نامعتبر است." }); } catch { /* پاسخ بسته شده */ } });
+              return;
+            }
+            readChat().then(d => sendJson(res, 200, { ok: true, templates: d.templates }))
+              .catch(() => sendJson(res, 500, { ok: false, templates: [] }));
             return;
           }
           if (pathname === "/api/chat") {

@@ -2244,6 +2244,19 @@
   .chat-msg.mine .chat-meta b { color: #fff; }
   .chat-alert-tag { background: #fdf0d2; color: #7a5200; border-radius: 999px; padding: 0 7px; font-size: 10px; font-weight: 800; }
   .chat-text { font-size: 13px; line-height: 1.85; white-space: pre-wrap; overflow-wrap: anywhere; }
+  /* ---------- جست‌وجو در پیام‌ها ---------- */
+  .chat-search { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin: 10px 0 2px; }
+  .chat-search .cs-field { flex: 1 1 240px; display: flex; flex-direction: column; gap: 3px; }
+  .chat-search input[type=search] { min-height: 38px; border: 1px solid var(--line); border-radius: 9px; padding: 4px 10px; font: inherit; width: 100%; background: #fff; }
+  .chat-hits { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; margin: 8px 0 2px; max-height: 280px; overflow-y: auto; }
+  .chat-hits-title { font-size: 12px; font-weight: 800; color: var(--ink-2); margin: 0 2px 6px; }
+  .chat-hit { display: block; width: 100%; text-align: right; border: 1px solid var(--line); background: #f6faf9; border-radius: 12px; padding: 8px 10px; margin: 0 0 6px; cursor: pointer; font: inherit; color: var(--ink); }
+  .chat-hit:hover { background: #eef7f4; border-color: #b9e0d4; }
+  .chat-hit-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 11px; color: var(--ink-2); }
+  .chat-hit-meta b { color: var(--ink); font-size: 12px; }
+  .chat-hit-text { display: block; font-size: 12.5px; line-height: 1.8; margin-top: 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .chat-msg.chat-focus { outline: 3px solid #d99a1c; outline-offset: 2px; animation: chatFocus 1.4s ease-out 1; }
+  @keyframes chatFocus { 0% { background-color: #fdf0c4; } 100% { background-color: inherit; } }
   .chat-reply-btn { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; color: var(--teal-deep); font: inherit; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px; cursor: pointer; margin-inline-start: auto; min-height: 22px; }
   .chat-reply-btn .ic { width: 13px; height: 13px; }
   .chat-reply-btn:hover { background: rgba(14,122,99,.12); }
@@ -2270,6 +2283,22 @@
   .chat-reply-bar button { flex: none; min-height: 30px; padding: 3px 10px; font-size: 11.5px; border-radius: 999px; }
   .chat-empty { margin: auto; text-align: center; color: var(--ink-2); font-size: 12.5px; line-height: 2; padding: 20px; }
   .chat-compose { flex: none; border-top: 1px solid var(--line); padding: 10px 12px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
+  /* پیام‌های آمادهٔ شعبه: چیپ‌های درج در کادر نوشتن و بخش مدیریت (افزودن، ویرایش، حذف) */
+  .chat-quick { border: 1px solid var(--line); border-radius: 12px; background: #f8fbfa; padding: 8px 10px; }
+  .chat-quick-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .chat-quick-title { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; color: var(--teal-deep); }
+  .chat-quick-title .ic { width: 15px; height: 15px; }
+  .chat-quick-manage { min-height: 32px; padding: 3px 12px; font-size: 12px; border-radius: 999px; }
+  .chat-quick-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chat-quick-chip { border: 1px solid #b9e0d4; background: #fff; color: var(--teal-deep); border-radius: 999px; padding: 5px 12px; min-height: 34px; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; box-shadow: none; }
+  .chat-quick-chip:hover { background: #e7f5f0; }
+  .chat-quick-empty { margin: 2px 0; font-size: 12px; color: var(--ink-2); }
+  .chat-quick-editor { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 8px; display: grid; gap: 8px; }
+  .chat-quick-add, .chat-quick-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .chat-quick-input { flex: 1 1 220px; min-height: 38px; padding: 6px 10px; font-size: 13px; }
+  .chat-quick-text { flex: 1 1 200px; font-size: 12.5px; }
+  .chat-quick-row button, .chat-quick-add button { min-height: 34px; padding: 4px 12px; font-size: 12px; }
+  .chat-quick-rows { display: grid; gap: 6px; max-height: 190px; overflow-y: auto; }
   .chat-input { width: 100%; min-height: 58px; max-height: 150px; resize: vertical; font: inherit; line-height: 1.9; }
   .chat-compose-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .chat-compose-actions button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
@@ -9510,11 +9539,21 @@ const CHAT_LOCAL_KEY = "gozareshgiri-chat-local";
 const CHAT_READ_PREFIX = "gozareshgiri-chat-read-";
 const CHAT_TEXT_MAX = 2000;
 const CHAT_POLL_MS = 3000;
+/* پیام‌های آمادهٔ شعبه: جملات پرتکرار که با یک کلیک در کادر نوشتن می‌آیند؛ روی رایانهٔ اصلی شعبه ذخیره می‌شوند */
+const CHAT_TEMPLATES_KEY = "gozareshgiri-chat-templates";
+const CHAT_TEMPLATE_MAX = 300;
+const CHAT_TEMPLATES_MAX = 50;
+const CHAT_DEFAULT_TEMPLATES = [
+  { id: "t-default-1", text: "مشتری منتظر است" },
+  { id: "t-default-2", text: "مغایرت پیگیری شد" },
+  { id: "t-default-3", text: "لطفاً بررسی کنید" }
+];
 const CHAT = {
   mode: "local", messages: [], online: [], seen: new Set(), firstSync: true,
   active: "all", pageOpen: false, syncing: false, timer: null, meNid: "",
   detectAt: 0, titleBase: null, lastUnread: 0, replyTo: "",
-  renderSide: null, renderHead: null, renderThread: null
+  templates: null, quickManage: false, quickEditing: "", renderQuickList: null, renderQuickEditor: null,
+  renderSide: null, renderHead: null, renderThread: null, focusMsg: ""
 };
 /* کد ملی ۱۰ رقمی گفت‌وگو؛ اگر صفر اول در دادهٔ قدیمی افتاده باشد برمی‌گردد */
 const chatNid = v => {
@@ -9589,6 +9628,175 @@ const chatLocalRead = () => {
 const chatLocalWrite = list => {
   try { localStorage.setItem(CHAT_LOCAL_KEY, JSON.stringify((list || []).slice(-500))); } catch { /* حافظه در دسترس نیست */ }
 };
+/* ---------- پیام‌های آمادهٔ شعبه ---------- */
+const chatTemplatesSanitize = list => {
+  const out = [];
+  const seenId = new Set();
+  const seenText = new Set();
+  for (const item of (Array.isArray(list) ? list : [])) {
+    const obj = item && typeof item === "object";
+    const text = String(obj ? item.text : (item == null ? "" : item)).replace(/\s+/g, " ").trim().slice(0, CHAT_TEMPLATE_MAX);
+    const key = softKey(text);
+    if (!text || seenText.has(key)) continue;
+    let id = obj ? String(item.id || "").trim().slice(0, 40) : "";
+    if (!id || seenId.has(id)) id = "t-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
+    seenId.add(id);
+    seenText.add(key);
+    out.push({ id, text });
+    if (out.length >= CHAT_TEMPLATES_MAX) break;
+  }
+  return out;
+};
+const chatDefaultTemplates = () => CHAT_DEFAULT_TEMPLATES.map(t => ({ id: t.id, text: t.text }));
+const chatLocalTemplatesRead = () => {
+  try {
+    const raw = localStorage.getItem(CHAT_TEMPLATES_KEY);
+    if (raw === null) return chatDefaultTemplates();
+    const v = JSON.parse(raw);
+    return Array.isArray(v) ? chatTemplatesSanitize(v) : chatDefaultTemplates();
+  } catch { return chatDefaultTemplates(); }
+};
+const chatLocalTemplatesWrite = list => {
+  try { localStorage.setItem(CHAT_TEMPLATES_KEY, JSON.stringify(chatTemplatesSanitize(list))); } catch { /* حافظه در دسترس نیست */ }
+};
+/* ذخیرهٔ فهرست پیام‌های آماده روی رایانهٔ اصلی شعبه (پوستهٔ ویندوزی یا سرور شبکهٔ شعبه) */
+async function chatTemplatesSave(list) {
+  const clean = chatTemplatesSanitize(list);
+  if (typeof desktop?.chatSetTemplates === "function") {
+    try {
+      const r = await desktop.chatSetTemplates(clean);
+      if (r && r.ok) {
+        CHAT.templates = chatTemplatesSanitize(r.templates || clean);
+        chatLocalTemplatesWrite(CHAT.templates);
+        return { ok: true, mode: "desktop", templates: CHAT.templates };
+      }
+      return { ok: false, message: (r && r.message) || "ذخیرهٔ پیام‌های آماده ممکن نشد." };
+    } catch {
+      return { ok: false, message: "ارتباط با رایانهٔ اصلی شعبه برقرار نشد؛ پیام‌های آماده ذخیره نشد." };
+    }
+  }
+  if (SHARED.kind === "lan" && typeof fetch === "function") {
+    try {
+      const me = chatMe();
+      const r = await fetch("api/chat/templates", {
+        method: "POST", cache: "no-store", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ from: me ? { nid: me.nid, name: me.name } : null, templates: clean })
+      });
+      let j = null;
+      try { j = await r.json(); } catch { j = null; }
+      if (j && j.ok) {
+        CHAT.templates = chatTemplatesSanitize(j.templates || clean);
+        chatLocalTemplatesWrite(CHAT.templates);
+        return { ok: true, mode: "lan", templates: CHAT.templates };
+      }
+      return { ok: false, message: (j && j.message) || "ذخیرهٔ پیام‌های آماده روی رایانهٔ اصلی شعبه ممکن نشد." };
+    } catch {
+      return { ok: false, message: "ارتباط با رایانهٔ اصلی شعبه برقرار نشد؛ پیام‌های آماده ذخیره نشد." };
+    }
+  }
+  chatLocalTemplatesWrite(clean);
+  CHAT.templates = clean;
+  return { ok: true, mode: "local", templates: clean };
+}
+function chatQuickMsg(text, failed) {
+  const el = $("chatQuickMsg");
+  if (!el) return;
+  el.textContent = text || "";
+  el.classList.toggle("error", Boolean(failed));
+}
+/* نمایش فهرست پیام‌های آماده و بخش مدیریت؛ اگر فهرست خالی باشد پیام راهنما نشان داده می‌شود */
+function chatQuickRender() {
+  const listEl = $("chatQuickList"), edEl = $("chatQuickEditor"), toggle = $("chatQuickManage");
+  if (!listEl) return;
+  const templates = Array.isArray(CHAT.templates) ? CHAT.templates : [];
+  const listSig = JSON.stringify(templates);
+  if (CHAT.renderQuickList !== listSig) {
+    listEl.innerHTML = templates.length
+      ? templates.map(t => '<button type="button" class="chat-quick-chip" data-quick-use="' + escAttr(t.id) + '" title="درج در کادر نوشتن؛ پیش از ارسال می‌توانید تغییرش دهید">' + escHtml(t.text) + "</button>").join("")
+      : '<p class="chat-quick-empty">هنوز پیام آماده‌ای ثبت نشده است؛ با دکمهٔ «مدیریت» اولین پیام آمادهٔ شعبه را اضافه کنید.</p>';
+    CHAT.renderQuickList = listSig;
+  }
+  if (toggle) {
+    toggle.textContent = CHAT.quickManage ? "بستن مدیریت" : "مدیریت";
+    toggle.setAttribute("aria-expanded", CHAT.quickManage ? "true" : "false");
+  }
+  if (!edEl) return;
+  edEl.classList.toggle("hidden", !CHAT.quickManage);
+  if (!CHAT.quickManage) {
+    if (CHAT.renderQuickEditor !== "closed") { edEl.innerHTML = ""; CHAT.renderQuickEditor = "closed"; }
+    return;
+  }
+  const edSig = listSig + "|" + (CHAT.quickEditing || "") + "|open";
+  if (CHAT.renderQuickEditor === edSig) return;
+  const rows = templates.map(t => {
+    if (CHAT.quickEditing === t.id) {
+      return '<div class="chat-quick-row">' +
+        '<input class="control chat-quick-input" data-quick-edit="' + escAttr(t.id) + '" type="text" maxlength="' + CHAT_TEMPLATE_MAX + '" value="' + escAttr(t.text) + '" aria-label="ویرایش پیام آماده">' +
+        '<button type="button" data-quick-save="' + escAttr(t.id) + '">ذخیره</button>' +
+        '<button type="button" class="secondary" data-quick-cancel="1">انصراف</button></div>';
+    }
+    return '<div class="chat-quick-row">' +
+      '<span class="chat-quick-text">' + escHtml(t.text) + "</span>" +
+      '<button type="button" class="secondary" data-quick-edit-open="' + escAttr(t.id) + '">ویرایش</button>' +
+      '<button type="button" class="secondary" data-quick-del="' + escAttr(t.id) + '">حذف</button></div>';
+  }).join("");
+  edEl.innerHTML =
+    '<div class="chat-quick-add">' +
+    '<input class="control chat-quick-input" id="chatQuickNew" type="text" maxlength="' + CHAT_TEMPLATE_MAX + '" placeholder="پیام آمادهٔ تازه (مثلاً مشتری منتظر است)" autocomplete="off" spellcheck="false" aria-label="متن پیام آمادهٔ تازه">' +
+    '<button type="button" id="chatQuickAdd">افزودن</button></div>' +
+    '<div class="chat-quick-rows">' + (rows || '<p class="chat-quick-empty">فهرست پیام‌های آماده خالی است؛ پیام تازه را اضافه کنید.</p>') + "</div>" +
+    '<div id="chatQuickMsg" class="feedback" role="status"></div>';
+  CHAT.renderQuickEditor = edSig;
+}
+/* کلیک روی پیام آماده: متن در کادر نوشتن می‌آید تا کاربر پیش از ارسال تغییرش دهد */
+function chatQuickUse(id) {
+  const t = (Array.isArray(CHAT.templates) ? CHAT.templates : []).find(x => x.id === id);
+  const input = $("chatInput");
+  if (!t || !input) return;
+  input.value = t.text;
+  if (typeof input.focus === "function") input.focus();
+  try { input.setSelectionRange(input.value.length, input.value.length); } catch { /* ignore */ }
+  const hint = $("chatHint");
+  if (hint) { hint.className = "chat-hint"; hint.textContent = "پیام آماده در کادر نوشتن آمد؛ می‌توانید پیش از ارسال تغییرش دهید."; }
+}
+async function chatQuickAddFromInput() {
+  const input = $("chatQuickNew");
+  const text = String(input ? input.value : "").replace(/\s+/g, " ").trim().slice(0, CHAT_TEMPLATE_MAX);
+  if (!text) { chatQuickMsg("متن پیام آماده را بنویسید.", true); return; }
+  const list = (Array.isArray(CHAT.templates) ? CHAT.templates : []).slice();
+  if (list.some(t => softKey(t.text) === softKey(text))) { chatQuickMsg("این پیام آماده از قبل در فهرست هست.", true); return; }
+  if (list.length >= CHAT_TEMPLATES_MAX) { chatQuickMsg("بیشتر از " + fa(CHAT_TEMPLATES_MAX) + " پیام آماده نمی‌شود.", true); return; }
+  list.push({ id: "q-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6), text });
+  const out = await chatTemplatesSave(list);
+  if (!out.ok) { chatQuickMsg(out.message || "ذخیرهٔ پیام آماده ممکن نشد.", true); return; }
+  CHAT.quickEditing = "";
+  chatQuickRender();
+  chatQuickMsg("پیام آماده اضافه شد.");
+}
+async function chatQuickSaveEdit(id) {
+  const ed = $("chatQuickEditor");
+  const input = ed ? [...ed.querySelectorAll("[data-quick-edit]")].find(el => el.getAttribute("data-quick-edit") === id) : null;
+  const text = String(input ? input.value : "").replace(/\s+/g, " ").trim().slice(0, CHAT_TEMPLATE_MAX);
+  if (!text) { chatQuickMsg("متن پیام آماده را بنویسید.", true); return; }
+  const list = (Array.isArray(CHAT.templates) ? CHAT.templates : []).slice();
+  if (list.some(t => t.id !== id && softKey(t.text) === softKey(text))) { chatQuickMsg("این پیام آماده از قبل در فهرست هست.", true); return; }
+  const idx = list.findIndex(t => t.id === id);
+  if (idx < 0) { CHAT.quickEditing = ""; chatQuickRender(); return; }
+  list[idx] = { id, text };
+  const out = await chatTemplatesSave(list);
+  if (!out.ok) { chatQuickMsg(out.message || "ذخیرهٔ پیام آماده ممکن نشد.", true); return; }
+  CHAT.quickEditing = "";
+  chatQuickRender();
+  chatQuickMsg("پیام آماده ویرایش شد.");
+}
+async function chatQuickDelete(id) {
+  const list = (Array.isArray(CHAT.templates) ? CHAT.templates : []).filter(t => t.id !== id);
+  const out = await chatTemplatesSave(list);
+  if (!out.ok) { chatQuickMsg(out.message || "حذف پیام آماده ممکن نشد.", true); return; }
+  if (CHAT.quickEditing === id) CHAT.quickEditing = "";
+  chatQuickRender();
+  chatQuickMsg("پیام آماده حذف شد.");
+}
 /* اعتبارسنجی پیام: کاربر واردشده، گیرندهٔ درست و متن غیرخالی تا ۲۰۰۰ نویسه */
 function chatValidateMessage(me, conv, text) {
   if (!me || !/^\d{10}$/.test(String(me.nid || ""))) return { ok: false, message: "برای گفت‌وگو ابتدا با کد ملی وارد شوید." };
@@ -9602,12 +9810,12 @@ function chatValidateMessage(me, conv, text) {
 async function chatRemotePull(me) {
   if (typeof desktop?.chatPull === "function") {
     const r = await desktop.chatPull({ nid: me.nid, name: me.name });
-    if (r && r.ok) return { messages: Array.isArray(r.messages) ? r.messages : [], online: Array.isArray(r.online) ? r.online : [], mode: "desktop" };
+    if (r && r.ok) return { messages: Array.isArray(r.messages) ? r.messages : [], online: Array.isArray(r.online) ? r.online : [], templates: Array.isArray(r.templates) ? r.templates : undefined, mode: "desktop" };
     throw new Error((r && r.message) || "chat-pull-failed");
   }
   if (typeof fetch === "function") {
     const r = await sharedFetch("api/chat?nid=" + encodeURIComponent(me.nid) + "&name=" + encodeURIComponent(me.name), null, 6000);
-    if (r && r.ok) return { messages: Array.isArray(r.messages) ? r.messages : [], online: Array.isArray(r.online) ? r.online : [], mode: "lan" };
+    if (r && r.ok) return { messages: Array.isArray(r.messages) ? r.messages : [], online: Array.isArray(r.online) ? r.online : [], templates: Array.isArray(r.templates) ? r.templates : undefined, mode: "lan" };
   }
   throw new Error("chat-unreachable");
 }
@@ -9880,6 +10088,9 @@ async function chatSync() {
       out = { messages: chatLocalRead(), online: [], mode: "local" };
       CHAT.mode = "local";
     }
+    /* پیام‌های آماده از رایانهٔ اصلی شعبه می‌آیند؛ اگر سرور قدیمی آن‌ها را نفرستاد، نسخهٔ همین سیستم می‌ماند */
+    if (Array.isArray(out.templates)) CHAT.templates = chatTemplatesSanitize(out.templates);
+    else if (!Array.isArray(CHAT.templates)) CHAT.templates = chatLocalTemplatesRead();
     const msgs = (out.messages || []).map(chatNormalizeMessage).filter(Boolean);
     CHAT.messages = msgs;
     CHAT.online = out.online || [];
@@ -9948,6 +10159,77 @@ function chatRenderReplyBar() {
     '<button type="button" class="secondary" id="chatReplyCancel" title="لغو پاسخ">لغو پاسخ</button>';
   const cancel = $("chatReplyCancel");
   if (cancel) cancel.onclick = () => { CHAT.replyTo = ""; chatRenderReplyBar(); };
+}
+/* ---------- جست‌وجو در پیام‌ها: متن همهٔ گفت‌وگوهای قابل مشاهدهٔ کاربر، فقط خواندنی ---------- */
+const CHAT_SEARCH_MAX = 80;
+const chatSearchNorm = s => softKey(String(s == null ? "" : s));
+const chatSearchWhen = at => {
+  if (!at) return "";
+  let day = "", time = "";
+  try { day = new Date(at).toLocaleDateString("fa-IR"); } catch { day = ""; }
+  try { time = new Date(at).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" }); } catch { time = ""; }
+  return [day, time].filter(Boolean).join(" ");
+};
+const chatSearchSnippet = (text, q) => {
+  const raw = String(text || "").replace(/\s+/g, " ").trim();
+  if (!q || raw.length <= 110) return raw.slice(0, 140);
+  const flat = chatSearchNorm(raw);
+  const pos = flat.indexOf(q);
+  if (pos < 0) return raw.slice(0, 140);
+  const start = Math.max(0, Math.round((pos / Math.max(1, flat.length)) * raw.length) - 30);
+  return (start > 0 ? "…" : "") + raw.slice(start, start + 110) + (start + 110 < raw.length ? "…" : "");
+};
+const chatConversationName = (conv, me) => {
+  if (conv === "all") return "همهٔ شعبه (گروهی)";
+  const c = chatColleagues(me, CHAT.messages).find(x => x.nid === conv);
+  return (c && c.name) || expertName(conv) || ("کارشناس " + conv);
+};
+/* جست‌وجو در پیام‌ها: بی‌حساسیت به فاصله، نیم‌فاصله و ی/ک عربی؛ هیچ پیامی تغییر نمی‌کند */
+function chatSearchMessages(query, messages, me) {
+  const q = chatSearchNorm(query);
+  if (!q || !me) return [];
+  const hits = [];
+  for (const m of messages || []) {
+    if (!m || !m.from) continue;
+    const conv = chatConversationOf(m, me.nid);
+    if (!conv) continue;
+    const text = String(m.text || "");
+    if (chatSearchNorm(text).indexOf(q) < 0) continue;
+    hits.push({
+      id: String(m.id || ""), conv, sender: String(m.from.name || "همکار"), at: String(m.at || ""),
+      text, snippet: chatSearchSnippet(text, q), when: chatSearchWhen(m.at)
+    });
+  }
+  return hits.sort((a, b) => b.at.localeCompare(a.at)).slice(0, CHAT_SEARCH_MAX);
+}
+/* نمایش نتیجه‌های جست‌وجو زیر جعبهٔ آن: نام گفت‌وگو، فرستنده، تاریخ و ساعت و خلاصهٔ متن */
+function chatSearchRender() {
+  const input = $("chatSearch"), panel = $("chatSearchPanel");
+  if (!input || !panel) return [];
+  const q = String(input.value || "");
+  if (!chatSearchNorm(q)) { panel.classList.add("hidden"); panel.innerHTML = ""; return []; }
+  const me = chatMe();
+  const hits = chatSearchMessages(q, CHAT.messages, me);
+  panel.classList.remove("hidden");
+  if (!hits.length) { panel.innerHTML = '<p class="hub-note" id="chatSearchEmpty">موردی یافت نشد</p>'; return hits; }
+  panel.innerHTML = '<div class="chat-hits-title">' + fa(hits.length) + " نتیجه در گفت‌وگوها</div>" +
+    hits.map(h => '<button type="button" class="chat-hit" data-chat-hit="' + escAttr(h.id) + '" data-chat-hit-conv="' + escAttr(h.conv) + '">' +
+      '<span class="chat-hit-meta"><b>' + escHtml(chatConversationName(h.conv, me)) + "</b><span>" + escHtml(h.sender) + "</span><span>" + escHtml(h.when) + "</span></span>" +
+      '<span class="chat-hit-text">' + escHtml(h.snippet) + "</span></button>").join("");
+  return hits;
+}
+const chatScrollToFocus = () => {
+  if (!CHAT.focusMsg) return;
+  const thread = $("chatThread");
+  if (!thread) return;
+  const el = Array.from(thread.querySelectorAll("[data-chat-msg]")).find(x => x.getAttribute("data-chat-msg") === CHAT.focusMsg);
+  if (el && typeof el.scrollIntoView === "function") { try { el.scrollIntoView({ block: "center" }); } catch { /* پیمایش نشد */ } }
+};
+/* بازکردن گفت‌وگوی نتیجهٔ جست‌وجو و پیمایش و برجسته‌کردن همان پیام */
+function chatFocusMessage(conv, id) {
+  CHAT.focusMsg = String(id || "");
+  chatSetActive(conv);
+  chatScrollToFocus();
 }
 function chatRefreshView() {
   if (!CHAT.pageOpen) return;
@@ -10050,7 +10332,7 @@ function chatRefreshView() {
           quoteHtml = '<div class="chat-quote deleted"><span class="chat-quote-text">پیام حذف‌شده</span></div>';
         }
       }
-      threadHtml += '<div class="chat-msg' + (mine ? " mine" : "") + (m.alert ? " alert" : "") + '" data-chat-msg="' + escAttr(m.id || "") + '">' +
+      threadHtml += '<div class="chat-msg' + (mine ? " mine" : "") + (m.alert ? " alert" : "") + (String(m.id || "") === CHAT.focusMsg ? " chat-focus" : "") + '" data-chat-msg="' + escAttr(m.id || "") + '">' +
         '<div class="chat-meta">' + (mine ? "" : "<b>" + escHtml((m.from && m.from.name) || "همکار") + "</b>") +
         (m.alert ? '<span class="chat-alert-tag">اعلان</span>' : "") + "<span>" + escHtml(time) + "</span>" +
         '<button type="button" class="chat-reply-btn" data-chat-reply="' + escAttr(m.id || "") + '" title="پاسخ به این پیام" aria-label="پاسخ به این پیام"><svg class="ic" aria-hidden="true"><use href="#i-reply"/></svg>پاسخ</button></div>' +
@@ -10068,9 +10350,11 @@ function chatRefreshView() {
     const nearBottom = threadEl.scrollHeight - threadEl.scrollTop - threadEl.clientHeight < 80;
     threadEl.innerHTML = threadHtml;
     CHAT.renderThread = threadHtml;
-    if (nearBottom) { try { threadEl.scrollTop = threadEl.scrollHeight; } catch { /* ignore */ } }
+    if (CHAT.focusMsg) chatScrollToFocus();
+    else if (nearBottom) { try { threadEl.scrollTop = threadEl.scrollHeight; } catch { /* ignore */ } }
   }
   chatRenderReplyBar();
+  chatQuickRender();
 }
 function chatSetActive(conv) {
   CHAT.active = conv === "all" ? "all" : (chatNid(conv) || "all");
@@ -10091,17 +10375,35 @@ function openChatPage() {
   CHAT.pageOpen = true;
   CHAT.active = CHAT.active === "all" ? "all" : (chatNid(CHAT.active) || "all");
   CHAT.replyTo = "";
+  CHAT.focusMsg = "";
+  CHAT.quickManage = false;
+  CHAT.quickEditing = "";
   CHAT.renderSide = CHAT.renderHead = CHAT.renderThread = null;
+  CHAT.renderQuickList = CHAT.renderQuickEditor = null;
+  if (!Array.isArray(CHAT.templates)) CHAT.templates = chatLocalTemplatesRead();
   $("hubView").innerHTML =
     "<h3>گفت‌وگوی شعبه</h3>" +
-    '<p class="hub-note">پیام گروهی برای همهٔ کارشناسان شعبه و گفت‌وگوی خصوصی با هر همکار؛ پیام‌ها روی رایانهٔ اصلی شعبه ذخیره می‌شوند. هر پیام تازه یا «اعلان» به‌صورت اعلان ویندوز/مرورگر و پیام شناور به همکاران اطلاع داده می‌شود.</p>' +
+    '<p class="hub-note">پیام گروهی برای همهٔ کارشناسان شعبه و گفت‌وگوی خصوصی با هر همکار؛ پیام‌ها روی رایانهٔ اصلی شعبه ذخیره می‌شوند. هر پیام تازه یا «اعلان» به‌صورت اعلان ویندوز/مرورگر و پیام شناور به همکاران اطلاع داده می‌شود. پیام‌های آمادهٔ شعبه هم در همین صفحه‌اند و با یک کلیک در کادر نوشتن می‌آیند.</p>' +
     '<div id="chatStatus" class="chat-status"></div>' +
+    '<div class="chat-search" role="search">' +
+    '<div class="cs-field"><label class="learn-label" for="chatSearch">جست‌وجو در پیام‌ها</label>' +
+    '<input type="search" id="chatSearch" placeholder="متن پیام را بنویسید…" autocomplete="off" spellcheck="false" aria-label="جست‌وجو در پیام‌ها"></div>' +
+    '<button type="button" class="secondary hidden" id="chatSearchClear">پاک کردن جست‌وجو</button></div>' +
+    '<div id="chatSearchPanel" class="chat-hits hidden" aria-live="polite"></div>' +
     '<div class="chat-shell">' +
     '<aside class="chat-side" id="chatSide" aria-label="گفت‌وگوها"></aside>' +
     '<section class="chat-main" aria-label="پنل گفت‌وگو">' +
     '<div class="chat-head" id="chatHead"></div>' +
     '<div class="chat-thread" id="chatThread" role="log" aria-live="polite" aria-label="پیام‌ها"></div>' +
     '<form class="chat-compose" id="chatCompose" novalidate>' +
+    '<div class="chat-quick" id="chatQuick">' +
+    '<div class="chat-quick-head">' +
+    '<span class="chat-quick-title"><svg class="ic" aria-hidden="true"><use href="#i-sparkle"/></svg>پیام‌های آماده</span>' +
+    '<button type="button" class="secondary chat-quick-manage" id="chatQuickManage" aria-expanded="false">مدیریت</button>' +
+    "</div>" +
+    '<div class="chat-quick-list" id="chatQuickList"></div>' +
+    '<div class="chat-quick-editor hidden" id="chatQuickEditor"></div>' +
+    "</div>" +
     '<div id="chatReplyBar" class="chat-reply-bar hidden" aria-live="polite"></div>' +
     '<textarea class="control chat-input" id="chatInput" maxlength="2000" rows="2" placeholder="پیام خود را بنویسید… (Enter برای ارسال، Shift+Enter خط تازه)" autocomplete="off" spellcheck="false" aria-label="متن پیام"></textarea>' +
     '<div class="chat-compose-actions">' +
@@ -10113,10 +10415,61 @@ function openChatPage() {
   $("chatSide").onclick = e => {
     const b = e.target && e.target.closest ? e.target.closest("[data-chat-conv]") : null;
     if (!b) return;
+    CHAT.focusMsg = "";
     chatSetActive(b.getAttribute("data-chat-conv"));
     const input = $("chatInput");
     if (input && typeof input.focus === "function") input.focus();
   };
+  /* جست‌وجو در پیام‌ها: فقط خواندنی؛ با انتخاب نتیجه همان گفت‌وگو باز و پیام برجسته می‌شود */
+  const chatSearchInput = $("chatSearch"), chatSearchBox = $("chatSearchPanel"), chatSearchClear = $("chatSearchClear");
+  const chatSearchToggleClear = () => {
+    if (chatSearchClear) chatSearchClear.classList.toggle("hidden", !String((chatSearchInput && chatSearchInput.value) || "").trim());
+  };
+  if (chatSearchInput) chatSearchInput.oninput = () => { chatSearchToggleClear(); chatSearchRender(); };
+  if (chatSearchClear) chatSearchClear.onclick = () => {
+    if (chatSearchInput) chatSearchInput.value = "";
+    chatSearchToggleClear();
+    chatSearchRender();
+  };
+  if (chatSearchBox) chatSearchBox.onclick = e => {
+    const b = e.target && e.target.closest ? e.target.closest("[data-chat-hit]") : null;
+    if (!b) return;
+    const id = b.getAttribute("data-chat-hit") || "";
+    const conv = b.getAttribute("data-chat-hit-conv") || "all";
+    chatFocusMessage(conv, id);
+  };
+  chatSearchToggleClear();
+  /* پیام‌های آماده: کلیک روی چیپ متن را در کادر نوشتن می‌آورد؛ مدیریت، افزودن، ویرایش و حذف */
+  $("chatQuick").onclick = e => {
+    const b = e.target && e.target.closest ? e.target.closest("button") : null;
+    if (!b) return;
+    if (b.id === "chatQuickManage") { CHAT.quickManage = !CHAT.quickManage; CHAT.quickEditing = ""; chatQuickRender(); return; }
+    const useId = b.getAttribute("data-quick-use");
+    if (useId) { chatQuickUse(useId); return; }
+    if (b.id === "chatQuickAdd") { chatQuickAddFromInput(); return; }
+    const editOpen = b.getAttribute("data-quick-edit-open");
+    if (editOpen) {
+      CHAT.quickEditing = editOpen;
+      chatQuickRender();
+      const ed = $("chatQuickEditor");
+      const inp = ed ? [...ed.querySelectorAll("[data-quick-edit]")].find(el => el.getAttribute("data-quick-edit") === editOpen) : null;
+      if (inp && typeof inp.focus === "function") inp.focus();
+      return;
+    }
+    const saveId = b.getAttribute("data-quick-save");
+    if (saveId) { chatQuickSaveEdit(saveId); return; }
+    if (b.hasAttribute("data-quick-cancel")) { CHAT.quickEditing = ""; chatQuickRender(); return; }
+    const delId = b.getAttribute("data-quick-del");
+    if (delId) { chatQuickDelete(delId); return; }
+  };
+  $("chatQuick").addEventListener("keydown", e => {
+    if (e.key !== "Enter") return;
+    const t = e.target;
+    if (!t) return;
+    if (t.id === "chatQuickNew") { e.preventDefault(); chatQuickAddFromInput(); return; }
+    const editId = t.getAttribute && t.getAttribute("data-quick-edit");
+    if (editId) { e.preventDefault(); chatQuickSaveEdit(editId); }
+  });
   $("chatThread").onclick = e => {
     const t = e.target && e.target.closest ? e.target : null;
     if (!t) return;
@@ -10205,7 +10558,7 @@ function chatOpenStream(me) {
     chatStream.onmessage = e => {
       let data = null;
       try { data = JSON.parse(e.data); } catch { data = null; }
-      if (data && data.type === "message") chatSync().catch(() => {});
+      if (data && (data.type === "message" || data.type === "templates")) chatSync().catch(() => {});
     };
   } catch { chatStream = null; chatStreamNid = ""; }
 }
@@ -10236,6 +10589,8 @@ const hubLogoutChat = document.getElementById("hubLogout");
 if (hubLogoutChat) hubLogoutChat.addEventListener("click", () => {
   chatCloseStream();
   CHAT.replyTo = "";
+  CHAT.templates = null; CHAT.quickManage = false; CHAT.quickEditing = "";
+  CHAT.renderQuickList = CHAT.renderQuickEditor = null;
   CHAT.pageOpen = false; CHAT.messages = []; CHAT.online = []; CHAT.seen = new Set();
   CHAT.meNid = ""; CHAT.firstSync = true; CHAT.active = "all";
   CHAT.renderSide = CHAT.renderHead = CHAT.renderThread = null;
@@ -10262,9 +10617,13 @@ if (window.App) Object.assign(window.App, {
   chatReadMap, chatUnreadFor, chatTotalUnread, chatMarkRead, chatValidateMessage, chatSend, chatSync,
   chatColleagues, chatShowToast, chatShowBanner, chatOsNotify, chatPlaySound, chatSoundEnabled, chatSetSoundEnabled,
   chatReplyPreviewText, chatRenderReplyBar,
+  CHAT_TEMPLATES_KEY, CHAT_TEMPLATE_MAX, CHAT_TEMPLATES_MAX, CHAT_DEFAULT_TEMPLATES,
+  chatTemplatesSanitize, chatLocalTemplatesRead, chatLocalTemplatesWrite, chatTemplatesSave,
+  chatQuickRender, chatQuickUse, chatQuickAddFromInput, chatQuickSaveEdit, chatQuickDelete,
   chatBrowserNotifyPossible, chatBrowserNotifyReady, chatOpenStream, chatCloseStream,
   chatRequestNotifyPermission, chatHandleIncoming, chatUpdateBadges, chatRefreshView,
-  chatSetActive, openChatPage, chatStartPolling
+  chatSetActive, openChatPage, chatStartPolling,
+  chatSearchMessages, chatSearchRender, chatFocusMessage, chatConversationName, chatSearchNorm, chatScrollToFocus, CHAT_SEARCH_MAX
 });
 
 

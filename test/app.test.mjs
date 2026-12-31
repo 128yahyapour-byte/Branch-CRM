@@ -2169,11 +2169,25 @@ let chatServerMessages = [
   { id: "c-old", from: { nid: "0922272956", name: "دوگانی" }, to: "all", text: "پیام قدیمی گروه", alert: false, at: "2025-01-01T08:00:00.000Z" }
 ];
 const chatServerOnline = [{ nid: "0922272956", name: "دوگانی", lastSeen: Date.now() }];
+const chatTemplatePosts = [];
+let chatServerTemplates = [
+  { id: "t-s1", text: "مشتری منتظر است" },
+  { id: "t-s2", text: "مغایرت پیگیری شد" }
+];
 const prevSharedKindForChat = App.SHARED.kind;
 App.SHARED.kind = "lan";
 let chatClock = 1000;
 window.fetch = async (url, opts = {}) => {
   const u = String(url);
+  if (u === "api/chat/templates") {
+    const body = opts.body ? JSON.parse(opts.body) : {};
+    if ((opts.method || "GET") === "POST") {
+      chatTemplatePosts.push(body);
+      chatServerTemplates = Array.isArray(body.templates) ? body.templates : [];
+      return { ok: true, status: 200, json: async () => ({ ok: true, templates: chatServerTemplates }) };
+    }
+    return { ok: true, status: 200, json: async () => ({ ok: true, templates: chatServerTemplates }) };
+  }
   if (u.startsWith("api/chat")) {
     if ((opts.method || "GET") === "POST") {
       const body = JSON.parse(opts.body || "{}");
@@ -2183,7 +2197,7 @@ window.fetch = async (url, opts = {}) => {
       return { ok: true, status: 200, json: async () => ({ ok: true, message: msg }) };
     }
     chatCalls.push({ url: u, method: "GET" });
-    return { ok: true, status: 200, json: async () => ({ ok: true, messages: chatServerMessages, online: chatServerOnline }) };
+    return { ok: true, status: 200, json: async () => ({ ok: true, messages: chatServerMessages, online: chatServerOnline, templates: chatServerTemplates }) };
   }
   return { ok: false, status: 404, json: async () => ({ ok: false }) };
 };
@@ -2327,6 +2341,51 @@ const dmReplyPost = chatCalls.filter(c => c.method === "POST").slice(-1)[0];
 eq(dmReplyPost.body.to, "0922272956", "the private reply is sent to the same colleague");
 eq(dmReplyPost.body.replyTo, "c-dm-orig", "the private reply is linked to the private original");
 $("chatSide").querySelector('[data-chat-conv="all"]').click();
+
+/* پیام‌های آمادهٔ شعبه: فهرست جملات پرتکرار با افزودن، ویرایش، حذف و درج در کادر نوشتن */
+window.localStorage.removeItem("gozareshgiri-chat-templates");
+const defaultQuick = App.chatLocalTemplatesRead();
+eq(defaultQuick.length === 3 && defaultQuick.some(t => t.text === "مشتری منتظر است"), true, "three default ready messages exist for a fresh branch");
+const quickSan = App.chatTemplatesSanitize([{ id: "a", text: "  سلام   دنیا " }, "خالی", { text: "" }, "x".repeat(400), { id: "a", text: "تکراری" }]);
+eq(quickSan.length === 2 && quickSan[0].text === "سلام دنیا" && quickSan[1].text.length === 300, true, "ready messages are trimmed, de-duplicated and capped in length");
+$("hubChat").click();
+await App.chatSync();
+App.chatRefreshView();
+eq(!!$("chatQuick") && $("chatQuickList").textContent.includes("مشتری منتظر است") && $("chatQuickList").textContent.includes("مغایرت پیگیری شد"), true, "ready messages from the main computer show in the chat page");
+eq($("chatQuickList").querySelectorAll(".chat-quick-chip").length, 2, "every ready message is a clickable chip");
+$("chatQuickList").querySelector('[data-quick-use="t-s1"]').click();
+eq($("chatInput").value, "مشتری منتظر است", "clicking a ready message puts its text in the composer");
+eq($("chatHint").textContent.includes("کادر نوشتن"), true, "the hint says the text can be edited before sending");
+$("chatInput").value = "مشتری منتظر است، لطفاً سریع";
+$("chatCompose").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+await new Promise(r => setTimeout(r, 25));
+const quickSendPost = chatCalls.filter(c => c.method === "POST").slice(-1)[0];
+eq(quickSendPost.body.text, "مشتری منتظر است، لطفاً سریع", "an edited ready message is sent through the normal chat path");
+$("chatQuickManage").click();
+eq($("chatQuickEditor").classList.contains("hidden"), false, "the manage button opens the ready-message editor");
+$("chatQuickNew").value = "لطفاً بررسی کنید";
+$("chatQuickAdd").click();
+await new Promise(r => setTimeout(r, 25));
+eq(chatTemplatePosts.length === 1 && chatTemplatePosts[0].templates.some(t => t.text === "لطفاً بررسی کنید"), true, "adding a ready message saves it on the main computer");
+eq(chatTemplatePosts[0].from && chatTemplatePosts[0].from.nid === "5729981562", true, "the saved list carries the signed-in user");
+eq($("chatQuickList").textContent.includes("لطفاً بررسی کنید"), true, "the added ready message appears as a chip");
+$("chatQuickEditor").querySelector('[data-quick-edit-open="t-s1"]').click();
+const editQuickInput = $("chatQuickEditor").querySelector('[data-quick-edit="t-s1"]');
+eq(!!editQuickInput && editQuickInput.value === "مشتری منتظر است", true, "editing shows the ready message in an input");
+editQuickInput.value = "مشتری در شعبه منتظر است";
+$("chatQuickEditor").querySelector('[data-quick-save="t-s1"]').click();
+await new Promise(r => setTimeout(r, 25));
+eq(chatServerTemplates.some(t => t.id === "t-s1" && t.text === "مشتری در شعبه منتظر است"), true, "editing a ready message updates it on the main computer");
+eq($("chatQuickList").textContent.includes("مشتری در شعبه منتظر است"), true, "the edited text shows on its chip");
+const delQuickId = chatServerTemplates.find(t => t.text === "لطفاً بررسی کنید").id;
+$("chatQuickEditor").querySelector('[data-quick-del="' + delQuickId + '"]').click();
+await new Promise(r => setTimeout(r, 25));
+eq(chatServerTemplates.some(t => t.text === "لطفاً بررسی کنید"), false, "deleting a ready message removes it from the main computer");
+await App.chatTemplatesSave([]);
+App.chatRefreshView();
+eq($("chatQuickList").textContent.includes("هنوز پیام آماده‌ای ثبت نشده"), true, "an empty ready-message list shows a helper text");
+eq($("chatQuickEditor").textContent.includes("فهرست پیام‌های آماده خالی است"), true, "the empty editor shows a helper text too");
+window.localStorage.removeItem("gozareshgiri-chat-templates");
 
 /* بدون سرور شعبه، پیام‌ها محلی می‌مانند */
 window.localStorage.removeItem("gozareshgiri-chat-local");
