@@ -2213,6 +2213,14 @@
   .chat-toast.alert { border-inline-start-color: #e0a52e; background: #2a210c; }
   .chat-toast b { display: block; font-size: 12.5px; margin-bottom: 2px; }
   .chat-toast span { display: block; font-size: 12px; color: #cfe3df; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-banner-box { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 10060; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; width: min(560px, calc(100vw - 24px)); }
+  .chat-banner { pointer-events: auto; width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; text-align: right; font: inherit; color: #fff; background: linear-gradient(135deg, #0b2730, #125e62); border: 2px solid #17a08a; border-radius: 16px; padding: 12px 16px; box-shadow: 0 18px 40px -12px rgba(0,0,0,.6); cursor: pointer; animation: chatBannerIn .25s cubic-bezier(.22, .8, .3, 1) backwards; }
+  .chat-banner.alert { background: linear-gradient(135deg, #3a2a08, #7a5200); border-color: #f0b93a; }
+  .chat-banner-tag { flex: none; background: rgba(255,255,255,.16); color: #fff; border-radius: 999px; padding: 2px 10px; font-size: 11px; font-weight: 800; }
+  .chat-banner.alert .chat-banner-tag { background: #f0b93a; color: #3a2a08; }
+  .chat-banner b { font-size: 14px; }
+  .chat-banner-text { flex: 1 1 100%; font-size: 13.5px; line-height: 1.8; color: #dff1ee; overflow-wrap: anywhere; }
+  @keyframes chatBannerIn { from { opacity: 0; transform: translateY(-14px) scale(.97); } to { opacity: 1; transform: none; } }
   @keyframes chatToastIn { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
   @media (max-width: 760px) {
     .chat-shell { grid-template-columns: 1fr; }
@@ -7089,7 +7097,8 @@ async function pushFundRates(map) {
 }
 /* مدت‌های نگهداری برای کلیدهای انتخاب مدت، و نرخ سپردهٔ بانکی مقایسه (پیش‌فرض SettingsStore اپ ibshop) */
 const CALC_PERIODS = [["۱ ماه", 30], ["۳ ماه", 90], ["۶ ماه", 180], ["۱ سال", 365]];
-const calcState = { amount: 0, days: 365 };
+/* پیش‌فرض ماشین حساب: یک میلیارد ریال (صد میلیون تومان) — از باز شدن صفحه با همین مبلغ جدول پر است */
+const calcState = { amount: 100000000, days: 365 };
 /* محاسبهٔ سود روزشمار بر مبنای ۳۶۵ روز — همان ProfitResult.calculate در FundModels.swift */
 function calcProfit(principal, days, annualRatePercent, compounding) {
   const p = Number(principal) || 0, d = Number(days) || 0, r = (Number(annualRatePercent) || 0) / 100;
@@ -9627,28 +9636,70 @@ function chatPlaySound(urgent) {
       try { const r = chatAudioCtx.resume(); if (r && r.catch) r.catch(() => {}); } catch { /* ignore */ }
     }
     const now = (Number(chatAudioCtx.currentTime) || 0) + 0.02;
+    /* زنگ کمی طولانی‌تر: پیام عادی چهار نت و اعلان فوری شش نت */
     const notes = urgent
-      ? [[880, 0], [1174.66, 0.16], [1567.98, 0.32]]
-      : [[783.99, 0], [1046.5, 0.14]];
+      ? [[880, 0], [1174.66, 0.18], [1567.98, 0.36], [880, 0.72], [1174.66, 0.9], [1567.98, 1.08]]
+      : [[783.99, 0], [1046.5, 0.22], [783.99, 0.56], [1046.5, 0.78]];
+    const noteLen = urgent ? 0.36 : 0.32;
     for (const [freq, at] of notes) {
       const osc = chatAudioCtx.createOscillator();
       const gain = chatAudioCtx.createGain();
       osc.type = "sine";
       osc.frequency.setValueAtTime(freq, now + at);
       gain.gain.setValueAtTime(0.0001, now + at);
-      gain.gain.exponentialRampToValueAtTime(urgent ? 0.28 : 0.2, now + at + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + at + (urgent ? 0.3 : 0.22));
+      gain.gain.exponentialRampToValueAtTime(urgent ? 0.28 : 0.2, now + at + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + at + noteLen);
       osc.connect(gain);
       gain.connect(chatAudioCtx.destination);
       osc.start(now + at);
-      osc.stop(now + at + (urgent ? 0.34 : 0.26));
+      osc.stop(now + at + noteLen + 0.02);
     }
     return true;
   } catch { return false; }
 }
+/* امکان اعلان سیستمی مرورگر: روی نشانی شبکه بدون HTTPS (http://192.168...) مرورگرها اعلان سیستمی نمی‌دهند */
+const chatBrowserNotifyPossible = () => {
+  if (typeof Notification !== "function") return false;
+  try {
+    const host = String((typeof location !== "undefined" && location.hostname) || "");
+    const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host);
+    if (window.isSecureContext === false && !local) return false;
+  } catch { /* بررسی امن بودن ممکن نشد */ }
+  return true;
+};
+const chatBrowserNotifyReady = () => chatBrowserNotifyPossible() && Notification.permission === "granted";
+/* اعلان بزرگ روی صفحه برای سیستم‌های شبکه که اعلان سیستمی مرورگر در دسترس نیست */
+function chatShowBanner(m, conv) {
+  let host = $("chatBannerBox");
+  if (!host) {
+    host = document.createElement("div");
+    host.id = "chatBannerBox";
+    host.className = "chat-banner-box";
+    host.setAttribute("aria-live", "assertive");
+    document.body.appendChild(host);
+  }
+  const fromName = (m.from && m.from.name) || "همکار";
+  const el = document.createElement("button");
+  el.type = "button";
+  el.className = "chat-banner" + (m.alert ? " alert" : "");
+  const tag = document.createElement("span");
+  tag.className = "chat-banner-tag";
+  tag.textContent = m.alert ? "اعلان فوری" : "پیام تازه";
+  const who = document.createElement("b");
+  who.textContent = fromName + (m.to !== "all" ? " (خصوصی)" : "");
+  const txt = document.createElement("span");
+  txt.className = "chat-banner-text";
+  txt.textContent = String(m.text || "").replace(/\s+/g, " ").slice(0, 180);
+  el.appendChild(tag); el.appendChild(who); el.appendChild(txt);
+  const open = () => { try { el.remove(); } catch { /* حذف شده */ } openChatPage(); chatSetActive(conv); };
+  el.addEventListener("click", open);
+  host.appendChild(el);
+  setTimeout(() => { try { el.remove(); } catch { /* حذف شده */ } }, 12000);
+  while (host.children.length > 3) host.firstElementChild.remove();
+}
 function chatRequestNotifyPermission() {
   try {
-    if (typeof Notification === "function" && Notification.permission === "default" && typeof Notification.requestPermission === "function") {
+    if (chatBrowserNotifyPossible() && Notification.permission === "default" && typeof Notification.requestPermission === "function") {
       const p = Notification.requestPermission();
       if (p && typeof p.then === "function") p.then(() => chatRefreshView()).catch(() => {});
     }
@@ -9675,6 +9726,8 @@ function chatHandleIncoming(m, me) {
   const conv = chatConversationOf(m, me.nid);
   /* هر پیام تازه: اعلان روی صفحه (شناور و ویندوز/مرورگر) و صدای زنگ، حتی اگر همان گفت‌وگو باز باشد */
   chatShowToast(m, conv);
+  const osDesktop = typeof desktop?.chatNotify === "function";
+  if (!osDesktop && !chatBrowserNotifyReady()) chatShowBanner(m, conv);
   chatOsNotify(m, conv);
   chatPlaySound(Boolean(m.alert));
 }
@@ -9776,6 +9829,7 @@ async function chatSync() {
     if (CHAT.pageOpen && CHAT.active && focused) chatMarkRead(CHAT.active, me.nid, msgs);
     chatUpdateBadges();
     if (CHAT.pageOpen) chatRefreshView();
+    if (CHAT.mode === "lan") chatOpenStream(me);
     return { ok: true, mode: CHAT.mode, messages: msgs, online: CHAT.online, fresh };
   } finally { CHAT.syncing = false; }
 }
@@ -9808,9 +9862,10 @@ function chatRefreshView() {
         : (desktop ? '<span class="chat-conn warn">پوستهٔ نصب‌شده قدیمی است؛ برای گفت‌وگوی شبکه‌ای نصاب تازه را نصب کنید</span>'
           : '<span class="chat-conn warn">سرور رایانهٔ اصلی شعبه در دسترس نیست؛ پیام‌ها فقط روی همین سیستم می‌مانند</span>');
   let notifyBtn = "";
-  if (typeof desktop?.chatNotify !== "function" && typeof Notification === "function") {
-    if (Notification.permission === "default") notifyBtn = '<button type="button" class="secondary" id="chatNotifyPerm">فعال کردن اعلان مرورگر</button>';
-    else if (Notification.permission === "denied") notifyBtn = '<span class="muted">اعلان مرورگر در تنظیمات مرورگر مسدود شده است</span>';
+  if (typeof desktop?.chatNotify !== "function") {
+    if (!chatBrowserNotifyPossible()) notifyBtn = '<span class="muted">اعلان سیستمی مرورگر روی نشانی شبکه (بدون HTTPS) در دسترس نیست؛ اعلان بزرگ روی صفحه و صدا فعال است</span>';
+    else if (Notification.permission === "default") notifyBtn = '<button type="button" class="secondary" id="chatNotifyPerm">فعال کردن اعلان مرورگر</button>';
+    else if (Notification.permission === "denied") notifyBtn = '<span class="muted">اعلان مرورگر در تنظیمات مرورگر مسدود شده است؛ اعلان بزرگ روی صفحه و صدا فعال است</span>';
     else notifyBtn = '<span class="muted">اعلان مرورگر فعال است</span>';
   }
   const soundOn = chatSoundEnabled();
@@ -9978,6 +10033,27 @@ function openChatPage() {
     chatSync();
   }
 }
+/* پیام تازه روی سیستم‌های شبکه بی‌درنگ می‌رسد (EventSource) و در مرورگرهای شبکه حتی وقتی زبانه پنهان است اعلان می‌دهد */
+let chatStream = null, chatStreamNid = "";
+function chatCloseStream() {
+  try { if (chatStream && typeof chatStream.close === "function") chatStream.close(); } catch { /* ignore */ }
+  chatStream = null;
+  chatStreamNid = "";
+}
+function chatOpenStream(me) {
+  if (!me || SHARED.kind !== "lan" || typeof EventSource !== "function") return;
+  if (chatStream && chatStreamNid === me.nid) return;
+  chatCloseStream();
+  try {
+    chatStream = new EventSource("api/chat/stream?nid=" + encodeURIComponent(me.nid) + "&name=" + encodeURIComponent(me.name));
+    chatStreamNid = me.nid;
+    chatStream.onmessage = e => {
+      let data = null;
+      try { data = JSON.parse(e.data); } catch { data = null; }
+      if (data && data.type === "message") chatSync().catch(() => {});
+    };
+  } catch { chatStream = null; chatStreamNid = ""; }
+}
 function chatStartPolling() {
   if (CHAT.timer) return;
   const tick = async () => {
@@ -10003,6 +10079,7 @@ if (hubLoginFormChat) hubLoginFormChat.addEventListener("submit", () => {
 });
 const hubLogoutChat = document.getElementById("hubLogout");
 if (hubLogoutChat) hubLogoutChat.addEventListener("click", () => {
+  chatCloseStream();
   CHAT.pageOpen = false; CHAT.messages = []; CHAT.online = []; CHAT.seen = new Set();
   CHAT.meNid = ""; CHAT.firstSync = true; CHAT.active = "all";
   CHAT.renderSide = CHAT.renderHead = CHAT.renderThread = null;
@@ -10012,11 +10089,16 @@ if (typeof window !== "undefined") {
   window.addEventListener("focus", () => { if (chatMe()) chatSync().catch(() => {}); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && chatMe()) chatSync().catch(() => {}); });
 }
+/* در پوستهٔ ویندوزی، پیام تازه از سرور بی‌درنگ به صفحه می‌رسد */
+if (typeof desktop?.onChatChanged === "function") {
+  try { desktop.onChatChanged(() => { if (chatMe()) chatSync().catch(() => {}); }); } catch { /* نادیده گرفته می‌شود */ }
+}
 $("hubChat").onclick = () => { chatRequestNotifyPermission(); openChatPage(); };
 if (window.App) Object.assign(window.App, {
   CHAT, CHAT_LOCAL_KEY, CHAT_READ_PREFIX, CHAT_TEXT_MAX, CHAT_SOUND_KEY, chatMe, chatConversationOf, chatMessagesFor,
   chatReadMap, chatUnreadFor, chatTotalUnread, chatMarkRead, chatValidateMessage, chatSend, chatSync,
-  chatColleagues, chatShowToast, chatOsNotify, chatPlaySound, chatSoundEnabled, chatSetSoundEnabled,
+  chatColleagues, chatShowToast, chatShowBanner, chatOsNotify, chatPlaySound, chatSoundEnabled, chatSetSoundEnabled,
+  chatBrowserNotifyPossible, chatBrowserNotifyReady, chatOpenStream, chatCloseStream,
   chatRequestNotifyPermission, chatHandleIncoming, chatUpdateBadges, chatRefreshView,
   chatSetActive, openChatPage, chatStartPolling
 });
