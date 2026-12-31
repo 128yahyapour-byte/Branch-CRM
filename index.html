@@ -751,13 +751,36 @@
       border-radius: 16px; box-shadow: 0 1px 2px rgba(8,37,31,.05);
       transition: transform .15s, box-shadow .15s, border-color .15s;
     }
-    .hub-grid .hub-tile:nth-child(7n+1) { --acc: #0e7a63; --acc-bg: #e4f4ef; }
-    .hub-grid .hub-tile:nth-child(7n+2) { --acc: #1d6fa5; --acc-bg: #e7f1f9; }
-    .hub-grid .hub-tile:nth-child(7n+3) { --acc: #8e3fa8; --acc-bg: #f4ecfa; }
-    .hub-grid .hub-tile:nth-child(7n+4) { --acc: #b11f45; --acc-bg: #fbe7ed; }
-    .hub-grid .hub-tile:nth-child(7n+5) { --acc: #566965; --acc-bg: #edf2f1; }
-    .hub-grid .hub-tile:nth-child(7n+6) { --acc: #a05a00; --acc-bg: #fbf1e1; }
-    .hub-grid .hub-tile:nth-child(7n+7) { --acc: #16665f; --acc-bg: #e2f2f0; }
+    /* گروه‌بندی منوی اصلی بر اساس موضوع: هر گروه رنگ خودش را دارد */
+    .hub-group {
+      display: flex; align-items: center; gap: 10px; margin: 22px 0 2px;
+      font-size: 13.5px; font-weight: 800; color: var(--teal-deep); letter-spacing: 0;
+    }
+    .hub-group::before { content: ""; flex: none; width: 4px; height: 16px; border-radius: 999px; background: var(--teal-2); }
+    .hub-group::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+    .hub-grid { --acc: var(--teal); --acc-bg: #e4f4ef; }
+    .hub-grid.g-reports { --acc: #0e7a63; --acc-bg: #e4f4ef; }
+    .hub-grid.g-funds { --acc: #a05a00; --acc-bg: #fbf1e1; }
+    .hub-grid.g-tools { --acc: #1d6fa5; --acc-bg: #e7f1f9; }
+    .hub-grid.g-misc { --acc: #566965; --acc-bg: #edf2f1; }
+    /* کارت اصلی «ثبت گزارش امروز»: تنها عنصر پررنگ صفحه */
+    .hub-hero {
+      flex-direction: row; align-items: center; gap: 16px; min-height: 0; margin-top: 16px;
+      padding: 18px 22px; text-align: right; color: #fff; border: 0;
+      background: linear-gradient(120deg, #0b3f37, var(--teal-deep));
+      box-shadow: 0 12px 28px -16px rgba(8,37,31,.55);
+    }
+    .hub-hero .ticon { width: 54px; height: 54px; border-radius: 16px; margin-bottom: 0; background: rgba(255,255,255,.14); color: #fff; }
+    .hub-hero .ticon .ic { width: 26px; height: 26px; }
+    .hub-hero .hero-body { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+    .hub-hero .tlabel { font-size: 17px; font-weight: 800; color: #fff; }
+    .hub-hero .hero-date { font-size: 13px; font-weight: 700; color: #9ed4c8; direction: rtl; }
+    .hub-hero .tsub { font-size: 12px; color: #cfe3df; }
+    .hub-hero:hover, .hub-hero:focus-visible {
+      transform: translateY(-3px); border-color: transparent; background: linear-gradient(120deg, #0d4a40, #17756a);
+      box-shadow: 0 20px 36px -18px rgba(8,37,31,.6);
+    }
+    .hub-hero:hover .ticon, .hub-hero:focus-visible .ticon { background: rgba(255,255,255,.24); color: #fff; transform: scale(1.05); }
     .hub-grid .hub-tile .ticon {
       width: 44px; height: 44px; border-radius: 13px; margin-bottom: 6px;
       background: var(--acc-bg); color: var(--acc); transition: background .15s, color .15s, transform .15s;
@@ -1285,13 +1308,36 @@
       background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow-xs);
       transition: transform .16s, box-shadow .16s, border-color .16s, background .16s;
     }
-    .hub-grid .hub-tile:nth-child(7n+1) { --acc: #0e7a63; --acc-bg: #e7f5f0; }
-    .hub-grid .hub-tile:nth-child(7n+2) { --acc: #2563a8; --acc-bg: #eaf2fa; }
-    .hub-grid .hub-tile:nth-child(7n+3) { --acc: #8e3fa8; --acc-bg: #f5eefa; }
-    .hub-grid .hub-tile:nth-child(7n+4) { --acc: #b11f45; --acc-bg: #fcedf1; }
-    .hub-grid .hub-tile:nth-child(7n+5) { --acc: #566965; --acc-bg: #eff3f2; }
-    .hub-grid .hub-tile:nth-child(7n+6) { --acc: #a05a00; --acc-bg: #fbf2e4; }
-    .hub-grid .hub-tile:nth-child(7n+7) { --acc: #16665f; --acc-bg: #e6f4f2; }
+    /* گروه‌بندی منوی اصلی بر اساس موضوع: هر گروه رنگ خودش را دارد */
+    .hub-group {
+      display: flex; align-items: center; gap: 10px; margin: 24px 0 2px;
+      font-size: 13.5px; font-weight: 800; color: var(--teal-deep);
+    }
+    .hub-group::before { content: ""; flex: none; width: 4px; height: 16px; border-radius: 999px; background: var(--teal-2); }
+    .hub-group::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+    .hub-grid { --acc: var(--teal); --acc-bg: #e7f5f0; }
+    .hub-grid.g-reports { --acc: #0e7a63; --acc-bg: #e7f5f0; }
+    .hub-grid.g-funds { --acc: #a05a00; --acc-bg: #fbf2e4; }
+    .hub-grid.g-tools { --acc: #2563a8; --acc-bg: #eaf2fa; }
+    .hub-grid.g-misc { --acc: #566965; --acc-bg: #eff3f2; }
+    /* کارت اصلی «ثبت گزارش امروز»: تنها عنصر پررنگ صفحه */
+    .hub-hero {
+      flex-direction: row; align-items: center; gap: 16px; min-height: 0; margin-top: 16px;
+      padding: 20px 24px; text-align: right; color: #fff; border: 0;
+      background: linear-gradient(120deg, #0b3f37, var(--teal-deep));
+      box-shadow: 0 14px 30px -16px rgba(8,37,31,.55);
+    }
+    .hub-hero .ticon { width: 56px; height: 56px; border-radius: 17px; margin-bottom: 0; background: rgba(255,255,255,.14); color: #fff; }
+    .hub-hero .ticon .ic { width: 27px; height: 27px; }
+    .hub-hero .hero-body { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+    .hub-hero .tlabel { font-size: 17.5px; font-weight: 800; color: #fff; }
+    .hub-hero .hero-date { font-size: 13px; font-weight: 700; color: #9ed4c8; }
+    .hub-hero .tsub { font-size: 12px; color: #cfe3df; }
+    .hub-hero:hover, .hub-hero:focus-visible {
+      transform: translateY(-3px); border-color: transparent; background: linear-gradient(120deg, #0d4a40, #17756a);
+      box-shadow: 0 22px 40px -20px rgba(8,37,31,.6);
+    }
+    .hub-hero:hover .ticon, .hub-hero:focus-visible .ticon { background: rgba(255,255,255,.24); color: #fff; transform: scale(1.05); }
     .hub-grid .hub-tile .ticon {
       width: 44px; height: 44px; border-radius: 14px; margin-bottom: 8px;
       background: var(--acc-bg); color: var(--acc); transition: background .16s, color .16s, transform .16s;
@@ -2304,19 +2350,29 @@
       </div>
       <div id="hubMenu" class="hidden">
         <p class="hub-user"><span class="huser"><span class="huser-ic" aria-hidden="true"><svg class="ic"><use href="#i-user"/></svg></span><span>کاربر: <b id="hubName"></b></span></span><button type="button" class="secondary" id="hubLogout">خروج</button></p>
-        <div class="hub-grid">
-          <button type="button" class="hub-tile" id="hubNew"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-new"/></svg></span><span class="tlabel">گزارش جدید</span><span class="tsub">ثبت گزارش روزانه شعبه</span></button>
+        <button type="button" class="hub-tile hub-hero" id="hubNew"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-new"/></svg></span><span class="hero-body"><span class="tlabel">ثبت گزارش امروز</span><span class="hero-date" id="hubToday"></span><span class="tsub">فایل برنچ و CRM را بدهید تا گزارش ساخته شود</span></span></button>
+        <h4 class="hub-group">گزارش‌ها</h4>
+        <div class="hub-grid g-reports">
           <button type="button" class="hub-tile" id="hubPast"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-archive"/></svg></span><span class="tlabel">گزارش‌های گذشته</span><span class="tsub">بایگانی و مقایسه روزها</span></button>
           <button type="button" class="hub-tile" id="hubStats"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-chart"/></svg></span><span class="tlabel">عملکردها</span><span class="tsub">گزارش‌گیرندگان و شعبه‌ها</span></button>
+        </div>
+        <h4 class="hub-group">صندوق‌ها و آی بی کراد</h4>
+        <div class="hub-grid g-funds">
           <button type="button" class="hub-tile" id="hubCalc"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-calc"/></svg></span><span class="tlabel">ماشین حساب صندوق‌ها</span><span class="tsub">سود صندوق‌ها و سپرده</span></button>
-          <button type="button" class="hub-tile" id="hubSettings"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-sliders"/></svg></span><span class="tlabel">تنظیمات</span><span class="tsub">نرخ سود، شبکه و مسیر ذخیره</span></button>
-          <button type="button" class="hub-tile" id="hubLearn"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-book"/></svg></span><span class="tlabel">آموزش</span><span class="tsub">راهنمای مغایرت‌ها و پرسش‌ها</span></button>
-          <button type="button" class="hub-tile" id="hubConvert"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-card"/></svg></span><span class="tlabel">تبدیل کارت و شبا</span><span class="tsub">کارت به حساب و شبا</span></button>
-          <button type="button" class="hub-tile" id="hubWait"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-hourglass"/></svg></span><span class="tlabel">در انتظار طرح</span><span class="tsub">مشتریان متقاضی طرح‌های تازه</span></button>
           <button type="button" class="hub-tile" id="hubPlans"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-clipboard"/></svg></span><span class="tlabel">طرح‌های آی بی کراد</span><span class="tsub">ثبت و ویرایش طرح‌ها</span></button>
           <button type="button" class="hub-tile" id="hubInvestors"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-users"/></svg></span><span class="tlabel">سرمایه‌گذاران آی بی کراد</span><span class="tsub">فهرست کامل مشتریان و طرح‌هایشان</span></button>
+          <button type="button" class="hub-tile" id="hubWait"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-hourglass"/></svg></span><span class="tlabel">در انتظار طرح</span><span class="tsub">مشتریان متقاضی طرح‌های تازه</span></button>
+        </div>
+        <h4 class="hub-group">ابزارهای شعبه</h4>
+        <div class="hub-grid g-tools">
           <button type="button" class="hub-tile" id="hubChat"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-chat"/></svg></span><span class="tlabel">گفت‌وگوی شعبه</span><span class="tsub">چت و اعلان بین کارشناسان</span><span class="chat-tile-badge hidden" id="hubChatBadge" aria-live="polite"></span></button>
+          <button type="button" class="hub-tile" id="hubConvert"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-card"/></svg></span><span class="tlabel">تبدیل کارت و شبا</span><span class="tsub">کارت به حساب و شبا</span></button>
           <button type="button" class="hub-tile" id="hubResetPass"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-key"/></svg></span><span class="tlabel">تغییر رمز مشتری</span><span class="tsub">بازیابی رمز آی‌بی‌شاپ</span></button>
+        </div>
+        <h4 class="hub-group">دانش و تنظیمات</h4>
+        <div class="hub-grid g-misc">
+          <button type="button" class="hub-tile" id="hubLearn"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-book"/></svg></span><span class="tlabel">آموزش</span><span class="tsub">راهنمای مغایرت‌ها و پرسش‌ها</span></button>
+          <button type="button" class="hub-tile" id="hubSettings"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-sliders"/></svg></span><span class="tlabel">تنظیمات</span><span class="tsub">نرخ سود، شبکه و مسیر ذخیره</span></button>
         </div>
         <div id="hubView" class="hub-view hidden"></div>
       </div>
@@ -10094,6 +10150,13 @@ if (typeof desktop?.onChatChanged === "function") {
   try { desktop.onChatChanged(() => { if (chatMe()) chatSync().catch(() => {}); }); } catch { /* نادیده گرفته می‌شود */ }
 }
 $("hubChat").onclick = () => { chatRequestNotifyPermission(); openChatPage(); };
+/* تاریخ و روز هفتهٔ امروز روی کارت اصلی منو */
+{
+  const d = new Date();
+  const wd = ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"][d.getDay()];
+  const el = document.getElementById("hubToday");
+  if (el) el.textContent = "امروز " + wd + "، " + String(todayJalaliKey()).replace(/\d/g, n => "۰۱۲۳۴۵۶۷۸۹"[n]);
+}
 if (window.App) Object.assign(window.App, {
   CHAT, CHAT_LOCAL_KEY, CHAT_READ_PREFIX, CHAT_TEXT_MAX, CHAT_SOUND_KEY, chatMe, chatConversationOf, chatMessagesFor,
   chatReadMap, chatUnreadFor, chatTotalUnread, chatMarkRead, chatValidateMessage, chatSend, chatSync,
