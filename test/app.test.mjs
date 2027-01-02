@@ -6,6 +6,7 @@ const html = readFileSync("index.html", "utf8");
 const dom = new JSDOM(html, { url: "https://example.com/", runScripts: "outside-only" });
 const { window } = dom;
 window.HTMLElement.prototype.scrollIntoView = function () {};
+window.scrollTo = function () {};
 window.DecompressionStream = DecompressionStream;
 window.CompressionStream = CompressionStream;
 window.Response = Response;
@@ -1043,10 +1044,11 @@ eq(waitLook2.name, "مشتری منتظر", "lookup finds a customer already in 
 eq(waitLook2.waiting && waitLook2.waiting.id, "w-old", "lookup returns the waiting record of the same national ID");
 eq(App.ibWaitLookup("0000000000"), null, "an unknown national ID returns nothing");
 /* شماره همراه جدا و هوشمند، و مبلغ به حروف */
-eq(App.ibFormatMobile("09358424402"), "0935 842 4402", "a mobile number is shown in 4-3-4 groups");
-eq(App.ibFormatMobile("9358424402"), "0935 842 4402", "a 10-digit mobile gets its zero and is grouped");
-eq(App.ibFormatMobile("+989358424402"), "0935 842 4402", "a +98 mobile is normalised and grouped");
+eq(App.ibFormatMobile("09358424402"), "0935-842-4402", "a mobile number is shown in 4-3-4 groups with dashes");
+eq(App.ibFormatMobile("9358424402"), "0935-842-4402", "a 10-digit mobile gets its zero and is grouped");
+eq(App.ibFormatMobile("+989358424402"), "0935-842-4402", "a +98 mobile is normalised and grouped");
 eq(App.ibMobileStatus("0935 842 4402").ok, true, "a spaced valid mobile passes the smart check");
+eq(App.ibMobileStatus("0935-842-4402").ok, true, "a dash-separated valid mobile passes the smart check");
 eq(App.ibMobileStatus("9358424402").ok, true, "a mobile without the leading zero passes the smart check");
 eq(App.ibMobileStatus("+98 935 842 4402").ok, true, "a +98 mobile passes the smart check");
 eq(App.ibMobileStatus("0935842440").ok, false, "a mobile with 10 digits is caught as wrong");
@@ -1094,7 +1096,7 @@ $("waitAmount").dispatchEvent(new window.Event("input"));
 eq($("waitAmountWords").textContent.includes("پانصد میلیون تومان"), true, "typing an amount shows its words underneath at once");
 $("waitMobile").value = "09358424402";
 $("waitMobile").dispatchEvent(new window.Event("input"));
-eq($("waitMobile").value, "0935 842 4402", "typing a mobile separates it as 0935 842 4402");
+eq($("waitMobile").value, "0935-842-4402", "typing a mobile separates it as 0935-842-4402");
 $("waitMobile").value = "08958424402";
 $("waitMobile").dispatchEvent(new window.Event("input"));
 eq($("waitMobileMsg").textContent.includes("با ۰۹ شروع شود"), true, "a wrongly typed mobile shows a smart hint under the field");
@@ -1109,7 +1111,7 @@ eq(waitFundOpts.includes("صندوق گنجینه زرین شهر") && waitFundO
 $("waitNid").value = "0012345678";
 $("waitNid").dispatchEvent(new window.Event("input"));
 eq($("waitName").value, "مشتری سابقه‌دار", "typing a known national ID fills the name at once");
-eq($("waitMobile").value, "0912 111 2233", "typing a known national ID fills the mobile at once in spaced form");
+eq($("waitMobile").value, "0912-111-2233", "typing a known national ID fills the mobile at once in separated form");
 eq($("waitFund").value, "صندوق گنجینه زرین شهر", "typing a known national ID fills the money source fund");
 eq($("waitBank").value, "بانک ملت", "typing a known national ID fills the bank account");
 $("waitNid").value = "0055555555";
@@ -1136,7 +1138,7 @@ eq($("waitList").textContent.includes("دسته یا طرح موردنظر"), fa
 eq($("waitList").textContent.includes("تاریخ ثبت"), true, "the waiting table still shows the automatic entry date");
 eq($("waitList").textContent.includes("صندوق تداوم اطمینان تمدن") && $("waitList").textContent.includes("بانک شهر"), true, "the row shows the full fund name and the bank account");
 const waitMobileCell = window.document.querySelector("#waitList .mobile-num");
-eq(!!waitMobileCell && waitMobileCell.getAttribute("dir") === "ltr" && waitMobileCell.textContent === "0912 000 0001", true, "the waiting mobile is isolated left-to-right so it never shows reversed");
+eq(!!waitMobileCell && waitMobileCell.getAttribute("dir") === "ltr" && waitMobileCell.textContent === "0912-000-0001", true, "the waiting mobile is isolated left-to-right so it never shows reversed");
 $("waitNid").value = "0099999999";
 $("waitNid").dispatchEvent(new window.Event("input"));
 $("waitName").value = "مشتری تازه";
@@ -1913,8 +1915,8 @@ eq($("custList").textContent.includes("10") && !$("custList").textContent.includ
 eq($("custList").textContent.includes("ملت"), true, "the row shows where the amount is paid");
 /* شماره موبایل در جدول فارسی نباید برعکس دیده شود: جهت چپ‌به‌راست جدا */
 const custMobileCell = window.document.querySelector("#custList .cust-sub .mobile-num");
-eq(!!custMobileCell && custMobileCell.getAttribute("dir") === "ltr" && custMobileCell.textContent === "0912 000 0000", true, "the customer mobile is isolated left-to-right and shown as 0912 000 0000");
-eq(App.ibMobileHtml("09358424402"), '<bdi class="mobile-num" dir="ltr">0935 842 4402</bdi>', "mobile cells carry a left-to-right isolated wrapper");
+eq(!!custMobileCell && custMobileCell.getAttribute("dir") === "ltr" && custMobileCell.textContent === "0912-000-0000", true, "the customer mobile is isolated left-to-right and shown as 0912-000-0000");
+eq(App.ibMobileHtml("09358424402"), '<bdi class="mobile-num" dir="ltr">0935-842-4402</bdi>', "mobile cells carry a left-to-right isolated wrapper");
 eq(html.includes(".mobile-num { direction: ltr; unicode-bidi: isolate;"), true, "the mobile number style keeps its digits left-to-right in Persian text");
 /* طرح‌های قبلی: آخرین ستون با تعداد و آیکن نمایش؛ مشتری بدون طرح «جدید» */
 eq($("custList").textContent.includes("طرح‌های قبلی") && !$("custList").textContent.includes("طرح‌ها و مبالغ"), true, "plans and amounts moved to the last column named طرح‌های قبلی");
@@ -2603,6 +2605,30 @@ eq($("hubToday").textContent.includes("امروز"), true, "the hero card names 
 eq($("hubMenu").querySelectorAll(".hub-group").length, 4, "the hub menu groups its tiles by topic");
 eq($("hubMenu").querySelectorAll(".hub-grid.g-reports .hub-tile, .hub-grid.g-funds .hub-tile, .hub-grid.g-tools .hub-tile, .hub-grid.g-misc .hub-tile").length, 11, "every tile sits inside one of the topic groups");
 eq($("hubNew").classList.contains("hub-hero"), true, "registering today's report is the primary hero action");
+
+/* پیمایش صفحه‌ای هاب: هر بخش صفحهٔ جدا با کلید بازگشت به صفحهٔ قبل */
+App.hubGoHome();
+eq($("hubMenu").classList.contains("hub-page-mode"), false, "the main menu starts as the plain menu");
+$("hubPlans").click();
+eq($("hubMenu").classList.contains("hub-page-mode"), true, "opening a section turns the menu into a page");
+eq($("hubPageBar").classList.contains("hidden"), false, "the page shows a back bar");
+eq($("hubPageTitle").textContent.length > 0, true, "the page bar names the section");
+eq($("hubView").classList.contains("hidden"), false, "the section itself is the page");
+$("hubBackBtn").click();
+eq($("hubMenu").classList.contains("hub-page-mode"), false, "the back key returns to the main menu");
+eq($("hubView").classList.contains("hidden"), true, "the section page closes back to the menu");
+eq($("hubPageBar").classList.contains("hidden"), true, "the back bar hides on the menu");
+/* بازگشت مرحله‌به‌مرحله: منو ← فهرست طرح‌ها ← صفحهٔ طرح */
+App.ibPlanWriteAll([{ id: "nav1", name: "طرح آزمایشی ناوبری", status: "در حال جمع‌آوری", required: 1000000000, minCapital: 500000000, startDate: "1405/09/01", endDate: "1406/09/01", capacity: 1000000000, raised: 0, investors: [] }]);
+$("hubPlans").click();
+window.document.querySelector('#planList [data-plan-open="nav1"]').click();
+eq($("hubPageTitle").textContent.includes("مشخصات طرح"), true, "the plan page carries its own title in the back bar");
+$("hubBackBtn").click();
+eq(!!$("planList"), true, "going back from the plan page returns to the plans list");
+eq($("hubPageBar").classList.contains("hidden"), false, "the back bar stays on the inner page");
+$("hubBackBtn").click();
+eq($("hubMenu").classList.contains("hub-page-mode"), false, "the second back returns to the main menu");
+window.localStorage.removeItem("gozareshgiri-ibcrowd-plans");
 
 /* keep a copy for the python/openpyxl validation step */
 writeFileSync("test-out.xlsx", Buffer.from(xlsxAb));

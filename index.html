@@ -1351,6 +1351,36 @@
     }
     .hub-grid .hub-tile:hover .ticon { background: var(--acc); color: #fff; transform: scale(1.05); }
     .hub-view { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 18px; }
+    /* ---------- پیمایش صفحه‌ای هاب: هر بخش یک صفحهٔ جدا با کلید بازگشت ---------- */
+    #hubMenu.hub-page-mode > :not(#hubView):not(#hubPageBar) { display: none !important; }
+    .hub-page-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+    .hub-back { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 6px 16px; font-size: 13px; font-weight: 700; border-radius: 999px; }
+    .hub-back .ic { width: 16px; height: 16px; }
+    .hub-page-title { flex: 1 1 140px; font-size: 13.5px; font-weight: 800; color: var(--teal-deep); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #hubMenu.hub-page-mode .hub-view { margin-top: 0; border-top: 0; padding-top: 0; }
+    /* منوی اصلی فشرده تا همهٔ بخش‌ها بدون اسکرول در یک صفحه دیده شوند */
+    #hub .hub-card { margin: 12px auto 16px; padding: clamp(12px, 1.6vw, 20px); }
+    .hub-user { padding: 6px 8px 6px 12px; }
+    .huser-ic { width: 30px; height: 30px; border-radius: 10px; }
+    .hub-user button { min-height: 32px; padding: 4px 12px; }
+    .hub-hero { margin-top: 10px; padding: 11px 16px; gap: 12px; }
+    .hub-hero .ticon { width: 42px; height: 42px; border-radius: 13px; }
+    .hub-hero .ticon .ic { width: 21px; height: 21px; }
+    .hub-hero .tlabel { font-size: 15px; }
+    .hub-hero .hero-date { font-size: 12px; }
+    .hub-hero .tsub { font-size: 11px; }
+    .hub-group { margin: 10px 0 0; font-size: 11.5px; }
+    .hub-group::before { height: 13px; }
+    .hub-grid { gap: 8px; margin-top: 6px; grid-template-columns: repeat(auto-fit, minmax(158px, 1fr)); }
+    .hub-grid .hub-tile {
+      display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "icon label" "icon sub";
+      align-items: center; column-gap: 9px; row-gap: 0; min-height: 0; padding: 8px 10px; border-radius: 14px;
+    }
+    .hub-grid .hub-tile .ticon { grid-area: icon; width: 32px; height: 32px; border-radius: 10px; margin-bottom: 0; }
+    .hub-grid .hub-tile .ticon .ic { width: 17px; height: 17px; }
+    .hub-grid .hub-tile .tlabel { grid-area: label; align-self: end; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .hub-grid .hub-tile .tsub { grid-area: sub; align-self: start; font-size: 10px; line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .hub-grid .hub-tile:hover { transform: translateY(-2px); }
     .hub-view h3 {
       display: flex; align-items: center; gap: 9px; font-size: 15.5px; font-weight: 800; color: var(--ink);
       margin: 24px 0 10px; line-height: 1.5; letter-spacing: -.1px;
@@ -2440,6 +2470,10 @@
         <div class="hub-grid g-misc">
           <button type="button" class="hub-tile" id="hubLearn"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-book"/></svg></span><span class="tlabel">آموزش</span><span class="tsub">راهنمای مغایرت‌ها و پرسش‌ها</span></button>
           <button type="button" class="hub-tile" id="hubSettings"><span class="ticon" aria-hidden="true"><svg class="ic"><use href="#i-sliders"/></svg></span><span class="tlabel">تنظیمات</span><span class="tsub">نرخ سود، شبکه و مسیر ذخیره</span></button>
+        </div>
+        <div id="hubPageBar" class="hub-page-bar hidden">
+          <button type="button" class="secondary hub-back" id="hubBackBtn"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>بازگشت</button>
+          <span class="hub-page-title" id="hubPageTitle" aria-live="polite"></span>
         </div>
         <div id="hubView" class="hub-view hidden"></div>
       </div>
@@ -5473,13 +5507,13 @@ if (desktop) {
   if (typeof desktop.archiveList === "function") enableArchiveUi();
   /* بازگشت به منوی اصلی از هر جای گزارش */
   for (const id of ["homeBtn", "homeBtn1"]) $(id).classList.remove("hidden");
-  const goHome = () => {
+  function goHome() {
     $("reportView").classList.add("hidden");
     $("wizard").classList.add("hidden");
     $("hub").classList.remove("hidden");
     $("hubLogin").classList.add("hidden");
     $("hubMenu").classList.remove("hidden");
-    $("hubView").classList.add("hidden");
+    hubGoHome();
     const open = readSessions().find(s => !s.out);
     if (open) $("hubName").textContent = open.name;
   };
@@ -5665,7 +5699,67 @@ const openIbDenied = () => {
   $("hubView").innerHTML = "<h3>طرح‌های آی بی کراد</h3>" +
     '<p class="hub-note">این بخش فقط برای پرسنل مجاز شعبه مشهد (یحیی‌پور، دوگانی، مهذب و رحیم‌نیا) نمایش داده می‌شود. با کد ملی یکی از افراد مجاز وارد شوید.</p>';
 };
+/* ---------- پیمایش صفحه‌ای هاب: هر بخش یک صفحهٔ جدا با کلید بازگشت به صفحهٔ قبل ---------- */
+const HUB_NAV = { stack: [], current: null, pageOpen: false };
+function hubPageTitleText() {
+  const h = document.querySelector("#hubView h2, #hubView h3");
+  return h ? String(h.textContent || "").replace(/\s+/g, " ").trim().slice(0, 70) : "";
+}
+function hubSyncNavBar() {
+  const menu = $("hubMenu"), bar = $("hubPageBar");
+  if (!menu || !bar) return;
+  const view = $("hubView");
+  const on = Boolean(HUB_NAV.pageOpen && view && !view.classList.contains("hidden"));
+  menu.classList.toggle("hub-page-mode", on);
+  bar.classList.toggle("hidden", !on);
+  const t = $("hubPageTitle");
+  if (t) t.textContent = on ? hubPageTitleText() : "";
+  if (!on) { menu.classList.remove("hub-page-mode"); bar.classList.add("hidden"); }
+}
+function hubScrollTop() { try { window.scrollTo(0, 0); } catch { /* پیمایش نشد */ } }
+function hubAfterOpen() { hubSyncNavBar(); hubScrollTop(); }
+/* باز کردن صفحهٔ تازه از منو یا از صفحهٔ دیگر: صفحهٔ فعلی در پشته می‌ماند تا «بازگشت» به همان برگردد */
+function hubNavigate(opener) {
+  if (typeof opener !== "function") return;
+  if (!HUB_NAV.current || HUB_NAV.current.opener !== opener) {
+    HUB_NAV.stack.push(HUB_NAV.current);
+    HUB_NAV.current = { opener };
+  }
+  HUB_NAV.pageOpen = true;
+  try { opener(); } finally { hubAfterOpen(); }
+}
+/* این صفحه جای صفحهٔ فعلی را می‌گیرد (مثلاً بعد از ذخیرهٔ فرم که به فهرست برمی‌گردیم) */
+function hubReplace(opener) {
+  if (typeof opener !== "function") return;
+  HUB_NAV.current = { opener };
+  while (HUB_NAV.stack.length) {
+    const top = HUB_NAV.stack[HUB_NAV.stack.length - 1];
+    if (!top || top.opener !== opener) break;
+    HUB_NAV.stack.pop();
+  }
+  HUB_NAV.pageOpen = true;
+  hubAfterOpen();
+}
+function hubGoHome() {
+  HUB_NAV.stack = [];
+  HUB_NAV.current = null;
+  HUB_NAV.pageOpen = false;
+  try { if (CHAT && CHAT.pageOpen) CHAT.pageOpen = false; } catch { /* گفت‌وگو هنوز آماده نیست */ }
+  const view = $("hubView");
+  if (view) { view.classList.add("hidden"); view.innerHTML = ""; }
+  hubSyncNavBar();
+  hubScrollTop();
+}
+function hubBack() {
+  const prev = HUB_NAV.stack.pop();
+  HUB_NAV.current = prev || null;
+  if (!prev) { hubGoHome(); return; }
+  HUB_NAV.pageOpen = true;
+  try { prev.opener(); } finally { hubAfterOpen(); }
+}
+if ($("hubBackBtn")) $("hubBackBtn").onclick = () => hubBack();
 function startHub() {
+  hubGoHome();
   $("wizard").classList.add("hidden");
   $("reportView").classList.add("hidden");
   $("hub").classList.remove("hidden");
@@ -5693,7 +5787,7 @@ $("hubLoginForm").addEventListener("submit", e => {
   applyIbAccess();
   $("hubLogin").classList.add("hidden");
   $("hubMenu").classList.remove("hidden");
-  $("hubView").classList.add("hidden");
+  hubGoHome();
   feedback("hubLoginMsg");
 });
 $("hubLogout").onclick = () => { endHubSession(); startHub(); };
@@ -6590,7 +6684,7 @@ function crowdWaitValidate(rec, list) {
   if (!/^\d{10}$/.test(nid)) errors.push("کد ملی باید ۱۰ رقم باشد.");
   else if (Array.isArray(list) && list.some(x => x.id !== rec.id && x.status !== "transferred" && nidKey(x.nid) === nidKey(nid))) errors.push("این کد ملی قبلاً ثبت شده است.");
   const mst = ibMobileStatus(rec.mobile);
-  if (!mst.ok) errors.push(mst.message || "شماره همراه را ۱۱ رقم و با ۰۹ وارد کنید؛ نمونه: 0935 842 4402.");
+  if (!mst.ok) errors.push(mst.message || "شماره همراه را ۱۱ رقم و با ۰۹ وارد کنید؛ نمونه: 0935-842-4402.");
   const amount = Number(rec.amount);
   if (!Number.isFinite(amount) || amount <= 0) errors.push("مبلغ را به میلیون تومان و بیشتر از صفر وارد کنید.");
   return errors;
@@ -6656,7 +6750,7 @@ $("hubWait").onclick = () => {
     }
     sel.value = val;
   };
-  /* شماره همراه: نمایش جدا مثل 0935 842 4402 و پیام هوشمند برای شمارهٔ اشتباه */
+  /* شماره همراه: نمایش جدا مثل 0935-842-4402 و پیام هوشمند برای شمارهٔ اشتباه */
   const syncWaitMobile = strict => {
     const el = $("waitMobile"), box = $("waitMobileMsg");
     if (!el) return;
@@ -6851,7 +6945,7 @@ $("hubWait").onclick = () => {
     '<div class="scope-fields">' +
     '<div><label class="field" for="waitNid">کد ملی (۱۰ رقم)</label><input class="control num id-input" id="waitNid" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>' +
     '<div><label class="field" for="waitName">نام مشتری</label><input class="control" id="waitName" type="text" autocomplete="off" spellcheck="false"></div>' +
-    '<div><label class="field" for="waitMobile">شماره همراه</label><input class="control num" id="waitMobile" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="0935 842 4402"><div id="waitMobileMsg" class="field-hint" aria-live="polite"></div></div>' +
+    '<div><label class="field" for="waitMobile">شماره همراه</label><input class="control num" id="waitMobile" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="0935-842-4402"><div id="waitMobileMsg" class="field-hint" aria-live="polite"></div></div>' +
     '<div><label class="field" for="waitAmount">مبلغ (میلیون تومان)</label><input class="control num" id="waitAmount" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="مثلاً 500"><div id="waitAmountWords" class="amount-words" aria-live="polite"></div></div>' +
     '<div><label class="field" for="waitFund">مبدأ پول</label><select class="control" id="waitFund"><option value="">— انتخاب صندوق —</option>' + payOpts + "</select></div>" +
     '<div><label class="field" for="waitBank">حساب بانکی</label><input class="control" id="waitBank" type="text" autocomplete="off" spellcheck="false" placeholder="مثلاً بانک شهر / شماره حساب"></div>' +
@@ -7691,10 +7785,10 @@ const ibFixMobile = v => {
   else if (d.length === 12 && d.startsWith("98")) d = "0" + d.slice(2);
   return d;
 };
-/* نمایش خوانای شماره همراه با فاصله: 0935 842 4402 */
+/* نمایش خوانای شماره همراه با خط تیره: 0935-842-4402 */
 const ibFormatMobile = v => {
   const d = ibFixMobile(v);
-  return /^09\d{9}$/.test(d) ? d.slice(0, 4) + " " + d.slice(4, 7) + " " + d.slice(7) : String(v == null ? "" : v).trim();
+  return /^09\d{9}$/.test(d) ? d.slice(0, 4) + "-" + d.slice(4, 7) + "-" + d.slice(7) : String(v == null ? "" : v).trim();
 };
 /* شماره همراه در جدول‌های فارسی نباید به‌خاطر جهت راست‌به‌چپ برعکس دیده شود؛ با جهت چپ‌به‌راست جدا می‌شود */
 const ibMobileHtml = v => '<bdi class="mobile-num" dir="ltr">' + escHtml(ibFormatMobile(v)) + "</bdi>";
@@ -7706,8 +7800,8 @@ const ibMobileStatus = v => {
   if (!digits(raw)) return out;
   if (!/^09\d{9}$/.test(mobile)) {
     out.message = mobile.startsWith("09")
-      ? "شماره همراه " + fa(mobile.length) + " رقم است؛ باید ۱۱ رقم باشد (نمونه: ۰۹۳۵ ۸۴۲ ۴۴۰۲)."
-      : "شماره همراه باید با ۰۹ شروع شود و ۱۱ رقم باشد (نمونه: ۰۹۳۵ ۸۴۲ ۴۴۰۲).";
+      ? "شماره همراه " + fa(mobile.length) + " رقم است؛ باید ۱۱ رقم باشد (نمونه: 0935-842-4402)."
+      : "شماره همراه باید با ۰۹ شروع شود و ۱۱ رقم باشد (نمونه: 0935-842-4402).";
     return out;
   }
   if (!/^09[0-49]\d{8}$/.test(mobile)) {
@@ -8420,13 +8514,13 @@ function openIbDonePlansPage() {
       '<div class="df-end"><span id="doneCount">نمایش ' + fa(shown.length) + " از " + fa(all.length) + ' طرح</span><button type="button" class="secondary" id="doneClear">پاک کردن صافی</button></div></div>' +
       '<div id="doneListMsg" class="feedback" role="status"></div>' +
       '<div id="planDoneList" class="plan-list">' + ibPlansDoneHtml() + "</div>";
-    $("doneBackBtn").onclick = () => openIbPlansPage();
+    $("doneBackBtn").onclick = () => hubBack();
     $("doneSearch").oninput = e => { ibDoneFilter.q = e.target.value || ""; const v = e.target.value; renderDone(); const f = $("doneSearch"); if (f) { f.value = v; f.focus(); } };
     $("doneClear").onclick = () => { ibDoneFilter.q = ""; renderDone(); };
     $("planDoneList").onclick = e => {
       if (!e.target || !e.target.closest) return;
       const openBtn = e.target.closest("[data-plan-open]");
-      if (openBtn) { openIbPlanPage(openBtn.getAttribute("data-plan-open")); return; }
+      if (openBtn) { const planId = openBtn.getAttribute("data-plan-open"); hubNavigate(() => openIbPlanPage(planId)); return; }
       const reopenBtn = e.target.closest("[data-plan-reopen]");
       if (!reopenBtn) return;
       const out = ibPlanReopen(reopenBtn.getAttribute("data-plan-reopen"));
@@ -8509,7 +8603,7 @@ function openIbPlansPage() {
     bindSeedBtn();
   };
   bindSeedBtn();
-  $("planDoneBtn").onclick = () => { ibDoneFilter.q = ""; openIbDonePlansPage(); };
+  $("planDoneBtn").onclick = () => { ibDoneFilter.q = ""; hubNavigate(() => openIbDonePlansPage()); };
   /* دکمهٔ «رسیدگی شد» روی هر سطر کارت «نیاز به اقدام»: همان سطر دیگر نشان داده نمی‌شود */
   const bindActionCard = () => {
     const card = $("planActionCard");
@@ -8536,7 +8630,7 @@ function openIbPlansPage() {
     $("planSearch").value = ""; $("planStatusFilter").value = ""; $("planCatFilter").value = "";
     renderLists();
   };
-  $("planNewBtn").onclick = () => openIbPlanForm(null);
+  $("planNewBtn").onclick = () => hubNavigate(() => openIbPlanForm(null));
   $("planReseedBtn").onclick = () => {
     if (!window.confirm("دو فایل اکسل اولیه دوباره خوانده می‌شود و دادهٔ کامل طرح‌ها، سرمایه‌گذاران و مشتریان با دادهٔ همین کامپیوتر یک می‌شود؛ طرح‌های دستی و ثبت‌های شما حذف نمی‌شود. ادامه می‌دهید؟")) return;
     showListMsg("در حال خواندن دوبارهٔ فایل‌های اکسل…");
@@ -8573,11 +8667,11 @@ function openIbPlansPage() {
       return;
     }
     const openBtn = e.target.closest("[data-plan-open]");
-    if (openBtn) { openIbPlanPage(openBtn.getAttribute("data-plan-open")); return; }
+    if (openBtn) { const planId = openBtn.getAttribute("data-plan-open"); hubNavigate(() => openIbPlanPage(planId)); return; }
     const b = e.target.closest("[data-plan-edit]");
     if (!b) return;
     const plan = ibPlanReadAll().find(p => p && String(p.id || "") === b.getAttribute("data-plan-edit"));
-    if (plan) openIbPlanForm(plan);
+    if (plan) hubNavigate(() => openIbPlanForm(plan));
   };
   /* مسیر کامپیوتر: اگر طرحی روی رایانهٔ اصلی شعبه هست، همان خوانده می‌شود؛ وگرنه طرح‌های این کامپیوتر فرستاده می‌شوند */
   ibPlansSync().then(changed => {
@@ -8623,7 +8717,7 @@ function openIbPlanForm(plan) {
     "<h3>" + (existing ? "ویرایش طرح" : "طرح جدید") + "</h3>" +
     '<p class="hub-note">' + (existing ? "فیلدهای طرح را ویرایش و ذخیره کنید؛ وضعیت طرح همان‌طور که هست می‌ماند." : "فیلدهای طرح را کامل کنید؛ طرح تازه در وضعیت «در حال جمع‌آوری» ثبت و بی‌درنگ در فهرست دیده می‌شود.") + "</p>" +
     ibPlanFormHtml(existing);
-  $("planCancel").onclick = () => openIbPlansPage();
+  $("planCancel").onclick = () => hubBack();
   /* مبلغ جذب، مبلغ کسری و پیشرفت با تغییر مبلغ مورد نیاز همان لحظه به‌روز می‌شوند */
   const syncPlanDerived = () => {
     const raised = existing ? Number(existing.raised) || 0 : 0;
@@ -8659,6 +8753,7 @@ function openIbPlanForm(plan) {
       ? "طرح «" + out.plan.name + "» ثبت شد و در فهرست دیده می‌شود."
       : "تغییرات طرح «" + out.plan.name + "» ذخیره شد.";
     openIbPlansPage();
+    hubReplace(openIbPlansPage);
   };
 }
 /* ---------- ثبت جذب طرح: نوار پیشرفت، ثبت سرمایه‌گذاری و اخطار کسری/مازاد ---------- */
@@ -8822,7 +8917,7 @@ function ibInvestValidate(rec) {
   if (!String(r.name || "").trim()) errors.push("نام سرمایه‌گذار را وارد کنید.");
   if (!/^\d{10}$/.test(digits(r.nid))) errors.push("کد ملی باید ۱۰ رقم باشد.");
   const mst = ibMobileStatus(r.mobile);
-  if (!mst.ok) errors.push(mst.message || "شماره همراه را ۱۱ رقم و با ۰۹ وارد کنید؛ نمونه: 0935 842 4402.");
+  if (!mst.ok) errors.push(mst.message || "شماره همراه را ۱۱ رقم و با ۰۹ وارد کنید؛ نمونه: 0935-842-4402.");
   const amount = Number(r.amount);
   if (!Number.isFinite(amount) || amount <= 0) errors.push("مبلغ را به ریال و بیشتر از صفر وارد کنید.");
   if (!ibPlanDateOk(r.date)) errors.push("تاریخ سرمایه‌گذاری معتبر نیست؛ نمونه: ۱۴۰۵/۰۹/۱۹.");
@@ -8883,7 +8978,7 @@ function ibInvestFormHtml() {
     '<div class="scope-fields">' +
     '<div><label class="field" for="invName">نام سرمایه‌گذار</label><input class="control" id="invName" type="text" autocomplete="off" spellcheck="false"></div>' +
     '<div><label class="field" for="invNid">کد ملی (۱۰ رقم)</label><input class="control num id-input" id="invNid" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>' +
-    '<div><label class="field" for="invMobile">شماره همراه</label><input class="control num" id="invMobile" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="0935 842 4402"><div id="invMobileMsg" class="field-hint" aria-live="polite"></div></div>' +
+    '<div><label class="field" for="invMobile">شماره همراه</label><input class="control num" id="invMobile" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="0935-842-4402"><div id="invMobileMsg" class="field-hint" aria-live="polite"></div></div>' +
     '<div><label class="field" for="invAmount">مبلغ (میلیون تومان)</label><input class="control num" id="invAmount" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="مثلاً 20"><div id="invAmountWords" class="amount-words" aria-live="polite"></div></div>' +
     '<div><label class="field" for="invDate">تاریخ (جلالی)</label><input class="control" id="invDate" type="text" autocomplete="off" spellcheck="false" value="' + escAttr(today) + '" placeholder="۱۴۰۵/۰۹/۱۹"></div>' +
     '<div><label class="field" for="invFund">صندوق یا حساب</label><input class="control" id="invFund" type="text" autocomplete="off" spellcheck="false" placeholder="مثلاً گنجینه زرین شهر / حساب واریزی"></div>' +
@@ -8950,7 +9045,7 @@ function renderIbPlanPage(planId) {
     '<div class="plan-facts">' + table(["عنوان", "مقدار"], facts.map(f => [escHtml(f[0]), escHtml(String(f[1]))]), []) + "</div>" +
     (days === null ? "" : '<p class="hub-note">' + (days < 0 ? "مهلت طرح گذشته است (" + fa(-days) + " روز)." : "تا سررسید " + fa(days) + " روز مانده.") + "</p>");
   ibPlanFlash = "";
-  $("planBackBtn").onclick = () => openIbPlansPage();
+  $("planBackBtn").onclick = () => hubBack();
   $("planPrintBtn").onclick = () => openPlanPrint(plan.id);
   if ($("planCompleteBtn")) $("planCompleteBtn").onclick = () => {
     const out = ibPlanComplete(plan.id);
@@ -8987,7 +9082,7 @@ function renderIbPlanPage(planId) {
       clearConfirm();
     };
     amountInput.addEventListener("input", e => { moneyLive(e); refreshWarn(); });
-    /* شماره همراه سرمایه‌گذار: نمایش جدا (0935 842 4402) و پیام شمارهٔ اشتباه؛ مبلغ: همان لحظه به حروف */
+    /* شماره همراه سرمایه‌گذار: نمایش جدا (0935-842-4402) و پیام شمارهٔ اشتباه؛ مبلغ: همان لحظه به حروف */
     const invMobileEl = $("invMobile");
     const syncInvMobile = strict => {
       const mbox = $("invMobileMsg");
@@ -9285,7 +9380,7 @@ function openIbInvestorsPage() {
         return;
       }
       const b = e.target.closest("[data-plan-open]");
-      if (b) { openIbPlanPage(b.getAttribute("data-plan-open")); }
+      if (b) { const planId = b.getAttribute("data-plan-open"); hubNavigate(() => openIbPlanPage(planId)); }
     };
   };
   pageHtml();
@@ -10613,7 +10708,7 @@ function chatRefreshView() {
   if (CHAT.renderHead !== headHtml) {
     headEl.innerHTML = headHtml;
     CHAT.renderHead = headHtml;
-    if ($("chatHomeBtn")) $("chatHomeBtn").onclick = () => { CHAT.pageOpen = false; $("hubView").classList.add("hidden"); };
+    if ($("chatHomeBtn")) $("chatHomeBtn").onclick = () => { CHAT.pageOpen = false; hubBack(); };
     if ($("chatGroupEdit")) $("chatGroupEdit").onclick = () => chatGroupOpen(activeGroup);
     if ($("chatGroupDelete")) $("chatGroupDelete").onclick = () => chatGroupDelete(activeGroup);
     if ($("chatGroupLeave")) $("chatGroupLeave").onclick = () => chatGroupLeave(activeGroup);
@@ -10909,6 +11004,28 @@ if (window.App) Object.assign(window.App, {
 
 $("hubPlans").onclick = () => { if (!applyIbAccess()) { openIbDenied(); return; } openIbPlansPage(); };
 $("hubInvestors").onclick = () => { if (!applyIbAccess()) { openIbDenied(); return; } openIbInvestorsPage(); };
+/* ---------- صفحه‌ای کردن منوی اصلی: هر بخش یک صفحهٔ جدا با کلید بازگشت است، نه ادامهٔ صفحهٔ منو ---------- */
+["hubPast", "hubStats", "hubCalc", "hubPlans", "hubInvestors", "hubWait", "hubChat", "hubConvert", "hubResetPass", "hubLearn", "hubSettings"].forEach(id => {
+  const el = $(id);
+  if (!el || typeof el.onclick !== "function") return;
+  const orig = el.onclick;
+  const opener = () => orig.call(el);
+  el.onclick = () => hubNavigate(opener);
+});
+/* اگر صفحه‌ای از راه دیگری هم باز شد (مثلاً با اعلان گفت‌وگو یا میان‌بر)، همان لحظه صفحه‌ای شود و عنوانش بنشیند */
+if (typeof MutationObserver === "function") {
+  const hv = $("hubView");
+  if (hv) new MutationObserver(() => {
+    if (!hv.classList.contains("hidden") && hv.innerHTML.trim() && !HUB_NAV.pageOpen) {
+      HUB_NAV.pageOpen = true;
+      hubSyncNavBar();
+      hubScrollTop();
+    } else {
+      hubSyncNavBar();
+    }
+  }).observe(hv, { childList: true, attributes: true, attributeFilter: ["class"] });
+}
+if (window.App) Object.assign(window.App, { HUB_NAV, hubNavigate, hubReplace, hubBack, hubGoHome, hubSyncNavBar });
 if (window.App) Object.assign(window.App, { IB_PLANS_STORE_KEY, IB_PLAN_RAISING, ibPlanReadAll, ibPlanWriteAll, ibPlanValidate, ibPlanSave, ibPlanDateOk, openIbPlansPage, openIbPlanForm, IB_PLAN_NEAR_DAYS, IB_PLAN_SHARE_CAP_PERCENT, ibPlanProgressNum, ibPlanShareCap, ibPlanDaysLeft, ibPlanAlerts, ibPlanAlertsAll, ibPlanActionCardHtml, ibPlanProgressHtml, ibInvestPreview, ibInvestWarnings, ibInvestValidate, ibInvestAdd, ibPlanInvestorsHtml, openIbPlanPage, IB_PLAN_DONE, IB_PLAN_SETTLE_OPTIONS, ibPlanIsDone, ibPlanReadyToComplete, ibPlanFundingSummary, ibPlanGapText, ibPlanComplete, ibPlanClose, ibPlanReopen, ibPlanSetSettlement, ibPlansDoneHtml, IB_SEED_FILES, IB_SEED_TOMAN, ibSeedNorm, ibSeedBuildPlans, ibSeedLoad, ibPlansFilter, ibPlanFilterMatch, ibPlansListHtml, ibPlansSync, ibPlansExportSheets, ibPlanPrintHtml, openPlanPrint, closePlanPrint, ibSeedLoadedBefore, ibSeedPlansFromSite, ibSeedMergePlans, ibSeedBuildWaiting, ibSeedBuildInvestors, ibAllInvestors, ibCustomersList, ibFundBankSplit, ibFundBankText, ibFixMobile, ibAutoCompletePlan, ibInvestorsReadAll, ibInvestorsWriteAll, IB_INVESTORS_KEY, ibTomanNum, ibTomanText, openIbInvestorsPage, openIbDonePlansPage, IB_PAY_SOURCES, ibWaitFundBank, ibWaitFundRaw, ibWaitLookup, todayJalaliKey, ibFormatMobile, ibMobileHtml, ibMobileStatus, faNumberWords, ibAmountWords, fitTableColumns, fitColumnWidths, scheduleTableFit, initTableFitter, ibAccessOk, applyIbAccess });
 </script>
 </body>
