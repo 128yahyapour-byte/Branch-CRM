@@ -10080,7 +10080,8 @@ async function chatSend(conv, text, opts) {
   const checked = chatValidateMessage(me, target, text);
   if (!checked.ok) return { ok: false, message: checked.message };
   const alert = Boolean(opts && opts.alert);
-  const peerName = opts && opts.peerName ? opts.peerName : "";
+  const peerName = opts && opts.peerName ? opts.peerName
+    : (String(target).startsWith("group:") ? ((chatGroupByConv(target) || {}).name || "") : "");
   const replyTo = opts && opts.replyTo ? String(opts.replyTo).slice(0, 80) : "";
   const useRemote = typeof desktop?.chatSend === "function" || SHARED.kind === "lan";
   if (useRemote) {
