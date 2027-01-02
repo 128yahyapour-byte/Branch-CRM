@@ -1135,6 +1135,8 @@ eq($("waitList").textContent.includes("مبدأ پول") && $("waitList").textCo
 eq($("waitList").textContent.includes("دسته یا طرح موردنظر"), false, "the waiting table no longer has the category or target plan column");
 eq($("waitList").textContent.includes("تاریخ ثبت"), true, "the waiting table still shows the automatic entry date");
 eq($("waitList").textContent.includes("صندوق تداوم اطمینان تمدن") && $("waitList").textContent.includes("بانک شهر"), true, "the row shows the full fund name and the bank account");
+const waitMobileCell = window.document.querySelector("#waitList .mobile-num");
+eq(!!waitMobileCell && waitMobileCell.getAttribute("dir") === "ltr" && waitMobileCell.textContent === "0912 000 0001", true, "the waiting mobile is isolated left-to-right so it never shows reversed");
 $("waitNid").value = "0099999999";
 $("waitNid").dispatchEvent(new window.Event("input"));
 $("waitName").value = "مشتری تازه";
@@ -1909,6 +1911,11 @@ eq(custPlanCells.some(t => t.includes("طرح دوم") && t.includes("30")), tru
 eq($("custSummary").textContent.includes("50 میلیون تومان"), true, "the summary totals the investments in million toman");
 eq($("custList").textContent.includes("10") && !$("custList").textContent.includes("طرح بعدی"), true, "the row shows the waiting amount without a target plan line");
 eq($("custList").textContent.includes("ملت"), true, "the row shows where the amount is paid");
+/* شماره موبایل در جدول فارسی نباید برعکس دیده شود: جهت چپ‌به‌راست جدا */
+const custMobileCell = window.document.querySelector("#custList .cust-sub .mobile-num");
+eq(!!custMobileCell && custMobileCell.getAttribute("dir") === "ltr" && custMobileCell.textContent === "0912 000 0000", true, "the customer mobile is isolated left-to-right and shown as 0912 000 0000");
+eq(App.ibMobileHtml("09358424402"), '<bdi class="mobile-num" dir="ltr">0935 842 4402</bdi>', "mobile cells carry a left-to-right isolated wrapper");
+eq(html.includes(".mobile-num { direction: ltr; unicode-bidi: isolate;"), true, "the mobile number style keeps its digits left-to-right in Persian text");
 /* طرح‌های قبلی: آخرین ستون با تعداد و آیکن نمایش؛ مشتری بدون طرح «جدید» */
 eq($("custList").textContent.includes("طرح‌های قبلی") && !$("custList").textContent.includes("طرح‌ها و مبالغ"), true, "plans and amounts moved to the last column named طرح‌های قبلی");
 const custHeads = [...window.document.querySelectorAll("#custList thead th")].map(t => t.textContent.trim());
@@ -2169,6 +2176,8 @@ let chatServerMessages = [
   { id: "c-old", from: { nid: "0922272956", name: "دوگانی" }, to: "all", text: "پیام قدیمی گروه", alert: false, at: "2025-01-01T08:00:00.000Z" }
 ];
 const chatServerOnline = [{ nid: "0922272956", name: "دوگانی", lastSeen: Date.now() }];
+let chatServerGroups = [];
+const chatGroupPosts = [];
 const chatTemplatePosts = [];
 let chatServerTemplates = [
   { id: "t-s1", text: "مشتری منتظر است" },
@@ -2188,6 +2197,37 @@ window.fetch = async (url, opts = {}) => {
     }
     return { ok: true, status: 200, json: async () => ({ ok: true, templates: chatServerTemplates }) };
   }
+  if (u === "api/chat/groups") {
+    const actor = "5729981562";
+    if ((opts.method || "GET") === "POST") {
+      const body = JSON.parse(opts.body || "{}");
+      chatGroupPosts.push(body);
+      if (body.op === "create") {
+        const members = Array.from(new Set([actor].concat(body.group && body.group.members ? body.group.members : [])));
+        const g = { id: "g" + (++chatClock) + "abcd", name: body.group.name, members, createdBy: actor, createdAt: "2025-01-01T10:00:00.000Z" };
+        chatServerGroups.push(g);
+        return { ok: true, status: 200, json: async () => ({ ok: true, group: g, message: "گروه کاری «" + g.name + "» ساخته شد." }) };
+      }
+      if (body.op === "update") {
+        const g = chatServerGroups.find(x => x.id === body.group.id);
+        if (g) { g.name = body.group.name; g.members = Array.from(new Set([actor].concat(body.group.members || []))); }
+        return { ok: true, status: 200, json: async () => ({ ok: true, group: g || null, message: "تغییرات گروه کاری ذخیره شد." }) };
+      }
+      if (body.op === "leave") {
+        const g = chatServerGroups.find(x => x.id === body.groupId);
+        if (g) g.members = g.members.filter(x => x !== actor);
+        return { ok: true, status: 200, json: async () => ({ ok: true, left: true, message: "از گروه کاری خارج شدید." }) };
+      }
+      if (body.op === "delete") {
+        const i = chatServerGroups.findIndex(x => x.id === body.groupId);
+        const nm = i >= 0 ? chatServerGroups[i].name : "";
+        if (i >= 0) chatServerGroups.splice(i, 1);
+        return { ok: true, status: 200, json: async () => ({ ok: true, deleted: true, message: "گروه کاری «" + nm + "» حذف شد." }) };
+      }
+      return { ok: true, status: 200, json: async () => ({ ok: false, message: "درخواست نامعتبر" }) };
+    }
+    return { ok: true, status: 200, json: async () => ({ ok: true, groups: chatServerGroups.filter(g => g.members.includes(actor)) }) };
+  }
   if (u.startsWith("api/chat")) {
     if ((opts.method || "GET") === "POST") {
       const body = JSON.parse(opts.body || "{}");
@@ -2197,7 +2237,8 @@ window.fetch = async (url, opts = {}) => {
       return { ok: true, status: 200, json: async () => ({ ok: true, message: msg }) };
     }
     chatCalls.push({ url: u, method: "GET" });
-    return { ok: true, status: 200, json: async () => ({ ok: true, messages: chatServerMessages, online: chatServerOnline, templates: chatServerTemplates }) };
+    const pullNid = "5729981562";
+    return { ok: true, status: 200, json: async () => ({ ok: true, messages: chatServerMessages, online: chatServerOnline, templates: chatServerTemplates, groups: chatServerGroups.filter(g => g.members.includes(pullNid)) }) };
   }
   return { ok: false, status: 404, json: async () => ({ ok: false }) };
 };
@@ -2453,6 +2494,89 @@ $("chatSide").querySelector('[data-chat-conv="all"]').click();
 eq(App.CHAT.focusMsg === "", true, "picking another conversation drops the old highlight");
 App.CHAT.messages = App.CHAT.messages.filter(m => !chatSearchAdded.some(x => x.id === m.id));
 App.chatRefreshView();
+
+/* گروه‌های کاری شعبه: ساخت با پیام تأیید، پیام گروهی، ویرایش، خروج و حذف */
+eq(App.chatValidateMessage({ nid: "5729981562" }, "group:gnotexist99", "سلام").ok, false, "posting to a group that is not there is refused");
+if (!$("chatSide") || !$("chatSearch")) App.openChatPage();
+const groupNewBtn = $("chatSide").querySelector("[data-chat-group-new]");
+eq(!!groupNewBtn, true, "the sidebar offers making a new work group");
+groupNewBtn.click();
+eq(!!$("chatGroupForm"), true, "the work group form opens");
+eq(!!$("chatGroupName"), true, "the form has a name field");
+$("chatGroupName").value = "گروه پیگیری مغایرت‌ها";
+const groupMemberBoxes = [...$("chatGroupForm").querySelectorAll("[data-group-member]")];
+eq(groupMemberBoxes.length >= 1, true, "colleagues of the branch can be picked as members");
+const groupPick = groupMemberBoxes[0];
+const groupPickNid = groupPick.getAttribute("data-group-member");
+groupPick.checked = true;
+$("chatGroupForm").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+await new Promise(r => setTimeout(r, 40));
+eq(chatGroupPosts.length, 1, "creating a group is sent to the main branch computer");
+eq(chatGroupPosts[0].op, "create", "the create operation is named");
+eq(chatGroupPosts[0].by.nid, "5729981562", "the creator is the signed-in user");
+eq(chatServerGroups.length, 1, "the group is stored on the branch server");
+eq(chatServerGroups[0].members.includes(groupPickNid), true, "picked colleagues join the group");
+eq(App.chatGroupsAll().length, 1, "the new group arrives on this device");
+const madeGroup = chatServerGroups[0];
+const groupConv = "group:" + madeGroup.id;
+eq(App.CHAT.active, groupConv, "the new group conversation opens at once");
+eq($("chatHead").textContent.includes("گروه پیگیری مغایرت‌ها"), true, "the conversation header names the group");
+eq($("chatHead").textContent.includes("گروه کاری"), true, "the header marks it as a work group");
+eq($("chatSide").textContent.includes("گروه‌های کاری"), true, "the sidebar lists work groups");
+eq($("chatSide").querySelector('[data-chat-conv="' + groupConv + '"]') !== null, true, "the group has its own conversation entry");
+eq($("chatHint").textContent.includes("ساخته شد"), true, "creating the group shows a clear confirmation");
+eq(!!$("chatGroupEdit") && !!$("chatGroupDelete"), true, "the creator can edit or delete the group");
+$("chatInput").value = "سلام به گروه";
+$("chatCompose").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+await new Promise(r => setTimeout(r, 40));
+const groupMsgPost = chatCalls.filter(c => c.method === "POST" && c.body.to === groupConv).pop();
+eq(!!groupMsgPost, true, "a group message is addressed to the group");
+eq(groupMsgPost.body.toName, "گروه پیگیری مغایرت‌ها", "the group name travels with the message");
+eq(chatServerMessages.some(m => m.to === groupConv && m.text === "سلام به گروه"), true, "the group message is kept on the server");
+eq($("chatThread").textContent.includes("سلام به گروه"), true, "the group message shows in the group conversation");
+eq(App.chatMessagesFor(groupConv, App.CHAT.messages, "5729981562").some(m => m.text === "سلام به گروه"), true, "group messages belong to the group conversation");
+eq(App.chatMessagesFor("all", App.CHAT.messages, "5729981562").some(m => m.text === "سلام به گروه"), false, "a group message is not mixed into the whole-branch conversation");
+/* ویرایش: تغییر نام و عضوها فقط توسط سازنده */
+$("chatGroupEdit").click();
+eq(!!$("chatGroupForm"), true, "the edit form opens for the creator");
+eq($("chatGroupName").value, "گروه پیگیری مغایرت‌ها", "editing starts with the current name");
+$("chatGroupName").value = "گروه پیگیری دوم";
+$("chatGroupForm").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+await new Promise(r => setTimeout(r, 40));
+eq(chatGroupPosts.some(p => p.op === "update"), true, "editing a group reaches the server");
+eq(chatServerGroups[0].name, "گروه پیگیری دوم", "the new name is stored on the server");
+eq($("chatHead").textContent.includes("گروه پیگیری دوم"), true, "the header shows the new name");
+eq($("chatHint").textContent.includes("ذخیره شد"), true, "editing shows a clear confirmation");
+eq(App.chatMessagesFor(groupConv, App.CHAT.messages, "5729981562").some(m => m.text === "سلام به گروه"), true, "earlier group messages stay after the edit");
+/* عضو غیرسازنده: خروج از گروه با تأیید؛ عضوی که در گروه نیست پیام نمی‌فرستد */
+App.CHAT.groups = App.chatGroupsAll().concat([{ id: "gother1234", name: "گروه دیگران", members: ["0922272956"], createdBy: "0922272956", createdAt: "" }]);
+eq(App.chatValidateMessage({ nid: "5729981562" }, "group:gother1234", "سلام").ok, false, "a non-member cannot post to a group");
+App.CHAT.groups = App.chatGroupsAll().map(g => g.id === madeGroup.id ? Object.assign({}, g, { createdBy: "0922272956" }) : g);
+App.chatRefreshView();
+eq(!!$("chatGroupLeave"), true, "a plain member is offered leaving the group");
+const oldChatConfirm = window.confirm;
+window.confirm = () => true;
+$("chatGroupLeave").click();
+await new Promise(r => setTimeout(r, 40));
+eq(chatGroupPosts.some(p => p.op === "leave"), true, "leaving a group is sent to the server");
+eq(chatServerGroups[0].members.includes("5729981562"), false, "the member is removed from the group on the server");
+eq(App.CHAT.active, "all", "after leaving, the whole-branch conversation opens");
+eq($("chatHint").textContent.includes("خارج شدید"), true, "leaving shows a clear confirmation");
+/* حذف گروه توسط سازنده؛ پیام‌های قبلی گروه پاک نمی‌شوند */
+chatServerGroups[0].members.push("5729981562");
+await App.chatSync();
+App.CHAT.groups = App.chatGroupsAll().map(g => g.id === madeGroup.id ? Object.assign({}, g, { createdBy: "5729981562", members: ["5729981562", "0922272956"] }) : g);
+App.chatSetActive(groupConv);
+eq(!!$("chatGroupDelete"), true, "the creator is offered deleting the group");
+$("chatGroupDelete").click();
+await new Promise(r => setTimeout(r, 40));
+window.confirm = oldChatConfirm;
+eq(chatGroupPosts.some(p => p.op === "delete"), true, "deleting a group is confirmed and sent to the server");
+eq(chatServerGroups.length, 0, "the group is gone from the branch server");
+eq(chatServerMessages.some(m => m.to === groupConv), true, "the group's earlier messages are kept on the server");
+eq($("chatHint").textContent.includes("حذف شد"), true, "deleting shows a clear confirmation");
+App.CHAT.groups = [];
+App.chatSetActive("all");
 
 /* بدون سرور شعبه، پیام‌ها محلی می‌مانند */
 window.localStorage.removeItem("gozareshgiri-chat-local");

@@ -2132,6 +2132,8 @@
     .field-hint { font-size: 12.5px; color: var(--ink-2); margin-top: 4px; min-height: 18px; font-weight: 400; }
     .field-hint.bad { color: var(--bad); font-weight: 700; }
     .amount-words { font-size: 13px; color: var(--teal-deep); margin-top: 4px; min-height: 18px; font-weight: 700; }
+    /* شماره همراه همیشه چپ‌به‌راست و جدا از متن فارسی نمایش داده می‌شود */
+    .mobile-num { direction: ltr; unicode-bidi: isolate; display: inline-block; font-variant-numeric: tabular-nums; white-space: nowrap; }
     /* نام طرح با آیکن‌های ویرایش و بسته‌شدن، درصد پیشرفت و نشان بسته‌شدن */
     .plan-name-cell { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .plan-list .wrap .plan-name-cell button.plan-name-btn { width: auto; flex: 1 1 auto; }
@@ -2257,6 +2259,16 @@
   .chat-hit-text { display: block; font-size: 12.5px; line-height: 1.8; margin-top: 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
   .chat-msg.chat-focus { outline: 3px solid #d99a1c; outline-offset: 2px; animation: chatFocus 1.4s ease-out 1; }
   @keyframes chatFocus { 0% { background-color: #fdf0c4; } 100% { background-color: inherit; } }
+  /* ---------- گروه‌های کاری شعبه ---------- */
+  .chat-head-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .chat-group-new { display: flex; align-items: center; gap: 6px; width: 100%; justify-content: center; margin-top: 4px; border-radius: 12px; padding: 7px 10px; font-size: 12px; }
+  .chat-group-new .ic { width: 15px; height: 15px; }
+  .chat-group-panel { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 8px 0 2px; }
+  .chat-group-form h4 { margin: 0 0 6px; font-size: 14px; color: var(--teal-deep); }
+  .chat-group-members { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .chat-group-member { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 12.5px; background: #f6faf9; cursor: pointer; }
+  .chat-group-member input { margin: 0; }
+  .chat-group-member:has(input:checked) { background: #e4f4ef; border-color: #b9e0d4; color: var(--teal-deep); font-weight: 700; }
   .chat-reply-btn { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; color: var(--teal-deep); font: inherit; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px; cursor: pointer; margin-inline-start: auto; min-height: 22px; }
   .chat-reply-btn .ic { width: 13px; height: 13px; }
   .chat-reply-btn:hover { background: rgba(14,122,99,.12); }
@@ -2353,6 +2365,7 @@
   <symbol id="i-vault" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="12" cy="12" r="3.2"/><path d="M12 6.2v2.6M12 15.2v2.6M6.2 12h2.6M15.2 12h2.6"/></symbol>
   <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2.5 9.3a2.7 2.7 0 0 1 0 5.4v2.1A2.2 2.2 0 0 0 4.7 19h14.6a2.2 2.2 0 0 0 2.2-2.2v-2.1a2.7 2.7 0 0 1 0-5.4V7.2A2.2 2.2 0 0 0 19.3 5H4.7a2.2 2.2 0 0 0-2.2 2.2v2.1Z"/><path d="M13.5 5.5v2M13.5 16.5v2M13.5 11v2"/></symbol>
   <symbol id="i-userplus" viewBox="0 0 24 24"><circle cx="9.5" cy="8" r="3.4"/><path d="M4 20c.5-3.4 3-5.4 5.5-5.4s5 2 5.5 5.4"/><path d="M18.5 8v6M15.5 11h6"/></symbol>
+  <symbol id="i-team" viewBox="0 0 24 24"><circle cx="12" cy="7.2" r="2.7"/><circle cx="5.4" cy="9.4" r="2"/><circle cx="18.6" cy="9.4" r="2"/><path d="M7.4 19.4c.4-3 2.3-4.9 4.6-4.9s4.2 1.9 4.6 4.9"/><path d="M2.4 18.4c.3-1.9 1.4-3.1 3-3.4"/><path d="M21.6 18.4c-.3-1.9-1.4-3.1-3-3.4"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 20c.6-3.6 3.2-5.6 6.5-5.6s5.9 2 6.5 5.6"/></symbol>
   <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.5-3.2 2.7-5 5.5-5s5 1.8 5.5 5"/><path d="M15.8 5.6a3.2 3.2 0 0 1 0 5.9"/><path d="M17.3 14.8c1.6.7 2.7 2.1 3.2 4.2"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.2 2.9 19.3h18.2L12 4.2Z"/><path d="M12 10v4.2"/><path d="M12 16.9v.01"/></symbol>
@@ -6724,7 +6737,7 @@ $("hubWait").onclick = () => {
       const fb = ibWaitFundBank(r);
       return [
         escHtml(dateText ? pDigits(dateText) : "—"),
-        escHtml(r.name), nidCell(r.nid), escHtml(mobile ? ibFormatMobile(mobile) : "—"), fmtRec(r),
+        escHtml(r.name), nidCell(r.nid), mobile ? ibMobileHtml(mobile) : "—", fmtRec(r),
         escHtml(fb.fund || "—"), escHtml(fb.bank || "—"),
         escHtml(r.note || "—"),
         done ? '<span class="tag-ok">منتقل شد' + (r.planName ? " — " + escHtml(r.planName) : "") + (r.transferredAt ? " · " + escHtml(r.transferredAt) : "") + "</span>"
@@ -7683,6 +7696,8 @@ const ibFormatMobile = v => {
   const d = ibFixMobile(v);
   return /^09\d{9}$/.test(d) ? d.slice(0, 4) + " " + d.slice(4, 7) + " " + d.slice(7) : String(v == null ? "" : v).trim();
 };
+/* شماره همراه در جدول‌های فارسی نباید به‌خاطر جهت راست‌به‌چپ برعکس دیده شود؛ با جهت چپ‌به‌راست جدا می‌شود */
+const ibMobileHtml = v => '<bdi class="mobile-num" dir="ltr">' + escHtml(ibFormatMobile(v)) + "</bdi>";
 /* بررسی هوشمند شماره همراه: فاصله و خط تیره، +98 و 0098 و شروع با ۹، طول، پیش‌شماره و ارقام تکراری */
 const ibMobileStatus = v => {
   const raw = String(v == null ? "" : v).trim();
@@ -8850,7 +8865,7 @@ function ibPlanInvestorsHtml(plan) {
   const list = raw.slice().sort((a, b) => String((b && b.date) || "").localeCompare(String((a && a.date) || "")));
   const rows = list.map(it => [
     escHtml(String((it && it.date) || "—").replace(/\d/g, n => "۰۱۲۳۴۵۶۷۸۹"[n])),
-    escHtml((it && it.name) || "—"), nidCell((it && it.nid) || ""), escHtml(ibFixMobile(it && it.mobile) ? ibFormatMobile(it.mobile) : "—"),
+    escHtml((it && it.name) || "—"), nidCell((it && it.nid) || ""), ibFixMobile(it && it.mobile) ? ibMobileHtml(it.mobile) : "—",
     ibTomanNum(it && it.amount), Number(it && it.freeAmount) > 0 ? ibTomanNum(it.freeAmount) : "—",
     escHtml(ibFundBankText(it && it.fund) || "—"), escHtml((it && it.note) || "—")
   ]);
@@ -9225,7 +9240,7 @@ function openIbInvestorsPage() {
         (c.banks.length ? (c.funds.length ? "<br>" : "") + "واریز به: " + escHtml(c.banks.join("، ")) : "") || "—";
       return [
         escHtml(c.lastDate ? pDigits(c.lastDate) : "—"),
-        escHtml(c.name || "—") + (c.mobile ? '<div class="cust-sub">' + escHtml(ibFormatMobile(c.mobile)) + "</div>" : ""),
+        escHtml(c.name || "—") + (c.mobile ? '<div class="cust-sub">' + ibMobileHtml(c.mobile) + "</div>" : ""),
         c.nid ? nidCell(c.nid) : "—",
         ibTomanNum(c.total), c.free > 0 ? ibTomanNum(c.free) : "—",
         c.waiting > 0 ? ibTomanNum(c.waiting) : "—",
@@ -9362,7 +9377,7 @@ function ibPlanPrintHtml(plan) {
   for (const it of list) {
     h += "<tr><td>" + escHtml(String((it && it.date) || "—").replace(/\d/g, n => "۰۱۲۳۴۵۶۷۸۹"[n])) + "</td>" +
       "<td>" + escHtml((it && it.name) || "—") + "</td><td>" + escHtml(digits(it && it.nid) || "—") + "</td>" +
-      "<td>" + escHtml(ibFixMobile(it && it.mobile) ? ibFormatMobile(it.mobile) : "—") + "</td>" +
+      "<td>" + (ibFixMobile(it && it.mobile) ? ibMobileHtml(it.mobile) : "—") + "</td>" +
       '<td class="num">' + ibTomanNum(it && it.amount) + "</td>" +
       '<td class="num">' + (Number(it && it.freeAmount) > 0 ? ibTomanNum(it.freeAmount) : "—") + "</td>" +
       "<td>" + escHtml(ibFundBankText(it && it.fund) || "—") + "</td>" +
@@ -9553,7 +9568,7 @@ const CHAT = {
   active: "all", pageOpen: false, syncing: false, timer: null, meNid: "",
   detectAt: 0, titleBase: null, lastUnread: 0, replyTo: "",
   templates: null, quickManage: false, quickEditing: "", renderQuickList: null, renderQuickEditor: null,
-  renderSide: null, renderHead: null, renderThread: null, focusMsg: ""
+  renderSide: null, renderHead: null, renderThread: null, focusMsg: "", groups: []
 };
 /* کد ملی ۱۰ رقمی گفت‌وگو؛ اگر صفر اول در دادهٔ قدیمی افتاده باشد برمی‌گردد */
 const chatNid = v => {
@@ -9561,10 +9576,18 @@ const chatNid = v => {
   if (!d) return "";
   return d.length === 9 ? "0" + d : d;
 };
+/* شناسهٔ گفت‌وگو: «all»، کد ملی همکار یا «group:g…» برای گروه کاری */
+const chatGroupIdOk = v => /^group:g[a-z0-9]{4,30}$/i.test(String(v == null ? "" : v));
+const chatToOf = v => {
+  const s = String(v == null ? "" : v).trim();
+  if (s === "all") return "all";
+  if (chatGroupIdOk(s)) return s.toLowerCase();
+  return chatNid(s) || "all";
+};
 const chatNormalizeMessage = m => {
   if (!m || !m.from || typeof m.text !== "string") return null;
   const fromNid = chatNid(m.from.nid);
-  const to = m.to === "all" ? "all" : (chatNid(m.to) || "all");
+  const to = chatToOf(m.to);
   return Object.assign({}, m, {
     from: Object.assign({}, m.from, { nid: fromNid }),
     to,
@@ -9581,6 +9604,7 @@ const chatMe = () => {
 const chatConversationOf = (m, meNid) => {
   if (!m || !m.from) return "";
   if (m.to === "all") return "all";
+  if (String(m.to || "").startsWith("group:")) return String(m.to).toLowerCase();
   const me = chatNid(meNid), from = chatNid(m.from.nid);
   return from === me ? chatNid(m.to) : from;
 };
@@ -9628,6 +9652,204 @@ const chatLocalRead = () => {
 const chatLocalWrite = list => {
   try { localStorage.setItem(CHAT_LOCAL_KEY, JSON.stringify((list || []).slice(-500))); } catch { /* حافظه در دسترس نیست */ }
 };
+/* ---------- گروه‌های کاری شعبه: ساخت، ویرایش نام و اعضا، خروج عضو و حذف ---------- */
+const CHAT_GROUPS_LOCAL_KEY = "gozareshgiri-chat-groups";
+const chatGroupNormalize = g => {
+  if (!g || typeof g !== "object") return null;
+  const id = String(g.id || "").trim().toLowerCase().replace(/^group:/, "");
+  const name = String(g.name == null ? "" : g.name).replace(/\s+/g, " ").trim().slice(0, 60);
+  if (!/^g[a-z0-9]{4,30}$/.test(id) || !name) return null;
+  const members = [];
+  for (const x of (Array.isArray(g.members) ? g.members : [])) {
+    const nid = chatNid(x);
+    if (nid && !members.includes(nid)) members.push(nid);
+  }
+  const createdBy = chatNid(g.createdBy);
+  if (createdBy && !members.includes(createdBy)) members.unshift(createdBy);
+  if (!members.length) return null;
+  return { id, name, members, createdBy, createdAt: String(g.createdAt || "").slice(0, 40) };
+};
+const chatLocalGroupsRead = () => {
+  try {
+    const v = JSON.parse(localStorage.getItem(CHAT_GROUPS_LOCAL_KEY) || "[]");
+    return Array.isArray(v) ? v.map(chatGroupNormalize).filter(Boolean) : [];
+  } catch { return []; }
+};
+const chatLocalGroupsWrite = list => {
+  try { localStorage.setItem(CHAT_GROUPS_LOCAL_KEY, JSON.stringify((list || []).map(chatGroupNormalize).filter(Boolean))); } catch { /* حافظه در دسترس نیست */ }
+};
+const chatGroupsAll = () => (Array.isArray(CHAT.groups) ? CHAT.groups : []);
+const chatGroupByConv = conv => chatGroupsAll().find(g => g && "group:" + g.id === String(conv || "").toLowerCase()) || null;
+const chatMyGroups = me => (me ? chatGroupsAll().filter(g => g && g.members.includes(me.nid)) : []);
+/* عملیات گروه کاری روی همین دستگاه (وقتی سرور رایانهٔ اصلی در دسترس نیست) */
+function chatGroupLocalOp(body) {
+  const me = chatMe();
+  const actor = me ? me.nid : "";
+  const op = String((body && body.op) || "");
+  const list = chatGroupsAll().map(g => Object.assign({}, g));
+  const cleanName = v => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, 60);
+  const cleanMembers = raw => {
+    const out = [];
+    for (const x of (Array.isArray(raw) ? raw : [])) {
+      const nid = chatNid(x);
+      if (nid && !out.includes(nid)) out.push(nid);
+    }
+    if (actor && !out.includes(actor)) out.unshift(actor);
+    return out;
+  };
+  if (op === "create") {
+    const name = cleanName(body && body.group && body.group.name);
+    if (!name) return { ok: false, message: "نام گروه کاری را وارد کنید." };
+    const members = cleanMembers(body && body.group && body.group.members);
+    if (members.length < 2) return { ok: false, message: "دست‌کم یک همکار دیگر را هم عضو گروه کنید." };
+    const group = { id: "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, members, createdBy: actor, createdAt: new Date().toISOString() };
+    list.push(group);
+    CHAT.groups = list;
+    chatLocalGroupsWrite(list);
+    return { ok: true, group, message: "گروه کاری «" + name + "» ساخته شد." };
+  }
+  if (op === "update") {
+    const id = String((body && body.group && body.group.id) || "").toLowerCase().replace(/^group:/, "");
+    const g = list.find(x => x && x.id === id);
+    if (!g) return { ok: false, message: "گروه کاری پیدا نشد." };
+    if (g.createdBy !== actor) return { ok: false, message: "فقط سازندهٔ گروه می‌تواند اعضا و نام آن را تغییر دهد." };
+    const name = body && body.group && body.group.name != null ? cleanName(body.group.name) : g.name;
+    if (!name) return { ok: false, message: "نام گروه کاری را وارد کنید." };
+    const members = cleanMembers(body && body.group && Array.isArray(body.group.members) ? body.group.members : g.members);
+    if (members.length < 2) return { ok: false, message: "دست‌کم یک همکار دیگر باید عضو گروه بماند." };
+    g.name = name;
+    g.members = members;
+    CHAT.groups = list;
+    chatLocalGroupsWrite(list);
+    return { ok: true, group: g, message: "تغییرات گروه کاری «" + name + "» ذخیره شد." };
+  }
+  if (op === "leave") {
+    const id = String((body && (body.groupId || (body.group && body.group.id))) || "").toLowerCase().replace(/^group:/, "");
+    const i = list.findIndex(x => x && x.id === id);
+    if (i < 0) return { ok: false, message: "گروه کاری پیدا نشد." };
+    const g = list[i];
+    if (!g.members.includes(actor)) return { ok: false, message: "شما عضو این گروه کاری نیستید." };
+    g.members = g.members.filter(x => x !== actor);
+    const nm = g.name;
+    if (!g.members.length) list.splice(i, 1);
+    CHAT.groups = list;
+    chatLocalGroupsWrite(list);
+    return { ok: true, left: true, message: "از گروه کاری «" + nm + "» خارج شدید." };
+  }
+  if (op === "delete") {
+    const id = String((body && (body.groupId || (body.group && body.group.id))) || "").toLowerCase().replace(/^group:/, "");
+    const i = list.findIndex(x => x && x.id === id);
+    if (i < 0) return { ok: false, message: "گروه کاری پیدا نشد." };
+    if (list[i].createdBy !== actor) return { ok: false, message: "فقط سازندهٔ گروه می‌تواند آن را حذف کند." };
+    const nm = list[i].name;
+    list.splice(i, 1);
+    CHAT.groups = list;
+    chatLocalGroupsWrite(list);
+    return { ok: true, deleted: true, message: "گروه کاری «" + nm + "» حذف شد." };
+  }
+  return { ok: false, message: "درخواست گروه کاری نامعتبر است." };
+}
+/* ذخیرهٔ گروه کاری روی رایانهٔ اصلی شعبه (پوستهٔ ویندوزی یا سرور شبکه)؛ در حالت محلی روی همین دستگاه */
+async function chatGroupsSave(body) {
+  const me = chatMe();
+  if (!me) return { ok: false, message: "برای گروه کاری ابتدا با کد ملی وارد شوید." };
+  const payload = Object.assign({}, body, { by: { nid: me.nid, name: me.name } });
+  if (typeof desktop?.chatGroups === "function") {
+    try {
+      const r = await desktop.chatGroups(payload);
+      return r && typeof r === "object" ? r : { ok: false, message: "عملیات گروه کاری ممکن نشد." };
+    } catch { return { ok: false, message: "ارتباط با رایانهٔ اصلی شعبه برقرار نشد." }; }
+  }
+  if (SHARED.kind === "lan" && typeof fetch === "function") {
+    try {
+      const r = await fetch("api/chat/groups", {
+        method: "POST", cache: "no-store", headers: { "content-type": "application/json" }, body: JSON.stringify(payload)
+      });
+      let j = null;
+      try { j = await r.json(); } catch { j = null; }
+      return j && typeof j === "object" ? j : { ok: false, message: "عملیات گروه کاری ممکن نشد." };
+    } catch { return { ok: false, message: "ارتباط با رایانهٔ اصلی شعبه برقرار نشد." }; }
+  }
+  return chatGroupLocalOp(payload);
+}
+/* پیام کوتاه نتیجهٔ کار گروه کاری در نوار پیام صفحهٔ گفت‌وگو */
+function chatFlash(text, failed) {
+  const hint = $("chatHint");
+  if (hint) { hint.className = "chat-hint" + (failed ? " error" : ""); hint.textContent = text || ""; }
+}
+/* فهرست همکاران شعبه برای عضویت در گروه کاری */
+function chatGroupMemberOptions(selected, me) {
+  const map = new Map();
+  for (const [nid, name] of Object.entries(EXPERT_NAMES || {})) {
+    const k = chatNid(nid);
+    if (k && k !== me.nid && name) map.set(k, String(name));
+  }
+  for (const c of chatColleagues(me, CHAT.messages)) if (c && c.nid && c.nid !== me.nid && !map.has(c.nid)) map.set(c.nid, c.name);
+  const chosen = Array.isArray(selected) ? selected : [];
+  const html = [...map.entries()].sort((a, b) => a[1].localeCompare(b[1], "fa")).map(([nid, name]) =>
+    '<label class="chat-group-member"><input type="checkbox" data-group-member="' + escAttr(nid) + '"' + (chosen.includes(nid) ? " checked" : "") + "><span>" + escHtml(name) + "</span></label>").join("");
+  return html || '<p class="hub-note">همکاری در فهرست شعبه نیست.</p>';
+}
+let chatGroupEditing = "";
+/* فرم ساخت یا ویرایش گروه کاری: نام دلخواه و انتخاب همکاران از فهرست شعبه */
+function chatGroupOpen(group) {
+  const el = $("chatGroupPanel");
+  const me = chatMe();
+  if (!el) return;
+  if (!me) { chatFlash("برای گروه کاری ابتدا با کد ملی وارد شوید.", true); return; }
+  const existing = group && group.id ? group : null;
+  chatGroupEditing = existing ? existing.id : "";
+  el.classList.remove("hidden");
+  el.innerHTML = '<form id="chatGroupForm" class="chat-group-form" novalidate>' +
+    "<h4>" + (existing ? "ویرایش گروه کاری «" + escHtml(existing.name) + "»" : "گروه کاری جدید") + "</h4>" +
+    '<p class="hub-note">' + (existing
+      ? "نام گروه را عوض کنید و عضو اضافه یا حذف کنید؛ پیام‌های قبلی گروه سر جای خودشان می‌مانند."
+      : "نام گروه را بنویسید و همکارانی را که باید پیام‌های این گروه را ببینند انتخاب کنید؛ فقط اعضای گروه پیام‌ها و اعلان‌های گروه را می‌بینند.") + "</p>" +
+    '<div class="scope-fields"><div class="plan-wide"><label class="field" for="chatGroupName">نام گروه کاری</label>' +
+    '<input class="control" id="chatGroupName" type="text" maxlength="60" autocomplete="off" spellcheck="false" value="' + escAttr(existing ? existing.name : "") + '" placeholder="مثلاً گروه پیگیری مغایرت‌ها"></div></div>' +
+    '<div class="chat-group-members" role="group" aria-label="اعضای گروه کاری"><div class="chat-side-title">اعضای گروه (شما هم عضو هستید)</div>' + chatGroupMemberOptions(existing ? existing.members : [], me) + "</div>" +
+    '<div class="actions"><button type="submit">' + (existing ? "ذخیرهٔ تغییرات" : "ساخت گروه") + '</button><button type="button" class="secondary" id="chatGroupCancel">انصراف</button></div>' +
+    '<div id="chatGroupMsg" class="feedback" aria-live="polite"></div></form>';
+  $("chatGroupCancel").onclick = () => { el.classList.add("hidden"); el.innerHTML = ""; chatGroupEditing = ""; };
+  $("chatGroupForm").onsubmit = async e => {
+    e.preventDefault();
+    const name = $("chatGroupName").value;
+    const members = [...el.querySelectorAll("[data-group-member]")].filter(x => x.checked).map(x => x.getAttribute("data-group-member"));
+    const editing = chatGroupEditing ? chatGroupsAll().find(g => g.id === chatGroupEditing) : null;
+    const out = await chatGroupsSave(editing ? { op: "update", group: { id: editing.id, name, members } } : { op: "create", group: { name, members } });
+    if (!out || !out.ok) { feedback("chatGroupMsg", (out && out.message) || "ثبت گروه کاری ممکن نشد.", true); return; }
+    el.classList.add("hidden");
+    el.innerHTML = "";
+    chatGroupEditing = "";
+    await chatSync().catch(() => {});
+    const g = out.group || chatGroupsAll().find(x => x.name === String(name).replace(/\s+/g, " ").trim());
+    if (g && g.id) chatSetActive("group:" + g.id);
+    chatFlash(out.message || "گروه کاری ذخیره شد.");
+  };
+  const inp = $("chatGroupName");
+  if (inp && typeof inp.focus === "function") inp.focus();
+}
+/* حذف گروه کاری (سازنده) و خروج از گروه (هر عضو) با پیام تأیید روشن */
+async function chatGroupDelete(group) {
+  if (!group || !group.id) return;
+  if (typeof confirm === "function" && !confirm("گروه کاری «" + group.name + "» حذف شود؟ پیام‌های قبلی آن پاک نمی‌شود.")) return;
+  const wasActive = CHAT.active === "group:" + group.id;
+  const out = await chatGroupsSave({ op: "delete", groupId: group.id });
+  if (!out || !out.ok) { chatFlash((out && out.message) || "حذف گروه کاری ممکن نشد.", true); return; }
+  await chatSync().catch(() => {});
+  if (wasActive) chatSetActive("all"); else chatRefreshView();
+  chatFlash(out.message || "گروه کاری حذف شد.");
+}
+async function chatGroupLeave(group) {
+  if (!group || !group.id) return;
+  if (typeof confirm === "function" && !confirm("از گروه کاری «" + group.name + "» خارج شوید؟")) return;
+  const wasActive = CHAT.active === "group:" + group.id;
+  const out = await chatGroupsSave({ op: "leave", groupId: group.id });
+  if (!out || !out.ok) { chatFlash((out && out.message) || "خروج از گروه ممکن نشد.", true); return; }
+  await chatSync().catch(() => {});
+  if (wasActive) chatSetActive("all"); else chatRefreshView();
+  chatFlash(out.message || "از گروه کاری خارج شدید.");
+}
 /* ---------- پیام‌های آمادهٔ شعبه ---------- */
 const chatTemplatesSanitize = list => {
   const out = [];
@@ -9800,8 +10022,14 @@ async function chatQuickDelete(id) {
 /* اعتبارسنجی پیام: کاربر واردشده، گیرندهٔ درست و متن غیرخالی تا ۲۰۰۰ نویسه */
 function chatValidateMessage(me, conv, text) {
   if (!me || !/^\d{10}$/.test(String(me.nid || ""))) return { ok: false, message: "برای گفت‌وگو ابتدا با کد ملی وارد شوید." };
-  const to = conv === "all" ? "all" : chatNid(conv);
-  if (to !== "all" && !/^\d{10}$/.test(to)) return { ok: false, message: "گیرندهٔ پیام مشخص نیست." };
+  const raw = String(conv == null ? "" : conv).trim();
+  const to = raw === "all" ? "all" : (chatGroupIdOk(raw) ? raw.toLowerCase() : chatNid(raw));
+  if (to !== "all" && !/^\d{10}$/.test(to) && !to.startsWith("group:")) return { ok: false, message: "گیرندهٔ پیام مشخص نیست." };
+  if (to.startsWith("group:")) {
+    const g = chatGroupByConv(to);
+    if (!g) return { ok: false, message: "گروه کاری پیدا نشد." };
+    if (!g.members.includes(chatNid(me.nid))) return { ok: false, message: "شما عضو این گروه کاری نیستید." };
+  }
   const t = String(text == null ? "" : text).replace(/\r\n/g, "\n").trim();
   if (!t) return { ok: false, message: "متن پیام را بنویسید." };
   if (t.length > CHAT_TEXT_MAX) return { ok: false, message: "پیام نباید بیشتر از " + fa(CHAT_TEXT_MAX) + " نویسه باشد." };
@@ -9810,17 +10038,18 @@ function chatValidateMessage(me, conv, text) {
 async function chatRemotePull(me) {
   if (typeof desktop?.chatPull === "function") {
     const r = await desktop.chatPull({ nid: me.nid, name: me.name });
-    if (r && r.ok) return { messages: Array.isArray(r.messages) ? r.messages : [], online: Array.isArray(r.online) ? r.online : [], templates: Array.isArray(r.templates) ? r.templates : undefined, mode: "desktop" };
+    if (r && r.ok) return { messages: Array.isArray(r.messages) ? r.messages : [], online: Array.isArray(r.online) ? r.online : [], templates: Array.isArray(r.templates) ? r.templates : undefined, groups: Array.isArray(r.groups) ? r.groups : undefined, mode: "desktop" };
     throw new Error((r && r.message) || "chat-pull-failed");
   }
   if (typeof fetch === "function") {
     const r = await sharedFetch("api/chat?nid=" + encodeURIComponent(me.nid) + "&name=" + encodeURIComponent(me.name), null, 6000);
-    if (r && r.ok) return { messages: Array.isArray(r.messages) ? r.messages : [], online: Array.isArray(r.online) ? r.online : [], templates: Array.isArray(r.templates) ? r.templates : undefined, mode: "lan" };
+    if (r && r.ok) return { messages: Array.isArray(r.messages) ? r.messages : [], online: Array.isArray(r.online) ? r.online : [], templates: Array.isArray(r.templates) ? r.templates : undefined, groups: Array.isArray(r.groups) ? r.groups : undefined, mode: "lan" };
   }
   throw new Error("chat-unreachable");
 }
 async function chatRemoteSend(me, conv, text, alert, peerName, replyTo) {
-  const to = conv === "all" ? "all" : chatNid(conv);
+  const raw = String(conv == null ? "" : conv).trim();
+  const to = raw === "all" ? "all" : (chatGroupIdOk(raw) ? raw.toLowerCase() : chatNid(raw));
   const payload = {
     from: { nid: me.nid, name: me.name },
     to,
@@ -9846,7 +10075,8 @@ async function chatRemoteSend(me, conv, text, alert, peerName, replyTo) {
 }
 async function chatSend(conv, text, opts) {
   const me = chatMe();
-  const target = conv === "all" ? "all" : chatNid(conv);
+  const convRaw = String(conv == null ? "" : conv).trim();
+  const target = convRaw === "all" ? "all" : (chatGroupIdOk(convRaw) ? convRaw.toLowerCase() : chatNid(convRaw));
   const checked = chatValidateMessage(me, target, text);
   if (!checked.ok) return { ok: false, message: checked.message };
   const alert = Boolean(opts && opts.alert);
@@ -9870,7 +10100,8 @@ async function chatSend(conv, text, opts) {
   }
   const msg = {
     id: "c-local-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7),
-    from: { nid: me.nid, name: me.name }, to: target, toName: target === "all" ? "" : peerName,
+    from: { nid: me.nid, name: me.name }, to: target,
+    toName: target === "all" ? "" : (target.startsWith("group:") ? ((chatGroupByConv(target) || {}).name || peerName) : peerName),
     text: checked.text, alert, replyTo, at: new Date().toISOString()
   };
   const list = chatLocalRead();
@@ -9898,7 +10129,10 @@ function chatShowToast(m, conv) {
   const title = document.createElement("b");
   title.textContent = (m.alert ? "اعلان از " : "پیام تازه از ") + fromName;
   const body = document.createElement("span");
-  body.textContent = (m.to !== "all" ? "پیام خصوصی · " : "") + String(m.text || "").replace(/\s+/g, " ").slice(0, 140);
+  const scope = String(m.to || "").startsWith("group:")
+    ? "گروه کاری «" + ((chatGroupByConv(m.to) || {}).name || m.toName || "گروه کاری") + "» · "
+    : (m.to !== "all" ? "پیام خصوصی · " : "");
+  body.textContent = scope + String(m.text || "").replace(/\s+/g, " ").slice(0, 140);
   el.appendChild(title);
   el.appendChild(body);
   const open = () => { try { el.remove(); } catch { /* حذف شده */ } openChatPage(); chatSetActive(conv); };
@@ -9978,7 +10212,8 @@ function chatShowBanner(m, conv) {
   tag.className = "chat-banner-tag";
   tag.textContent = m.alert ? "اعلان فوری" : "پیام تازه";
   const who = document.createElement("b");
-  who.textContent = fromName + (m.to !== "all" ? " (خصوصی)" : "");
+  const groupName = String(m.to || "").startsWith("group:") ? ((chatGroupByConv(m.to) || {}).name || m.toName || "گروه کاری") : "";
+  who.textContent = fromName + (groupName ? " (گروه کاری " + groupName + ")" : (m.to !== "all" ? " (خصوصی)" : ""));
   const txt = document.createElement("span");
   txt.className = "chat-banner-text";
   txt.textContent = String(m.text || "").replace(/\s+/g, " ").slice(0, 180);
@@ -10000,7 +10235,8 @@ function chatRequestNotifyPermission() {
 /* اعلان بیرون برنامه: در پوستهٔ ویندوزی با اعلان ویندوز، در مرورگر با Notification (اگر کاربر اجازه داده باشد) */
 function chatOsNotify(m, conv) {
   const fromName = (m.from && m.from.name) || "همکار";
-  const title = (m.alert ? "اعلان از " : "پیام تازه از ") + fromName;
+  const groupName = String(m.to || "").startsWith("group:") ? ((chatGroupByConv(m.to) || {}).name || m.toName || "گروه کاری") : "";
+  const title = (m.alert ? "اعلان از " : "پیام تازه از ") + fromName + (groupName ? " · " + groupName : "");
   const body = String(m.text || "").replace(/\s+/g, " ").slice(0, 220);
   if (typeof desktop?.chatNotify === "function") {
     Promise.resolve(desktop.chatNotify({ title, body })).catch(() => {});
@@ -10034,7 +10270,7 @@ function chatColleagues(me, messages) {
   };
   for (const u of CHAT.online || []) add(u && u.nid, u && u.name, true);
   for (const m of messages || []) {
-    if (!m || !m.from || m.to === "all") continue;
+    if (!m || !m.from || m.to === "all" || String(m.to || "").startsWith("group:")) continue;
     if (String(m.from.nid || "") !== me.nid) add(m.from.nid, m.from.name, false);
     else add(m.to, m.toName, false);
   }
@@ -10070,7 +10306,7 @@ async function chatSync() {
     if (CHAT.pageOpen && !$("chatThread")) CHAT.pageOpen = false;
     if (CHAT.meNid !== me.nid) {
       CHAT.meNid = me.nid; CHAT.seen = new Set(); CHAT.firstSync = true;
-      CHAT.active = "all"; CHAT.messages = []; CHAT.online = [];
+      CHAT.active = "all"; CHAT.messages = []; CHAT.online = []; CHAT.groups = [];
     }
     const remoteWanted = typeof desktop?.chatPull === "function" || SHARED.kind === "lan";
     let out = null, remoteFailed = false;
@@ -10091,6 +10327,15 @@ async function chatSync() {
     /* پیام‌های آماده از رایانهٔ اصلی شعبه می‌آیند؛ اگر سرور قدیمی آن‌ها را نفرستاد، نسخهٔ همین سیستم می‌ماند */
     if (Array.isArray(out.templates)) CHAT.templates = chatTemplatesSanitize(out.templates);
     else if (!Array.isArray(CHAT.templates)) CHAT.templates = chatLocalTemplatesRead();
+    /* گروه‌های کاری از رایانهٔ اصلی شعبه می‌آیند؛ در حالت محلی فهرست همین دستگاه */
+    if (out && Array.isArray(out.groups)) {
+      CHAT.groups = out.groups.map(chatGroupNormalize).filter(Boolean);
+      chatLocalGroupsWrite(CHAT.groups);
+    } else if (CHAT.mode === "local") {
+      CHAT.groups = chatLocalGroupsRead();
+    } else if (!Array.isArray(CHAT.groups)) {
+      CHAT.groups = [];
+    }
     const msgs = (out.messages || []).map(chatNormalizeMessage).filter(Boolean);
     CHAT.messages = msgs;
     CHAT.online = out.online || [];
@@ -10181,6 +10426,8 @@ const chatSearchSnippet = (text, q) => {
 };
 const chatConversationName = (conv, me) => {
   if (conv === "all") return "همهٔ شعبه (گروهی)";
+  const g = chatGroupByConv(conv);
+  if (g) return g.name;
   const c = chatColleagues(me, CHAT.messages).find(x => x.nid === conv);
   return (c && c.name) || expertName(conv) || ("کارشناس " + conv);
 };
@@ -10273,6 +10520,7 @@ function chatRefreshView() {
       chatRefreshView();
     };
   }
+  if (chatGroupIdOk(CHAT.active) && !chatGroupByConv(CHAT.active)) CHAT.active = "all";
   const cols = chatColleagues(me, CHAT.messages);
   const allMsgs = chatMessagesFor("all", CHAT.messages, me.nid);
   const allLast = allMsgs[allMsgs.length - 1];
@@ -10286,6 +10534,17 @@ function chatRefreshView() {
     (unread ? '<span class="chat-unread">' + fa(unread) + "</span>" : "") +
     "</button>";
   side += convBtn("all", "همهٔ شعبه (گروهی)", "users", allLast, allUnread, "", false);
+  const myGroups = chatMyGroups(me);
+  if (myGroups.length) {
+    side += '<div class="chat-side-title">گروه‌های کاری</div>';
+    for (const g of myGroups) {
+      const gconv = "group:" + g.id;
+      const gmsgs = chatMessagesFor(gconv, CHAT.messages, me.nid);
+      const gunread = chatUnreadFor(gconv, CHAT.messages, me.nid, readMap);
+      side += convBtn(gconv, g.name + " (" + fa(g.members.length) + ")", "team", gmsgs[gmsgs.length - 1], gunread, "", false);
+    }
+  }
+  side += '<button type="button" class="secondary chat-group-new" data-chat-group-new="1" title="ساختن گروه کاری تازه با چند همکار"><svg class="ic" aria-hidden="true"><use href="#i-team"/></svg>گروه کاری جدید</button>';
   const onlineCols = cols.filter(c => c.online).length;
   side += '<div class="chat-side-title">همکاران' + (onlineCols ? " · " + fa(onlineCols) + " آنلاین" : "") + "</div>";
   if (!cols.length) side += '<p class="hub-note">همکاری آنلاین نیست؛ پیام‌هایی که می‌فرستید می‌ماند و بعداً دیده می‌شود.</p>';
@@ -10295,20 +10554,29 @@ function chatRefreshView() {
     side += convBtn(c.nid, c.name + (c.online ? "" : " (آفلاین)"), "user", msgs[msgs.length - 1], unread, c.online ? "on" : "", true);
   }
   const isAll = CHAT.active === "all";
-  const peer = !isAll ? cols.find(c => c.nid === CHAT.active) : null;
-  const headTitle = isAll ? "همهٔ شعبه" : ((peer && peer.name) || expertName(CHAT.active) || ("کارشناس " + CHAT.active));
+  const activeGroup = !isAll ? chatGroupByConv(CHAT.active) : null;
+  const isGroup = Boolean(activeGroup);
+  const peer = !isAll && !isGroup ? cols.find(c => c.nid === CHAT.active) : null;
+  const headTitle = isAll ? "همهٔ شعبه" : (isGroup ? activeGroup.name : ((peer && peer.name) || expertName(CHAT.active) || ("کارشناس " + CHAT.active)));
   const headSub = isAll
     ? (mode === "local" ? "گفت‌وگوی گروهی" : fa(Math.max(0, (CHAT.online || []).filter(u => chatNid(u && u.nid) && chatNid(u.nid) !== me.nid).length)) + " همکار آنلاین")
-    : (peer && peer.online ? "آنلاین" : (peer ? "آفلاین" : "گفت‌وگوی خصوصی"));
+    : isGroup
+      ? "گروه کاری · " + fa(activeGroup.members.length) + " عضو" + (activeGroup.createdBy === me.nid ? " · سازنده: شما" : "")
+      : (peer && peer.online ? "آنلاین" : (peer ? "آفلاین" : "گفت‌وگوی خصوصی"));
+  const groupBtns = isGroup
+    ? (activeGroup.createdBy === me.nid
+      ? '<button type="button" class="secondary" id="chatGroupEdit">ویرایش گروه</button><button type="button" class="secondary" id="chatGroupDelete">حذف گروه</button>'
+      : '<button type="button" class="secondary" id="chatGroupLeave">خروج از گروه</button>')
+    : "";
   const headHtml =
-    '<div><h4><svg class="ic" aria-hidden="true"><use href="#i-' + (isAll ? "users" : "user") + '"/></svg>' + escHtml(headTitle) + "</h4><small>" + escHtml(headSub) + "</small></div>" +
-    '<button type="button" class="secondary" id="chatHomeBtn">بازگشت به منو</button>';
+    '<div><h4><svg class="ic" aria-hidden="true"><use href="#i-' + (isAll ? "users" : (isGroup ? "team" : "user")) + '"/></svg>' + escHtml(headTitle) + "</h4><small>" + escHtml(headSub) + "</small></div>" +
+    '<div class="chat-head-actions">' + groupBtns + '<button type="button" class="secondary" id="chatHomeBtn">بازگشت به منو</button></div>';
   const msgs = chatMessagesFor(CHAT.active, CHAT.messages, me.nid);
   let threadHtml = "";
   if (!msgs.length) {
     threadHtml = '<div class="chat-empty">' + (isAll
       ? "هنوز پیامی در گفت‌وگوی شعبه نیست؛ اولین پیام یا اعلان را بفرستید."
-      : "هنوز پیام خصوصی با این همکار نیست؛ پیام خود را بنویسید.") + "</div>";
+      : (isGroup ? "هنوز پیامی در این گروه کاری نیست؛ اولین پیام را بفرستید." : "هنوز پیام خصوصی با این همکار نیست؛ پیام خود را بنویسید.")) + "</div>";
   } else {
     let lastDay = "";
     for (const m of msgs) {
@@ -10345,6 +10613,9 @@ function chatRefreshView() {
     headEl.innerHTML = headHtml;
     CHAT.renderHead = headHtml;
     if ($("chatHomeBtn")) $("chatHomeBtn").onclick = () => { CHAT.pageOpen = false; $("hubView").classList.add("hidden"); };
+    if ($("chatGroupEdit")) $("chatGroupEdit").onclick = () => chatGroupOpen(activeGroup);
+    if ($("chatGroupDelete")) $("chatGroupDelete").onclick = () => chatGroupDelete(activeGroup);
+    if ($("chatGroupLeave")) $("chatGroupLeave").onclick = () => chatGroupLeave(activeGroup);
   }
   if (CHAT.renderThread !== threadHtml) {
     const nearBottom = threadEl.scrollHeight - threadEl.scrollTop - threadEl.clientHeight < 80;
@@ -10357,7 +10628,8 @@ function chatRefreshView() {
   chatQuickRender();
 }
 function chatSetActive(conv) {
-  CHAT.active = conv === "all" ? "all" : (chatNid(conv) || "all");
+  const raw = String(conv == null ? "" : conv).trim();
+  CHAT.active = raw === "all" ? "all" : (chatGroupIdOk(raw) ? raw.toLowerCase() : (chatNid(raw) || "all"));
   CHAT.pageOpen = true;
   CHAT.replyTo = "";
   const me = chatMe();
@@ -10373,7 +10645,7 @@ function openChatPage() {
   $("hubMenu").classList.remove("hidden");
   $("hubView").classList.remove("hidden");
   CHAT.pageOpen = true;
-  CHAT.active = CHAT.active === "all" ? "all" : (chatNid(CHAT.active) || "all");
+  CHAT.active = CHAT.active === "all" ? "all" : (chatGroupIdOk(CHAT.active) ? CHAT.active.toLowerCase() : (chatNid(CHAT.active) || "all"));
   CHAT.replyTo = "";
   CHAT.focusMsg = "";
   CHAT.quickManage = false;
@@ -10390,6 +10662,7 @@ function openChatPage() {
     '<input type="search" id="chatSearch" placeholder="متن پیام را بنویسید…" autocomplete="off" spellcheck="false" aria-label="جست‌وجو در پیام‌ها"></div>' +
     '<button type="button" class="secondary hidden" id="chatSearchClear">پاک کردن جست‌وجو</button></div>' +
     '<div id="chatSearchPanel" class="chat-hits hidden" aria-live="polite"></div>' +
+    '<div id="chatGroupPanel" class="chat-group-panel hidden" aria-live="polite"></div>' +
     '<div class="chat-shell">' +
     '<aside class="chat-side" id="chatSide" aria-label="گفت‌وگوها"></aside>' +
     '<section class="chat-main" aria-label="پنل گفت‌وگو">' +
@@ -10414,7 +10687,11 @@ function openChatPage() {
     "</section></div>";
   $("chatSide").onclick = e => {
     const b = e.target && e.target.closest ? e.target.closest("[data-chat-conv]") : null;
-    if (!b) return;
+    if (!b) {
+      const nb = e.target && e.target.closest ? e.target.closest("[data-chat-group-new]") : null;
+      if (nb) chatGroupOpen(null);
+      return;
+    }
     CHAT.focusMsg = "";
     chatSetActive(b.getAttribute("data-chat-conv"));
     const input = $("chatInput");
@@ -10623,13 +10900,15 @@ if (window.App) Object.assign(window.App, {
   chatBrowserNotifyPossible, chatBrowserNotifyReady, chatOpenStream, chatCloseStream,
   chatRequestNotifyPermission, chatHandleIncoming, chatUpdateBadges, chatRefreshView,
   chatSetActive, openChatPage, chatStartPolling,
-  chatSearchMessages, chatSearchRender, chatFocusMessage, chatConversationName, chatSearchNorm, chatScrollToFocus, CHAT_SEARCH_MAX
+  chatSearchMessages, chatSearchRender, chatFocusMessage, chatConversationName, chatSearchNorm, chatScrollToFocus, CHAT_SEARCH_MAX,
+  CHAT_GROUPS_LOCAL_KEY, chatGroupIdOk, chatToOf, chatGroupNormalize, chatLocalGroupsRead, chatLocalGroupsWrite,
+  chatGroupsAll, chatGroupByConv, chatMyGroups, chatGroupLocalOp, chatGroupsSave, chatGroupOpen, chatGroupDelete, chatGroupLeave, chatGroupMemberOptions
 });
 
 
 $("hubPlans").onclick = () => { if (!applyIbAccess()) { openIbDenied(); return; } openIbPlansPage(); };
 $("hubInvestors").onclick = () => { if (!applyIbAccess()) { openIbDenied(); return; } openIbInvestorsPage(); };
-if (window.App) Object.assign(window.App, { IB_PLANS_STORE_KEY, IB_PLAN_RAISING, ibPlanReadAll, ibPlanWriteAll, ibPlanValidate, ibPlanSave, ibPlanDateOk, openIbPlansPage, openIbPlanForm, IB_PLAN_NEAR_DAYS, IB_PLAN_SHARE_CAP_PERCENT, ibPlanProgressNum, ibPlanShareCap, ibPlanDaysLeft, ibPlanAlerts, ibPlanAlertsAll, ibPlanActionCardHtml, ibPlanProgressHtml, ibInvestPreview, ibInvestWarnings, ibInvestValidate, ibInvestAdd, ibPlanInvestorsHtml, openIbPlanPage, IB_PLAN_DONE, IB_PLAN_SETTLE_OPTIONS, ibPlanIsDone, ibPlanReadyToComplete, ibPlanFundingSummary, ibPlanGapText, ibPlanComplete, ibPlanClose, ibPlanReopen, ibPlanSetSettlement, ibPlansDoneHtml, IB_SEED_FILES, IB_SEED_TOMAN, ibSeedNorm, ibSeedBuildPlans, ibSeedLoad, ibPlansFilter, ibPlanFilterMatch, ibPlansListHtml, ibPlansSync, ibPlansExportSheets, ibPlanPrintHtml, openPlanPrint, closePlanPrint, ibSeedLoadedBefore, ibSeedPlansFromSite, ibSeedMergePlans, ibSeedBuildWaiting, ibSeedBuildInvestors, ibAllInvestors, ibCustomersList, ibFundBankSplit, ibFundBankText, ibFixMobile, ibAutoCompletePlan, ibInvestorsReadAll, ibInvestorsWriteAll, IB_INVESTORS_KEY, ibTomanNum, ibTomanText, openIbInvestorsPage, openIbDonePlansPage, IB_PAY_SOURCES, ibWaitFundBank, ibWaitFundRaw, ibWaitLookup, todayJalaliKey, ibFormatMobile, ibMobileStatus, faNumberWords, ibAmountWords, fitTableColumns, fitColumnWidths, scheduleTableFit, initTableFitter, ibAccessOk, applyIbAccess });
+if (window.App) Object.assign(window.App, { IB_PLANS_STORE_KEY, IB_PLAN_RAISING, ibPlanReadAll, ibPlanWriteAll, ibPlanValidate, ibPlanSave, ibPlanDateOk, openIbPlansPage, openIbPlanForm, IB_PLAN_NEAR_DAYS, IB_PLAN_SHARE_CAP_PERCENT, ibPlanProgressNum, ibPlanShareCap, ibPlanDaysLeft, ibPlanAlerts, ibPlanAlertsAll, ibPlanActionCardHtml, ibPlanProgressHtml, ibInvestPreview, ibInvestWarnings, ibInvestValidate, ibInvestAdd, ibPlanInvestorsHtml, openIbPlanPage, IB_PLAN_DONE, IB_PLAN_SETTLE_OPTIONS, ibPlanIsDone, ibPlanReadyToComplete, ibPlanFundingSummary, ibPlanGapText, ibPlanComplete, ibPlanClose, ibPlanReopen, ibPlanSetSettlement, ibPlansDoneHtml, IB_SEED_FILES, IB_SEED_TOMAN, ibSeedNorm, ibSeedBuildPlans, ibSeedLoad, ibPlansFilter, ibPlanFilterMatch, ibPlansListHtml, ibPlansSync, ibPlansExportSheets, ibPlanPrintHtml, openPlanPrint, closePlanPrint, ibSeedLoadedBefore, ibSeedPlansFromSite, ibSeedMergePlans, ibSeedBuildWaiting, ibSeedBuildInvestors, ibAllInvestors, ibCustomersList, ibFundBankSplit, ibFundBankText, ibFixMobile, ibAutoCompletePlan, ibInvestorsReadAll, ibInvestorsWriteAll, IB_INVESTORS_KEY, ibTomanNum, ibTomanText, openIbInvestorsPage, openIbDonePlansPage, IB_PAY_SOURCES, ibWaitFundBank, ibWaitFundRaw, ibWaitLookup, todayJalaliKey, ibFormatMobile, ibMobileHtml, ibMobileStatus, faNumberWords, ibAmountWords, fitTableColumns, fitColumnWidths, scheduleTableFit, initTableFitter, ibAccessOk, applyIbAccess });
 </script>
 </body>
 </html>
